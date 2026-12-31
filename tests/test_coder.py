@@ -39,6 +39,7 @@ with patch.dict("sys.modules", compare=compare, matrix=matrix):
     heldout = recipe("heldout")
 with patch.dict("sys.modules", heldout=heldout):
     paired_solves = recipe("paired_solves")
+    verify_study = recipe("verify_study")
 predict = recipe("predict")
 retry_study = recipe("retry_study")
 prepare = recipe("prepare")
@@ -238,6 +239,67 @@ class DevelopmentChoiceTests(unittest.TestCase):
                     row[4] = 0
             with self.assertRaises(ValueError):
                 heldout.select_development(data)
+
+
+class ArchivedStudies(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(verify_study.__file__).resolve().parent
+        self.index = json.loads((self.root / "protocols/study-snapshots.json").read_text())
+
+    def test_index_covers_all_fits_once_and_checks_parent_and_input_identity(self):
+        self.assertEqual(
+            verify_study.validate_index(self.index),
+            dict(fits=34, updates=4218, successful_seconds=23564),
+        )
+        for field, value in (
+            ("parent", self.index["runs"]["rpo17"]["parent"]),
+            ("weights", self.index["runs"]["p3solver17"]["weights"]),
+            ("input_sha256", "1" * 64),
+            ("steps", 114),
+            ("snapshot", "p1"),
+            ("seconds", True),
+        ):
+            altered = copy.deepcopy(self.index)
+            altered["runs"]["p3solver29"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify_study.validate_index(altered)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            verify_study.verify_archive(self.index, self.root / "protocols/study-snapshots.json")
+
+    def test_selected_weights_must_match_the_same_study_and_seed(self):
+        groups = {
+            p: [q + str(s) for s in (17, 29, 43)]
+            for p, q in zip(("p1", "p2", "p3", "p4"), ("rpo", "dpo", "p3anchor", "p4copy"))
+        }
+        runs = self.index["runs"]
+        models = {k: {"weights": v["weights"]} for k, v in runs.items()}
+        chosen = dict(families=groups, main="p4", demo="p4copy17", models=models)
+        self.assertEqual(verify_study.verify_selection(runs, chosen), 12)
+        models["rpo17"] = models["rpo43"]
+        with self.assertRaisesRegex(ValueError, "weights"):
+            verify_study.verify_selection(runs, chosen)
+
+    def test_history_requires_consistent_counts_and_finite_values(self):
+        stage = dict(method="dpo", seed=17, batch=2, lr=4e-5)
+        cfg = dict(output="results/dpo17-train", profile="coder-3b", stages=[stage])
+        meta = dict(weights="a" * 64, parent="b" * 64, rows=2, steps=1)
+        event = dict(steps=1, batch=1, epoch=1, lr=4e-5, loss=0.7)
+        log = dict(
+            options=dict(stage, profile="coder-3b"),
+            method="dpo",
+            adapter_sha256=meta["weights"],
+            parent_adapter_sha256=meta["parent"],
+            rows=2,
+            kinds={"first": 2},
+            steps=1,
+            history=[event],
+        )
+        verify_study.check_record("dpo17", meta, cfg, log)
+        for change in (dict(steps=2), dict(loss=float("nan")), dict(lr=1)):
+            with self.assertRaisesRegex(ValueError, "history"):
+                verify_study.check_record(
+                    "dpo17", meta, cfg, dict(log, history=[dict(event, **change)])
+                )
 
 
 class HeldoutTests(unittest.TestCase):

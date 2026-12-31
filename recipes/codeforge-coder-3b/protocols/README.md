@@ -25,6 +25,29 @@ How many new problems did the 304 pairs actually add? We ran the [prepared-data 
 
 A separate [overlap audit](../results/overlap/README.md) checks the fixed splits without using predictions or changing the catalogs.
 
+## Check the training histories
+
+The [training index](study-snapshots.json) covers **34 completed fits and 4,218 optimizer updates** in P1–P4. These total 23,564 seconds (6.55 A100 device-hours) on the successful single-GPU jobs. This includes model loading and checkpoint writing. It excludes earlier training, interrupted attempts, generating answers, data preparation, judging and other experiments. Some jobs overlapped and the studies ran at different times. The total counts each successful job separately.
+
+| New training jobs | Fits | Updates | Source snapshot |
+| --- | ---: | ---: | --- |
+| P1 · DPO, RPO, SimPO | 9 | 1,152 | `p1` |
+| P2 · mixed, public | 6 | 768 | `p2` |
+| P3 · shared SFT plus three preference variants | 10 | 1,092 | `p3` |
+| P4 · replay, copy, observed | 9 | 1,206 | `p3` |
+
+P2 reuses the three P1 DPO fits. The index includes the new SFT parent shared by P3 and P4. P1 and P2 used a historical SFT parent outside this count.
+
+The implementation evolved between studies. The `CodeForge-RL-0.3.0-study.zip` archive prepared for [release 0.3.0](https://github.com/zhujianxunshan/CodeForge-RL/releases) preserves the code staged for these fits, the 3B prediction entry point, 34 training configurations and all per-update histories. Use the current package to train new models. To inspect the records, save the ZIP in the repository root and run the following with Python 3.9 or later. No dependencies, extraction or code execution from the archive are required.
+
+```bash
+R=recipes/codeforge-coder-3b
+python3 "$R/verify_study.py"
+python3 "$R/verify_study.py" --archive CodeForge-RL-0.3.0-study.zip
+```
+
+The first command checks the run inventory, parents, training input digests across seeds and expected update counts. The second checks the entire ZIP and reconciles all 145 files with the archive inventory and the per-run histories with their configurations. `seconds` comes from timing the successful job externally. Model weights and private training inputs are excluded, so their recorded digests cannot recover or independently validate the original files.
+
 ## Which difference matters most?
 
 On the 176 development tasks, rank each family by mean final solves across three seeds, breaking ties by first solves, then fewer first timeouts and a fixed order. Select one recipe from each study and one main family from P3 and P4. A shared recipe contributes one set of results. Lock all checkpoint hashes and the demonstration seed before scoring the [416 independent tasks](../results/external/README.md).
@@ -50,5 +73,7 @@ Pair the two policies by the same task, trial and training seed. For each seed, 
 先比较三种偏好损失，再固定答案、改变错误反馈的比例。复判历史程序发现标签分歧后，重新筛选训练对，研究只给题面的正确答案监督能否减少首答退步，最后比较两种负例。一个是直接复制错误程序，另一个是模型确实修改过、但依旧未通过测试的程序。
 
 新增 304 对偏好样本后，训练覆盖了多少新题？将 SFT 与偏好训练的题目合并去重，[P3](../results/anchor/coverage.json) 覆盖 519 题，[P4](../results/expansion/coverage.json) 覆盖 613 题。新增样本中有 94 道新题，其余 210 对来自已有训练题。
+
+[训练索引](study-snapshots.json)列出四组研究中 34 次训练、4,218 次参数更新。成功的训练任务合计使用约 6.55 个 A100 卡时，包括加载模型和保存权重。生成答案、判题、早期训练和中断重试等单独计算。发布附件中另存三版实际使用的训练代码、配置和每次更新的损失记录，可用上文命令核查。
 
 每个条件保留三个训练种子，开发集负责选方案。独立集只检验已锁定的方案。主指标为一次公开反馈重试后的最终通过率，同时报告首答、超时及同一批错误上的修复结果。不同研究之间训练数据可能变化，不能把整套方案的差异归因于单个损失项。
