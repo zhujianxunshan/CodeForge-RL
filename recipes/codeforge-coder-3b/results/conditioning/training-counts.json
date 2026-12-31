@@ -1,0 +1,143 @@
+{
+  "dpo17": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 2048
+    },
+    "prompt_tasks": 0,
+    "seed": 17,
+    "steps": 128,
+    "tokens": {
+      "prefix": 778323,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 948
+  },
+  "dpo29": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 2048
+    },
+    "prompt_tasks": 0,
+    "seed": 29,
+    "steps": 128,
+    "tokens": {
+      "prefix": 778323,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 892
+  },
+  "dpo43": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 2048
+    },
+    "prompt_tasks": 0,
+    "seed": 43,
+    "steps": 128,
+    "tokens": {
+      "prefix": 778323,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 907
+  },
+  "mixed17": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 1124,
+      "repair": 924
+    },
+    "prompt_tasks": 437,
+    "seed": 17,
+    "steps": 128,
+    "tokens": {
+      "prefix": 947491,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 933
+  },
+  "mixed29": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 1124,
+      "repair": 924
+    },
+    "prompt_tasks": 437,
+    "seed": 29,
+    "steps": 128,
+    "tokens": {
+      "prefix": 947491,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 941
+  },
+  "mixed43": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 1124,
+      "repair": 924
+    },
+    "prompt_tasks": 437,
+    "seed": 43,
+    "steps": 128,
+    "tokens": {
+      "prefix": 947491,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 951
+  },
+  "public17": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 200,
+      "repair": 1848
+    },
+    "prompt_tasks": 480,
+    "seed": 17,
+    "steps": 128,
+    "tokens": {
+      "prefix": 1117067,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 911
+  },
+  "public29": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 200,
+      "repair": 1848
+    },
+    "prompt_tasks": 480,
+    "seed": 29,
+    "steps": 128,
+    "tokens": {
+      "prefix": 1117067,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 906
+  },
+  "public43": {
+    "beta": 0.1,
+    "kinds": {
+      "first": 200,
+      "repair": 1848
+    },
+    "prompt_tasks": 480,
+    "seed": 43,
+    "steps": 128,
+    "tokens": {
+      "prefix": 1117067,
+      "rejected": 242741,
+      "target": 240387
+    },
+    "training_job_seconds": 901
+  }
+}

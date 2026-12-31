@@ -10,6 +10,8 @@
 
 要检查模型是否依赖错误程序，可以用[同一批正确代码做提示对照](contexts.md)。每个随机种子分别训练三份独立的 LoRA，区分完整修复、只看题面和两者各半。脚本会核对目标 token、训练步数和权重，再用同一批开发题测首答与修复。
 
+从同一个修复检查点出发，先固定 2,048 对首答，[比较 DPO、RPO 和 SimPO](results/preferences/zh-CN.md)。再固定 DPO 和全部答案，[改变公开反馈的比例](results/conditioning/zh-CN.md)。两组实验都追踪原样照抄的失败程序有多少被改对，并提供逐种子汇总和复算命令。
+
 [176 道开发题的实验报告](results/dev/zh-CN.md)比较了原模型三个训练阶段、两次新训练、不同模型分工和六组重试策略。报告附匿名比赛计数、训练损失和单进程复判结果。只比较独立作答时，`compare.py` 可以传 `--own-only`。有同一批错误的修复结果时再传 `--fixed 文件路径`，计算配对修复率。
 
 已有基座和适配器时，复制[评测配置](../../examples/experiments/adapter.json)，修改本地路径，运行 `codeforge experiment --config adapter.json`，即可比较首答、一次修复后的结果和相同错误的修复率。配置中的路径相对于配置文件。运行程序前请准备[独立的 Docker 判题环境](../../docs/judge.md)。

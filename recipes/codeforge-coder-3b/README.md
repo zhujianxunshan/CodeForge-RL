@@ -8,6 +8,8 @@ Use this recipe to try a real adapter, collect comparable solutions and repairs,
 
 For a controlled SFT comparison, [train on identical corrected programs](contexts.md) with the original repair prompt, the problem alone or an even split. The recipe checks all target token digests and reports each seed separately.
 
+Starting from a common repair adapter, [compare DPO, RPO and SimPO](results/preferences/README.md) on the same 2,048 pairs. Then [change the training prompts](results/conditioning/README.md) to show the rejected program and public feedback. See exactly which failed copies became correct programs, using only the published aggregate tables.
+
 The [development study](results/dev/README.md) compares intermediate checkpoints, two new 3B training runs, separate solvers and repairers, and six retry settings. The [anonymous matrix](results/dev/dev-matrix.json) supports paired comparisons without access to the original submissions.
 
 To evaluate an existing adapter on your own problems, copy the [evaluation configuration](../../examples/experiments/adapter.json), adjust its local paths and run `codeforge experiment --config adapter.json`. Use [matched retry batches](retries.md) to isolate the effect of the second prompt at a fixed temperature.

@@ -10,6 +10,8 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 
 原来的 3B 项目发现，模型学会修复后，在部分外部题集上独立解题的表现下降。这个工具把成功首答、修复轨迹和同题正误答案分别筛选出来，方便复查不同训练方法对两种能力的影响。
 
+我们又固定了 2,048 对正负例，在 176 道开发题上对照 [DPO、RPO、SimPO](../recipes/codeforge-coder-3b/results/preferences/zh-CN.md)。三个训练种子合计 528 次作答，RPO 最终比 DPO 多通过 2 次，区间仍包含零。继续在训练时[展示错误程序与报错](../recipes/codeforge-coder-3b/results/conditioning/zh-CN.md)，固定重试中的照抄次数从 33 次降到零，修复成功次数却从 34 次降至 32 次。
+
 ## 拿自己的数据开始
 
 如果手头已有 SFT 和 DPO 文件，可以直接用[通用配置](../examples/experiments/generic.json)。在配置所在目录准备 `models/base`、`private/sft.jsonl` 和 `private/dpo.jsonl`，运行 `codeforge experiment --config generic.json --until train`。已有 3B 和 7B 的[实测记录](../recipes/codeforge-coder-3b/results/generic/README.md)。分阶段训练后建议在独立开发集上同时检查首答、一次重试和固定错题修复。

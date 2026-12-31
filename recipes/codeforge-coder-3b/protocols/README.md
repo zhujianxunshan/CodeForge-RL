@@ -15,6 +15,8 @@ These files preserve the local plans, including the information available when e
 
 P1 and P2 preserve historical training labels. We found disagreements when executing those programs again on a recovered catalog. P3 and P4 filter on the new verdicts. Their training populations and token counts can differ from those of P1. A cross-study comparison therefore measures the **whole recipe**. Only the within-study controls isolate an individual change.
 
+Read the development results for [P1, changing the loss](../results/preferences/README.md) and [P2, adding public feedback](../results/conditioning/README.md). Both include per-seed counts and transitions on identical failed programs.
+
 ## Which difference matters most?
 
 On the 176 development tasks, rank each family by mean final solves across three seeds, breaking ties by first solves, then fewer first timeouts and a fixed order. Select one recipe from each study and one main family from P3 and P4. A shared recipe contributes one set of results. Lock all checkpoint hashes and the demonstration seed before scoring the [416 independent tasks](../results/external/README.md).
