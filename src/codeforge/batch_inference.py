@@ -1,8 +1,9 @@
-"""Split a private task catalog from batched, single-device collection."""
+"""Split a private task catalog from batched model inference."""
 
 import json
 import math
 import os
+from argparse import Namespace
 from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -29,6 +30,12 @@ def arguments(commands):
     p.add_argument("--model", type=Path, required=True, help="Local Hugging Face model")
     p.add_argument("--adapter", type=Path, help="Local PEFT adapter")
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+    p.add_argument(
+        "--devices",
+        type=int,
+        default=1,
+        help="At most this many local replicas, one complete model per visible GPU or CPU worker",
+    )
     p.add_argument(
         "--profile", choices=("default", "fenced", "plain", "coder-3b"), default="default"
     )
@@ -128,7 +135,7 @@ def _batches(jobs, tokens, size, limit):
         yield part
 
 
-def _settings(args, model, retry, rows):
+def _base_digest(args):
     files = {
         p.name: file_hash(p)
         for p in sorted(args.model.iterdir())
@@ -137,6 +144,10 @@ def _settings(args, model, retry, rows):
     }
     if not files:
         raise ValueError("Expected local model files")
+    return digest(files)
+
+
+def _settings(args, model, retry, rows):
     schedule = (
         "greedy-then-sample" if args.greedy_first else ("sample" if args.temperature else "greedy")
     )
@@ -154,11 +165,13 @@ def _settings(args, model, retry, rows):
             token_budget=args.max_input_tokens,
             device=model.device,
             dtype=model.dtype,
-            base_files_sha256=digest(files),
+            base_files_sha256=_base_digest(args),
             transformers=version("transformers"),
             torch=version("torch"),
         ),
     )
+    if args.devices > 1:
+        decode["batch"]["devices"] = args.devices
     return dict(
         first_decode=None if retry else decode,
         first_judge=None,
@@ -176,26 +189,39 @@ def _extract(text):
         return ""
 
 
-def _complete(model, args, jobs, tokens, part, retry, path):
-    if path.is_file():
-        record = json.loads(path.read_text(encoding="utf-8"))
-        answers = record.get("answers") if isinstance(record, dict) else None
-        if (
-            not isinstance(answers, list)
-            or len(answers) != len(part)
-            or any(not isinstance(a, str) for a in answers)
-            or record.get("sha256") != digest([part, answers])
-        ):
-            raise ValueError(f"Corrupted prediction batch at {path}")
-        return answers
-    trial = jobs[part[0]]["trial"]
-    seed = int(
-        digest([args.seed, "repair" if retry else "first", trial, [jobs[i]["id"] for i in part]])[
-            :8
-        ],
-        16,
-    )
-    output = model.batch([tokens[i] for i in part], seed, greedy=args.greedy_first and trial == 0)
+def _read_batch(path, part):
+    record = json.loads(path.read_text(encoding="utf-8"))
+    answers = record.get("answers") if isinstance(record, dict) else None
+    if (
+        not isinstance(answers, list)
+        or len(answers) != len(part)
+        or any(not isinstance(a, str) for a in answers)
+        or record.get("sha256") != digest([part, answers])
+    ):
+        raise ValueError(f"Corrupted prediction batch at {path}")
+    return answers
+
+
+def _pending(args, jobs, tokens, plan, retry, directory):
+    """Plan once on the parent. Ranks receive only their token sequences and batch IDs."""
+    for index, part in enumerate(plan):
+        path = directory / f"{index}.json"
+        if path.is_file():
+            _read_batch(path, part)
+            continue
+        trial = jobs[part[0]]["trial"]
+        seed = int(
+            digest(
+                [args.seed, "repair" if retry else "first", trial, [jobs[i]["id"] for i in part]]
+            )[:8],
+            16,
+        )
+        yield path, part, [tokens[i] for i in part], seed, args.greedy_first and trial == 0
+
+
+def _generate(model, work):
+    path, part, sequences, seed, greedy = work
+    output = model.batch(sequences, seed, greedy=greedy)
     if len(output) != len(part):
         raise ValueError("Expected one completion per request")
     answers = [_extract(x) for x in output]
@@ -204,11 +230,11 @@ def _complete(model, args, jobs, tokens, part, retry, path):
         temp.unlink()
     dump(temp, dict(answers=answers, sha256=digest([part, answers])))
     os.replace(temp, path)
-    return answers
 
 
 def predict(args):
     from .generation import load_generator
+    from .prediction_workers import check_devices, generate
 
     if (
         args.out.exists()
@@ -230,6 +256,9 @@ def predict(args):
     if args.greedy_first and args.samples == 1:
         raise ValueError("--greedy-first requires at least two samples")
 
+    if not hasattr(args, "devices"):
+        args = Namespace(**vars(args), devices=1)
+    check_devices(args)
     model = load_generator(args)
     protocol = _settings(args, model, retry, rows)
     render = coder.message if args.profile == "coder-3b" else prompt
@@ -241,14 +270,24 @@ def predict(args):
             jobs.append(identity(r, r.get("trial", trial)))
             tokens.append(seq)
     plan = list(_batches(jobs, tokens, args.batch_size, args.max_input_tokens))
-    directory = _checkpoint(args, rows, [jobs, plan], None, protocol)
+    # The protocol pins replica count for parallel runs. Keep previous one-device
+    # checkpoint fingerprints valid when this new argument is absent or set to 1.
+    options = Namespace(**{k: v for k, v in vars(args).items() if k != "devices"})
+    directory = _checkpoint(options, rows, [jobs, plan], None, protocol)
     _recover_metadata(args, directory)
+    work = list(_pending(args, jobs, tokens, plan, retry, directory))
+    decode = protocol["retry_decode" if retry else "first_decode"]
+    generate(args, model, decode, work)
     for n, part in enumerate(plan):
-        answers = _complete(model, args, jobs, tokens, part, retry, directory / f"{n}.json")
+        answers = _read_batch(directory / f"{n}.json", part)
         for i, answer in zip(part, answers):
             jobs[i]["repair" if retry else "first"] = answer
     check_trials(jobs)
     result = _publish_rows(args, jobs, protocol, directory, len(plan))
     return dict(
-        result, batches=len(plan), invalid=sum(not r["repair" if retry else "first"] for r in jobs)
+        result,
+        batches=len(plan),
+        reused_batches=len(plan) - len(work),
+        active_replicas=min(args.devices, len(work)),
+        invalid=sum(not r["repair" if retry else "first"] for r in jobs),
     )

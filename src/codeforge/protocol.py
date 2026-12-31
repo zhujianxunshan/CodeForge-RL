@@ -46,7 +46,7 @@ def _adapter_hashes(value):
 def _batch(value):
     return (
         isinstance(value, dict)
-        and set(value) - {"plan_sha256"}
+        and set(value) - {"plan_sha256", "devices"}
         == {
             "schedule",
             "trials",
@@ -68,6 +68,7 @@ def _batch(value):
         )
         and all(type(value[k]) is int and value[k] > 0 for k in ("trials", "batch", "token_budget"))
         and value["device"] in ("cpu", "cuda")
+        and ("devices" not in value or (type(value["devices"]) is int and value["devices"] > 1))
         and all(
             isinstance(value[k], str) and value[k]
             for k in ("dtype", "base_files_sha256", "transformers", "torch")

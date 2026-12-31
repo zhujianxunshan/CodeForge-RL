@@ -44,7 +44,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | Single-turn chat solutions or preference pairs | [Import message arrays](docs/import-data.md#import-single-turn-chats) and check that both answers address the same problem |
 | Successful repairs and independently sampled solutions | [Match correct programs for the same task](docs/solution-sources.md) and train three SFT → RPO variants |
 | Existing SFT, DPO or GRPO files | [Recheck training labels against executable tests](docs/verify-data.md) |
-| A GPU for generation and a private test catalog | [Batch questions and retry only public failures](docs/batch-inference.md) |
+| A GPU for generation and a private test catalog | [Generate on one or more GPUs](docs/batch-inference.md) and retry only public failures |
 | A GPU trainer and a separate private judge | [Exchange GRPO batches and binary rewards](docs/separate-judge.md) without copying tests to the GPU |
 | A local model and problems | [Collect attempts, train adapters and compare stages](docs/experiments.md#start-from-a-task-catalog) |
 | Prepared SFT and DPO files for your own model | [Generic configuration](examples/experiments/generic.json) with [Pythia, SmolLM2 and Qwen checks](recipes/codeforge-coder-3b/results/generic/README.md) |

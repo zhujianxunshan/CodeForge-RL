@@ -259,6 +259,88 @@ class BatchCollection(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.predict(*flags)
 
+    @patch("codeforge.prediction_workers.os.cpu_count", return_value=4)
+    def test_replica_count_changes_assignment_only(self, _cpu_count):
+        from codeforge.prediction_workers import _generate, assign
+
+        self.prepare()
+        seen = []
+
+        def serial(args, model, decode, work):
+            groups = assign(work, args.devices, args.max_new_tokens)
+            self.assertEqual(len(groups), min(args.devices, len(work)))
+            seen.append(
+                sorted(
+                    (part, tokens, seed, greedy)
+                    for group in groups
+                    for _, part, tokens, seed, greedy in group
+                )
+            )
+            for group in reversed(groups):
+                for item in reversed(group):
+                    _generate(model, item)
+
+        self.batch.side_effect = lambda seq, seed, greedy: [
+            f"print({seed + i})" for i in range(len(seq))
+        ]
+        flags = ["--batch-size", 2, "--temperature", 0.7, "--samples", 3, "--greedy-first"]
+        other = self.root / "other.jsonl"
+        with patch("codeforge.prediction_workers.generate", side_effect=serial):
+            self.predict(*flags)
+            self.predict(*flags, "--devices", 3, target=other)
+            self.assertEqual(seen[0], seen[1])
+            self.assertEqual(self.first.read_bytes(), other.read_bytes())
+            meta = read_protocol(other)
+            self.assertEqual(meta["first_decode"]["batch"].pop("devices"), 3)
+            self.assertEqual(meta, read_protocol(self.first))
+            self.score()
+            self.failures()
+            self.predict("--devices", 4, "--batch-size", 1, src=self.failed, target=self.retry)
+            self.assertEqual(len(read_jsonl(self.retry)), 3)
+            self.assertEqual(read_protocol(self.retry)["retry_decode"]["batch"]["devices"], 4)
+        for invalid in (True, -1, 1, "2", 1.1):
+            meta["first_decode"]["batch"]["devices"] = invalid
+            with self.assertRaises(ValueError):
+                manifest(other, meta)
+
+    def test_invalid_parallel_requests_fail_before_loading(self):
+        self.prepare()
+        with patch("codeforge.prediction_workers.os.cpu_count", return_value=1):
+            for value in ("0", "-1", "2"):
+                with self.assertRaises(ValueError):
+                    self.predict("--devices", value)
+        nested = patch.dict("os.environ", WORLD_SIZE="2")
+        with nested, self.assertRaisesRegex(ValueError, "torchrun"):
+            self.predict("--devices", 2)
+        self.encode.assert_not_called()
+        self.assertFalse(self.first.exists())
+
+    @patch("codeforge.prediction_workers.os.cpu_count", return_value=2)
+    def test_parallel_checkpoint_does_not_relabel_the_device_count(self, _cpu_count):
+        self.prepare()
+        with (
+            patch("codeforge.prediction_workers.generate", side_effect=RuntimeError("interrupted")),
+            self.assertRaisesRegex(RuntimeError, "interrupted"),
+        ):
+            self.predict("--devices", 2)
+        with self.assertRaisesRegex(ValueError, "matching input"):
+            self.predict("--resume")
+        self.assertFalse(self.first.exists())
+        # One batch left. The parent can finish without loading an idle replica.
+        with patch("codeforge.prediction_workers._replica") as other:
+            self.assertEqual(self.predict("--devices", 2, "--resume")["trials"], 4)
+            other.assert_not_called()
+        self.assertEqual(self.batch.call_count, 1)
+
+    def test_partition_retains_complete_batches(self):
+        from codeforge.prediction_workers import assign
+
+        work = [(i, [i], [[1] * size], 23 + i, False) for i, size in enumerate([10, 20, 60, 30])]
+        groups = assign(work, 2, 10)
+        self.assertEqual([[item[0] for item in g] for g in groups], [[2, 0], [3, 1]])
+        self.assertEqual(assign([], 3, 10), [[]])
+        self.assertEqual(assign(work, 1, 10), [work])
+
     def test_padded_token_limit_and_trial_order(self):
         jobs = [dict(id=str(i), trial=i % 2) for i in range(7)]
         lengths = [4, 7, 5, 4, 3, 5, 8]

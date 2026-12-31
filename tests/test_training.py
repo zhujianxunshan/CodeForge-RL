@@ -574,6 +574,79 @@ class TrainerSmoke(unittest.TestCase):
         self.assertEqual(dispatch(args)["trials"], 6)
         self.assertEqual(read_protocol(args.out)["first_decode"]["profile"], "plain")
 
+    @unittest.skipUnless(
+        os.getenv("CODEFORGE_DISTRIBUTED_TESTS") == "1", "opt in to a spawned inference replica"
+    )
+    def test_spawned_prediction_reuses_verified_batches_after_parent_failure(self):
+        from codeforge import prediction_workers
+        from codeforge.cli import configure, dispatch
+        from codeforge.protocol import read_protocol, sidecar
+
+        work = self.root / "collect"
+        work.mkdir()
+        model = str(self.root)
+        fixtures = Path(__file__).resolve().parents[1] / "src/codeforge/fixtures/tasks.jsonl"
+        requests = str(work / "inputs.jsonl")
+        parser = configure()
+        dispatch(
+            parser.parse_args(
+                [
+                    "prepare-requests",
+                    "--split",
+                    "train",
+                    "--tasks",
+                    str(fixtures),
+                    "--out",
+                    requests,
+                ]
+            )
+        )
+        prefix = [
+            "predict",
+            "--model",
+            model,
+            "--input",
+            requests,
+            "--device",
+            "cpu",
+            "--max-new-tokens",
+            "4",
+            "--samples",
+            "2",
+            "--greedy-first",
+            "--temperature",
+            "0.7",
+            "--batch-size",
+            "1",
+        ]
+        one = work / "one.jsonl"
+        two = work / "two.jsonl"
+        result = dispatch(parser.parse_args([*prefix, "--out", str(one)]))
+        parallel = [*prefix, "--out", str(two), "--devices", "2"]
+        original = prediction_workers._generate
+
+        def interrupt(model, item):
+            original(model, item)
+            raise RuntimeError("parent interrupted")
+
+        interrupted = patch.object(prediction_workers, "_generate", side_effect=interrupt)
+        with interrupted, self.assertRaisesRegex(RuntimeError, "parent interrupted"):
+            dispatch(parser.parse_args(parallel))
+        self.assertFalse(two.exists())
+        self.assertFalse(sidecar(two).exists())
+        complete = list((work / "two.jsonl.partial").glob("[0-9]*.json"))
+        self.assertTrue(complete)
+        retried = dispatch(parser.parse_args([*parallel, "--resume"]))
+        self.assertEqual(retried["trials"], result["trials"])
+        self.assertEqual(retried["batches"], result["batches"])
+        self.assertEqual(retried["active_replicas"], 2)
+        self.assertEqual(retried["reused_batches"], len(complete))
+        self.assertEqual(one.read_bytes(), two.read_bytes())
+        self.assertFalse((work / "two.jsonl.partial").exists())
+        info = read_protocol(two)
+        self.assertEqual(info["first_decode"]["batch"].pop("devices"), 2)
+        self.assertEqual(info, read_protocol(one))
+
     def test_resume_mid_epoch_replays_identical_sft_and_pair_updates(self):
         from codeforge.experiment import experiment
         from codeforge.io import dump

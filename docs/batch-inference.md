@@ -33,6 +33,20 @@ The example collects a greedy first program and two samples per training problem
 
 The default profile uses a chat template. Use `--profile plain` for a base model without chat roles or `--profile coder-3b` for the original Qwen recipe. If a chat model frequently adds commentary, [`--profile fenced`](training.md#choose-a-model-profile) starts the code block for it. An optional `--adapter DIR` loads one local LoRA. The command defaults to CUDA. Use `--device cpu` for a small model.
 
+### Use multiple GPUs on one host
+
+Run one launcher on the devices assigned to your job. For four visible GPUs, add `--devices 4`. Each process loads its own copy of the base and optional adapter. The full model and one batch must fit on each GPU. Allow host memory for the concurrent loads.
+
+```bash
+codeforge predict --model models/base --input questions.jsonl \
+  --devices 4 --batch-size 8 --max-input-tokens 8192 \
+  --max-new-tokens 768 --seed 17 --out parallel.jsonl
+```
+
+The parent determines the batches before assigning work. Each whole batch stays on one GPU. The assignment balances a token estimate that includes the decode budget. The parent checks the completed batches and restores input order. The same flag works on retry requests. Use `--device cpu --devices 2` to check two local processes with a small model.
+
+Batch limits apply per replica. Keeping them fixed preserves grouping and per-batch seeds, even when the number of devices changes. Generated text can still differ across hardware or runtime versions. Use the same device count when resuming a run or comparing checkpoints. After a failure, keep the private `.partial` directory and add `--resume` to the same command. Completed batches are checked before reuse. The CLI reports `reused_batches` and the number of replicas assigned unfinished batches as `active_replicas`.
+
 ## 3. Score the first programs and prepare retries on the judge
 
 ```bash
