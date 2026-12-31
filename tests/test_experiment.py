@@ -108,6 +108,67 @@ class Experiments(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 load_config(self.write(dict(base, stages=[dict(stage, **changes)])))
 
+    def test_init_prepared_imports_and_plans_from_outside_the_folder(self):
+        from codeforge.cli import configure, dispatch
+
+        parser = configure()
+        folder = self.root / "labeled project"
+        created = dispatch(parser.parse_args(["init", "--prepared", str(folder)]))
+        self.assertEqual(created["mode"], "live")
+        examples = Path(__file__).resolve().parents[1] / "examples"
+        config = Path(created["config"])
+        mapping = Path(created["mapping"])
+        self.assertEqual(config.read_bytes(), (examples / "experiments/generic.json").read_bytes())
+        self.assertEqual(
+            mapping.read_bytes(), (examples / "import-data/training-map.json").read_bytes()
+        )
+        self.assertIn("private/", (folder / ".gitignore").read_text().splitlines())
+        self.assertEqual(list((folder / "private").iterdir()), [])
+        (folder / "models/base").mkdir()
+        (folder / "models/base/weights.safetensors").write_bytes(b"fixture")
+        for method in ("sft", "dpo"):
+            target = folder / "private" / (method + ".jsonl")
+            argv = [
+                "import-training",
+                "--method",
+                method,
+                "--input",
+                str(examples / "import-data/preferences.json"),
+                "--mapping",
+                str(mapping),
+                "--out",
+                str(target),
+            ]
+            dispatch(parser.parse_args(argv))
+            self.assertEqual(len(read_jsonl(target)), 2)
+        plan = experiment(config, dry_run=True, until="train")
+        self.assertEqual(plan["plan"], ["train/sft", "train/dpo"])
+        self.assertFalse((folder / "runs").exists())
+        with self.assertRaises(FileExistsError):
+            initialize(folder, prepared=True)
+
+    def test_token_checks_cannot_start_a_run_or_collect_unprepared_examples(self):
+        cfg = self.write(self.demo)
+        with self.assertRaisesRegex(ValueError, "--dry-run"):
+            experiment(cfg, check_tokens=True)
+        for options in (self.demo, self.live):
+            with (
+                self.subTest(options=options),
+                self.assertRaisesRegex(ValueError, "prepared training"),
+            ):
+                experiment(self.write(options), dry_run=True, check_tokens=True)
+        self.assertFalse(self.out.exists())
+
+    def test_init_rejects_conflicting_project_types_before_writing(self):
+        folder = self.root / "never-created"
+        with self.assertRaisesRegex(ValueError, "prepared"):
+            initialize(folder, live=True, prepared=True)
+        with self.assertRaisesRegex(ValueError, "format|configuration"):
+            initialize(folder, fmt="ini", prepared=True)
+        with self.assertRaises(SystemExit), patch("sys.stderr"):
+            main(["init", str(folder), "--live", "--prepared"])
+        self.assertFalse(folder.exists())
+
     def test_demo_works_from_another_directory_without_optional_dependencies(self):
         folder = self.root / "sample directory"
         cfg = initialize(folder)["config"]
@@ -187,6 +248,15 @@ class Experiments(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unique"):
             load_config(self.cfg)
         self.assertFalse(self.out.exists())
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "YAML extra not installed")
+    def test_prepared_yaml_uses_the_same_stages_and_json_mapping(self):
+        result = initialize(self.root / "prepared", fmt="yaml", prepared=True)
+        cfg = load_config(result["config"])
+        self.assertEqual(cfg["profile"], "default")
+        self.assertEqual([s["method"] for s in cfg["stages"]], ["sft", "dpo"])
+        mapping = json.loads(Path(result["mapping"]).read_text())
+        self.assertEqual(mapping, {"problem": "question", "target": "chosen"})
 
     @unittest.skipUnless(importlib.util.find_spec("yaml"), "YAML extra not installed")
     def test_yaml_safe_and_equal_to_json(self):

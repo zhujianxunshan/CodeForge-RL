@@ -1,0 +1,29 @@
+{
+  "after_resume_unchanged": true,
+  "device": "cpu",
+  "model": "EleutherAI/pythia-160m",
+  "profile": "plain",
+  "stages": {
+    "dpo": {
+      "adapter_sha256": "8e1c8aeebef1899af00cd03f995e6282f5e3a34a24a20cf4d59b9218f8e8f31c",
+      "parent_adapter_sha256": "83fdb17d0d3a3d5367becf8d80eacf48981e596b761333dcebf450d09f4acd6a",
+      "rows": 27,
+      "steps": 4,
+      "tokens": {
+        "prefix": 9635,
+        "rejected": 5263,
+        "target": 4812
+      }
+    },
+    "sft": {
+      "adapter_sha256": "83fdb17d0d3a3d5367becf8d80eacf48981e596b761333dcebf450d09f4acd6a",
+      "parent_adapter_sha256": null,
+      "rows": 27,
+      "steps": 4,
+      "tokens": {
+        "prefix": 9635,
+        "target": 4812
+      }
+    }
+  }
+}

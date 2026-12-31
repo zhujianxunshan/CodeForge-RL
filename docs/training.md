@@ -55,6 +55,12 @@ To exercise the [experiment runner](experiments.md) with real CPU training and a
 
 ## Check token lengths before loading weights
 
+For a [prepared project](import-data.md#import-labeled-sft-or-preference-data), check all stages with the same profile and settings used for training.
+
+```bash
+codeforge experiment --config fit/experiment.json --until train --dry-run --check-tokens
+```
+
 For a single prepared stage, add `--dry-run` to the intended training command. With the training dependencies installed you only need the local model config and tokenizer files. This is useful on a laptop before sending any records to a GPU host.
 
 ```bash

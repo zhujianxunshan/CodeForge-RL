@@ -20,17 +20,22 @@ def _distribution(values):
     }
 
 
-def plan(args, rows):
+def load_encoding(args):
+    """Load the shared tokenizer and context limit once per experiment preview."""
     from transformers import AutoConfig
-
-    from . import sft_prompts
-    from .engine import encode
 
     config = AutoConfig.from_pretrained(args.model, local_files_only=True, trust_remote_code=False)
     tok = load_tokenizer(args.model, plain=args.profile == "plain")
     if args.profile == "coder-3b":
         coder.check_model(tok, SimpleNamespace(config=config))
-    context = getattr(config, "max_position_embeddings", None)
+    return tok, getattr(config, "max_position_embeddings", None)
+
+
+def plan(args, rows, *, encoding=None):
+    from . import sft_prompts
+    from .engine import encode
+
+    tok, context = encoding if encoding is not None else load_encoding(args)
     if context:
         args.max_length = min(args.max_length, context)
     normalized = digest(rows)

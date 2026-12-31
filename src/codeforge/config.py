@@ -374,10 +374,44 @@ def load_config(path):
     return config
 
 
-def initialize(folder, live=False, fmt="json"):
+def initialize(folder, live=False, fmt="json", *, prepared=False):
     """Write a new example without copying user inputs or loading any model."""
-    cfg = {"version": _SCHEMA, "mode": "live" if live else "demo", "output": "runs/first"}
-    if live:
+    if live and prepared:
+        raise ValueError("Choose either a task catalog or prepared training rows")
+    if fmt not in ("json", "yaml"):
+        raise ValueError("Expected a JSON or YAML configuration")
+    cfg = {
+        "version": _SCHEMA,
+        "mode": "live" if live or prepared else "demo",
+        "output": "runs/first",
+    }
+    if prepared:
+        cfg.update(
+            model="models/base",
+            device="cuda",
+            profile="default",
+            output="runs/fit",
+            stages=[
+                dict(
+                    method="sft",
+                    data="private/sft.jsonl",
+                    batch=8,
+                    lr=1e-4,
+                    micro_batch_tokens=1536,
+                    rank=16,
+                    seed=17,
+                ),
+                dict(
+                    method="dpo",
+                    data="private/dpo.jsonl",
+                    batch=8,
+                    lr=4e-5,
+                    micro_batch_tokens=1536,
+                    seed=43,
+                ),
+            ],
+        )
+    elif live:
         cfg.update(
             model="models/base",
             tasks="tasks.jsonl",
@@ -400,4 +434,11 @@ def initialize(folder, live=False, fmt="json"):
     (folder / ".gitignore").write_text(
         "runs/\nmodels/\n*.jsonl\n*.jsonl.meta.json\nprivate/\n", encoding="utf-8"
     )
-    return {"config": str(file), "mode": cfg["mode"]}
+    result = {"config": str(file), "mode": cfg["mode"]}
+    if prepared:
+        for name in ("private", "models"):
+            (folder / name).mkdir(mode=0o700)
+        mapping = folder / "training-map.json"
+        dump(mapping, {"problem": "question", "target": "chosen"})
+        result["mapping"] = str(mapping)
+    return result

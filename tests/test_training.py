@@ -196,6 +196,54 @@ class TrainerSmoke(unittest.TestCase):
         )
         Qwen2ForCausalLM(cfg).save_pretrained(self.root)
 
+    def test_configured_token_checks_reuse_the_tokenizer_and_identify_bad_stages(self):
+        from codeforge.cli import configure, dispatch
+        from codeforge.io import dump
+        from codeforge.training import preview
+
+        project = self.root / "prepared"
+        project.mkdir()
+        dump(project / "sft.jsonl", [FIRST, dict(REPAIR, target=FIRST["target"])], lines=True)
+        dump(project / "dpo.jsonl", [PAIR], lines=True)
+        stages = [
+            dict(method="sft", data="sft.jsonl", batch=2),
+            dict(method="dpo", data="dpo.jsonl", batch=1, epochs=3),
+        ]
+        config = dict(
+            version=1,
+            mode="live",
+            model=str(self.root),
+            stages=stages,
+            output="runs",
+            device="cuda",
+        )
+        path = project / "config.json"
+        dump(path, config)
+        parser = configure()
+        flags = ["experiment", "--config", str(path), "--until", "train", "--dry-run"]
+        with (
+            patch("codeforge.training.engine.load", side_effect=AssertionError),
+            patch(
+                "codeforge.training.preview.load_tokenizer", wraps=preview.load_tokenizer
+            ) as load,
+            patch("codeforge.pipeline.DockerJudge", side_effect=AssertionError),
+        ):
+            basic = dispatch(parser.parse_args(flags))
+            load.assert_not_called()
+            result = dispatch(parser.parse_args(flags + ["--check-tokens"]))
+            load.assert_called_once()
+        budgets = result.pop("token_budgets")
+        self.assertEqual(result, basic)
+        self.assertEqual(budgets["sft"]["rows"], 2)
+        self.assertEqual(budgets["sft"]["optimizer_steps"], 1)
+        self.assertEqual(budgets["dpo"]["optimizer_steps"], 3)
+        self.assertIn("rejected", budgets["dpo"]["tokens_per_epoch"])
+        stages[1]["max_length"] = 2
+        path.write_text(json.dumps(config))
+        with self.assertRaisesRegex(ValueError, "stage dpo.*row 1"):
+            dispatch(parser.parse_args(flags + ["--check-tokens"]))
+        self.assertFalse((project / "runs").exists())
+
     def test_token_preview_uses_same_sft_and_preference_lengths_without_weights(self):
         from codeforge.training import defaults, engine
 

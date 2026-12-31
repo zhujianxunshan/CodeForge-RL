@@ -85,10 +85,16 @@ def configure():
         "init", help="Create an offline example or a live training configuration"
     )
     init.add_argument("directory", type=Path, help="New project directory")
-    init.add_argument(
+    source = init.add_mutually_exclusive_group()
+    source.add_argument(
         "--live",
         action="store_true",
-        help="Write a local model workflow instead of the recorded demo",
+        help="Collect examples from a task catalog and train an adapter",
+    )
+    source.add_argument(
+        "--prepared",
+        action="store_true",
+        help="Start from labeled rows with a field map and SFT then DPO stages",
     )
     init.add_argument(
         "--format", choices=("json", "yaml"), default="json", help="YAML uses the config extra"
@@ -101,6 +107,11 @@ def configure():
         "--dry-run",
         action="store_true",
         help="Validate inputs and print the plan without running a model or Docker",
+    )
+    study.add_argument(
+        "--check-tokens",
+        action="store_true",
+        help="With --dry-run, tokenize each prepared stage using the local model configuration",
     )
     study.add_argument(
         "--until",
@@ -330,11 +341,17 @@ def dispatch(args):
     if args.command == "init":
         from .config import initialize
 
-        return initialize(args.directory, args.live, args.format)
+        return initialize(args.directory, args.live, args.format, prepared=args.prepared)
     if args.command == "experiment":
         from .experiment import experiment
 
-        return experiment(args.config, dry_run=args.dry_run, resume=args.resume, until=args.until)
+        return experiment(
+            args.config,
+            dry_run=args.dry_run,
+            resume=args.resume,
+            until=args.until,
+            check_tokens=args.check_tokens,
+        )
     if args.command == "demo":
         return demo(args)
     if args.command == "validate":

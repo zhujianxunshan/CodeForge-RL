@@ -65,6 +65,7 @@ Read the results under `fixed.NAME` for the two-stage policy. The `current.final
 
 ## Start from prepared files or an adapter
 
+- For labeled data and an installed package, run `codeforge init fit --prepared`. It writes a [generic two-stage configuration and column mapping](import-data.md#import-labeled-sft-or-preference-data). Import your labels or put existing training files in `fit/private/`. The SFT adapter initializes DPO.
 - [prepared.json](../examples/experiments/prepared.json) shows a separate GPU host running `--until train`. Use the [3B data schemas](../recipes/codeforge-coder-3b/data.md) for the two input files. This route needs neither a case catalog nor Docker. It checks the training split and record identity. Without a catalog it cannot verify held-out separation or test provenance on your behalf.
 - [adapter.json](../examples/experiments/adapter.json) compares a local copy of the released 3B LoRA against the matching Qwen base. Download the adapter, base and tokenizer separately. Both inference and Docker judging take place locally in this workflow. Use the [batched recipe](../recipes/codeforge-coder-3b/README.md) for split GPU and judge hosts.
 
@@ -72,6 +73,8 @@ Read the results under `fixed.NAME` for the two-stage policy. The `current.final
 codeforge experiment --config prepared.json --dry-run --until train
 codeforge experiment --config prepared.json --until train
 ```
+
+Add `--check-tokens` to the dry run to validate the tokenizer, chat template and sequence lengths across **all prepared stages**. The [training extra](training.md) is required. The output adds a `token_budgets` object keyed by stage name, leaving the run fingerprint unchanged. This reads the base configuration and tokenizer once. It does not load weights, run a judge or write a run directory. The experiment still hashes the local weight files for reproducibility. When the data will be sampled during collection, check lengths with [`train --dry-run`](training.md#check-token-lengths-before-loading-weights) after building the pools.
 
 All stages must use prepared files together or share a newly collected pool. The `coder-3b` training profile requires prepared files, one epoch, rank 16 and complete batches. It accepts first answers, repairs or both for SFT. Its GRPO inputs are repair states. Prebuilt GRPO still requires training cases and an isolated judge. The default profile accepts both first-answer and repair supervision.
 

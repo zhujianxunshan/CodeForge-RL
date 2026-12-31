@@ -91,9 +91,18 @@ def _replay(config):
     return records, base, candidates
 
 
-def _preflight(config, until):
-    """Check inputs, contracts and expected stage sizes without loading a model or Docker."""
+def _preflight(config, until, *, check_tokens=False):
+    """Check inputs, contracts and expected stage sizes without loading weights or Docker."""
     mode = config["mode"]
+    if check_tokens and (
+        mode != "live"
+        or until == "collect"
+        or not config["stages"]
+        or any("data" not in stage for stage in config["stages"])
+    ):
+        raise ValueError("--check-tokens needs prepared training files for every stage")
+    token_budgets = {}
+    encoding = None
     ev = config["evaluation"]
     sources = {}
     plan = []
@@ -145,6 +154,19 @@ def _preflight(config, until):
                     or (args.method == "grpo" and any(r["kind"] != "repair" for r in rows))
                 ):
                     raise ValueError("coder-3b requires full batches and repair-only GRPO")
+                if check_tokens:
+                    from .training import preview
+
+                    try:
+                        if encoding is None:
+                            encoding = preview.load_encoding(args)
+                        token_budgets[stage["name"]] = preview.plan(args, rows, encoding=encoding)
+                    except ImportError as exc:
+                        raise RuntimeError(
+                            "Install codeforge-rl[train] to check token lengths"
+                        ) from exc
+                    except ValueError as exc:
+                        raise ValueError(f"Training stage {stage['name']} — {exc}") from exc
             plan.append("train/" + stage["name"])
         if prepared:
             identities(prepared)
@@ -204,6 +226,7 @@ def _preflight(config, until):
         "tasks": counts,
         "plan": plan,
         "fingerprint": marker,
+        **({"token_budgets": token_budgets} if check_tokens else {}),
     }
 
 
@@ -567,9 +590,11 @@ def _execute(config, run, until):
     run.step("report", lambda folder: _save(folder, summary, examples))
 
 
-def experiment(path, *, dry_run=False, resume=False, until="report"):
+def experiment(path, *, dry_run=False, resume=False, until="report", check_tokens=False):
+    if check_tokens and not dry_run:
+        raise ValueError("--check-tokens requires --dry-run")
     config = load_config(path)
-    plan = _preflight(config, until)
+    plan = _preflight(config, until, check_tokens=check_tokens)
     if dry_run:
         return plan
     run = _Journal(config, plan, resume)

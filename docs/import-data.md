@@ -19,19 +19,28 @@ Expect two training tasks, one dev task and one test task, with four public and 
 
 If you already have problems and labeled answers, you can prepare both stages without a test catalog or a model. This command maps fields. It never runs the submitted programs. **Only train on labels you trust.** If your files include tests, use the optional join and [check the labels](verify-data.md) before training.
 
+For an installed wheel, `codeforge init fit --prepared` creates `fit/experiment.json`, a starter `fit/training-map.json` and empty `private/` and `models/` directories. It does not download weights or copy your dataset. You can use a labeled file directly with the steps below.
+
 Here is a small [example](../examples/import-data/preferences.json) with `question`, `chosen` and `rejected` columns. Its [mapping](../examples/import-data/training-map.json) is `{"problem": "question", "target": "chosen"}`. Use the chosen column for SFT and both answers for DPO. These two tasks illustrate the format.
 
 ```bash
-codeforge import-training --method sft --input examples/import-data/preferences.json \
-    --mapping examples/import-data/training-map.json --out study/private/sft.jsonl
-codeforge import-training --method dpo --input examples/import-data/preferences.json \
-    --mapping examples/import-data/training-map.json --out study/private/dpo.jsonl
-cp examples/experiments/generic.json study/generic.json
+codeforge init fit --prepared
+PAIRS=examples/import-data/preferences.json
+for method in sft dpo; do
+    codeforge import-training --method "$method" --input "$PAIRS" \
+        --mapping fit/training-map.json --out "fit/private/$method.jsonl"
+done
 ```
 
-Put a compatible base under `study/models/base`, choose the [prompt profile](training.md#choose-a-model-profile) in `study/generic.json` and use `codeforge experiment --config study/generic.json --until train --dry-run`. Remove `--dry-run` for the actual fit on your full training data. To train a single stage, use [`codeforge train`](training.md#train-on-your-data) and omit `--tasks` if you have no catalog.
+Use the sample path from a source checkout or set `PAIRS` to your own file. Edit `fit/training-map.json` to match its columns **before** importing. Existing CodeForge SFT and DPO files can go straight into `fit/private/` with those names. For only one stage, use [`codeforge train`](training.md#train-on-your-data) and omit `--tasks` if you have no catalog.
 
-Before the full run, check [token lengths for each stage](training.md#check-token-lengths-before-loading-weights) on the local tokenizer.
+Put a compatible local base under `fit/models/base` and install the [training dependencies](training.md). The [generated configuration](../examples/experiments/generic.json) assumes a CUDA device and a tokenizer with a chat template. For a plain language model, set `"profile": "plain"` in `fit/experiment.json`. Set `"device": "cpu"` for a small CPU trial.
+
+```bash
+codeforge experiment --config fit/experiment.json --until train --dry-run --check-tokens
+```
+
+This validates both files and [tokenizes every stage](training.md#check-token-lengths-before-loading-weights). Expect `train/sft` followed by `train/dpo` and a `token_budgets` entry for each stage. Omit `--check-tokens` for a schema-only plan with the core package. On your full training set, remove both `--dry-run` and `--check-tokens` to fit the two adapters. Add `--resume` to continue an interrupted experiment with unchanged inputs. For a task catalog that still needs sampling and judging, start with [`init --live`](experiments.md#start-from-a-task-catalog).
 
 ### Training columns
 
