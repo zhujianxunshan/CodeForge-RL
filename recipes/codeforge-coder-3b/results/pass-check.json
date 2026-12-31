@@ -1,0 +1,59 @@
+{
+  "workers": 1,
+  "seconds_per_case": 3,
+  "original_passes_by_stage": {
+    "base_first": {
+      "original_passes": 45,
+      "repeat": {
+        "pass": 44,
+        "timeout": 1
+      }
+    },
+    "adapter_first": {
+      "original_passes": 79,
+      "repeat": {
+        "pass": 79
+      }
+    },
+    "base_own_repair": {
+      "original_passes": 0,
+      "repeat": {}
+    },
+    "adapter_own_repair": {
+      "original_passes": 11,
+      "repeat": {
+        "pass": 11
+      }
+    },
+    "adapter_repair_on_base": {
+      "original_passes": 12,
+      "repeat": {
+        "pass": 12
+      }
+    }
+  },
+  "disagreement": {
+    "stage": "base_first",
+    "sampling": "sampled",
+    "verdict": "timeout",
+    "case_group": "hidden",
+    "additional_diagnostic_runs": [
+      "pass",
+      "pass",
+      "pass"
+    ]
+  },
+  "both_pass_sensitivity": {
+    "input": "contest-counts.json",
+    "input_sha256": "22b6ecd654c14fde6c12f63f60a99b31e334c56ae6aee846d1ff5e4a78bff09e",
+    "zero_based_index": [
+      63,
+      1
+    ],
+    "model": "base",
+    "replace_counts": {
+      "first": 1,
+      "timeouts": 1
+    }
+  }
+}
