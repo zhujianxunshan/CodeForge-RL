@@ -53,7 +53,7 @@ def sft_prompts(rows, context):
 def add_arguments(parser):
     parser.add_argument(
         "--profile",
-        choices=("default", "plain", "coder-3b"),
+        choices=("default", "fenced", "plain", "coder-3b"),
         default="default",
         help="Use the original Qwen2.5-Coder-3B prompts and optimization settings",
     )

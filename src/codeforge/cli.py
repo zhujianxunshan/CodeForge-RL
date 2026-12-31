@@ -176,9 +176,9 @@ def configure():
         if name != "judge":
             p.add_argument(
                 "--profile",
-                choices=("default", "plain", "coder-3b"),
+                choices=("default", "fenced", "plain", "coder-3b"),
                 default="default",
-                help="Use the original 3B evaluation prompt and stop rules",
+                help="Choose a chat prompt, prefilled Python fence, plain LM or original 3B recipe",
             )
             p.add_argument("--model", type=Path, required=True, help="Local HF chat model")
             p.add_argument("--adapter", type=Path, help="Optional PEFT adapter directory")

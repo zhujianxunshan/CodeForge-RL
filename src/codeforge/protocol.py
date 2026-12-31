@@ -101,7 +101,8 @@ def _validate(protocol):
             != {"profile", "temperature", "max_new_tokens", "seed", "version"}
             or ("batch" in decode and not _batch(decode["batch"]))
             or not _adapter_hashes(decode.get("lora"))
-            or decode["profile"] not in ("default", "plain", "coder-3b", "coder-7b-teacher")
+            or decode["profile"]
+            not in ("default", "fenced", "plain", "coder-3b", "coder-7b-teacher")
             or not _number(decode["temperature"])
             or decode["temperature"] < 0
             or type(decode["max_new_tokens"]) is not int

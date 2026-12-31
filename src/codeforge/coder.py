@@ -69,6 +69,21 @@ def template(tok, row):
     return text + OPENING
 
 
+def fenced_prefix(tok, user_message):
+    """Use the same assistant opening at inference and in the training loss."""
+    chat = [{"role": "user", "content": user_message}]
+    text = tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True)
+    return tok.encode(text + OPENING, add_special_tokens=False)
+
+
+def fenced_response(tok, answer):
+    """Restore the prefilled opener. The strict parser still requires a closing line."""
+    if tok.eos_token_id in answer:
+        answer = answer[: answer.index(tok.eos_token_id)]
+    text = tok.decode(answer, skip_special_tokens=True)
+    return OPENING + text if CLOSING in text else ""
+
+
 def decode(tok, ids):
     """Cropped after the first stop marker. A truncated program is ineligible."""
     for i, value in enumerate(ids):
@@ -102,7 +117,7 @@ def _fence_table(tok, device):
     return torch.tensor(table, dtype=torch.long, device=device)
 
 
-def fence_stop(tok, width, count, device):
+def fence_stop(tok, width, count, device, *, end_ids=END_IDS):
     """Stop each row at a complete closing fence, including split tokens."""
     import torch
     from transformers import StoppingCriteria
@@ -116,12 +131,9 @@ def fence_stop(tok, width, count, device):
         def __call__(self, input_ids, scores=None, **kwargs):
             token = input_ids[:, -1]
             start, end, only, contains = self.table[token.clamp_max(len(self.table) - 1)].unbind(1)
-            hit = (
-                (start + self.tail >= 3)
-                | (contains == 1)
-                | (token == END_IDS[0])
-                | (token == END_IDS[1])
-            )
+            hit = (start + self.tail >= 3) | (contains == 1)
+            for end_id in end_ids:
+                hit |= token == end_id
             self.tail = torch.where(only == 1, self.tail + end, end)
             self.done = torch.where(hit & (self.done == 0), input_ids.shape[1] - width, self.done)
             return self.done != 0

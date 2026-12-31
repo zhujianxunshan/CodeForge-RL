@@ -196,6 +196,111 @@ class TrainerSmoke(unittest.TestCase):
         )
         Qwen2ForCausalLM(cfg).save_pretrained(self.root)
 
+    def test_fenced_chat_tokens_agree_for_sft_dpo_sampling_and_inference(self):
+        from codeforge import coder
+        from codeforge.generation import load_generator
+        from codeforge.prompts import extract, prompt
+        from codeforge.training import defaults, engine
+
+        row = dict(REPAIR, target="print(2)")
+        cfg = arguments(
+            self.root, "sft", [FIRST, row], "--profile", "fenced", "--max-length", "2048"
+        )
+        defaults(cfg)
+        net = load_generator(
+            argparse.Namespace(
+                model=self.root,
+                device="cpu",
+                adapter=None,
+                profile="fenced",
+                temperature=0,
+                max_new_tokens=32,
+            )
+        )
+        for item in [FIRST, row]:
+            encoded = engine.encode(self.tok, item, cfg)
+            self.assertEqual(encoded["prefix"], net.encode(prompt(item)))
+            self.assertTrue(self.tok.decode(encoded["prefix"]).endswith(coder.OPENING))
+            answer = encoded["target"]
+            self.assertTrue(self.tok.decode(answer).startswith("print(2)"))
+            self.assertEqual(answer[-1], self.tok.eos_token_id)
+            for stopped in (answer, answer[:-1], answer + [self.tok.pad_token_id]):
+                self.assertEqual(engine._program(self.tok, stopped, "fenced"), "print(2)")
+                self.assertEqual(extract(coder.fenced_response(self.tok, stopped)), "print(2)")
+            missing = self.tok.encode("print(2)", add_special_tokens=False)
+            self.assertEqual(engine._program(self.tok, missing, "fenced"), "")
+            self.assertEqual(
+                engine._program(self.tok, missing + [self.tok.eos_token_id], "fenced"), ""
+            )
+            self.assertEqual(engine._program(self.tok, answer[:-1], "default"), "")
+        self.assertEqual(train(cfg)["steps"], 1)
+        dpo = arguments(
+            self.root,
+            "dpo",
+            [PAIR],
+            "--profile",
+            "fenced",
+            "--adapter",
+            str(cfg.out),
+            "--max-length",
+            "2048",
+        )
+        self.assertEqual(train(dpo)["steps"], 1)
+        self.assertEqual(
+            json.loads((dpo.out / "training.json").read_text())["options"]["profile"], "fenced"
+        )
+
+    def test_fenced_stops_per_sequence_without_qwen_token_ids(self):
+        import torch
+        from transformers import Qwen2ForCausalLM
+
+        from codeforge import coder
+        from codeforge.generation import load_generator
+        from codeforge.prompts import extract, prompt
+        from codeforge.training import engine
+
+        model = load_generator(
+            argparse.Namespace(
+                model=self.root,
+                device="cpu",
+                adapter=None,
+                profile="fenced",
+                temperature=0,
+                max_new_tokens=32,
+            )
+        )
+        sequences = [model.encode(prompt(x)) for x in (FIRST, REPAIR)]
+        good = self.tok.encode("print(2)\n```", add_special_tokens=False)
+        short = self.tok.encode("pass", add_special_tokens=False) + [self.tok.eos_token_id]
+
+        def complete(_model, *, input_ids, stopping_criteria, **kw):
+            ids = input_ids
+            for j, token in enumerate(good):
+                pos = short[j] if j < len(short) else self.tok.pad_token_id
+                ids = torch.cat((ids, torch.tensor([[token], [pos]])), dim=1)
+                hit = stopping_criteria(ids, None).tolist()
+                self.assertEqual(hit, [j == len(good) - 1, j >= len(short) - 1])
+            return ids
+
+        with patch.object(Qwen2ForCausalLM, "generate", complete):
+            results = model.batch(sequences, 17)
+        self.assertEqual(extract(results[0]), "print(2)")
+        self.assertEqual(results[1], "")
+        probe = coder.fence_stop(self.tok, 1, 1, "cpu", end_ids=(self.tok.eos_token_id,))
+        for x in coder.END_IDS:
+            self.assertFalse(probe(torch.tensor([[42, x]])).item())
+        self.assertTrue(probe(torch.tensor([[42, self.tok.eos_token_id]])).item())
+        net = Qwen2ForCausalLM.from_pretrained(self.root, local_files_only=True)
+        cfg = argparse.Namespace(profile="fenced", temperature=0.8, samples=2, max_new_tokens=32)
+
+        def multi(_model, **kw):
+            kw["input_ids"] = kw["input_ids"].expand(2, -1)
+            return complete(_model, **kw)
+
+        with patch.object(Qwen2ForCausalLM, "generate", multi):
+            answers = engine.sample(net, self.tok, sequences[0], cfg)
+        self.assertEqual(answers, [good, short])
+
     def test_batched_left_padding_eos_and_raw_predict_on_tiny_cpu_model(self):
         import torch
         from transformers import Qwen2ForCausalLM

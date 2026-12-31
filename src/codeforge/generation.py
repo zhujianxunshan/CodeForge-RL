@@ -83,6 +83,7 @@ def load_generator(args):
     plain = getattr(args, "profile", "default") == "plain"
     tok, model = load_local(args.model, device, dtype, plain=plain)
     profile = getattr(args, "profile", "default") == "coder-3b"
+    fenced = getattr(args, "profile", "default") == "fenced"
     if profile:
         coder.check_model(tok, model)
         if device == "cuda" and dtype != torch.bfloat16:
@@ -108,9 +109,8 @@ def load_generator(args):
 
     def encode(message):
         chat = [{"role": "user", "content": message}]
-        if profile:
-            text = tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True)
-            tokens = tok.encode(text + coder.OPENING, add_special_tokens=False)
+        if profile or fenced:
+            tokens = coder.fenced_prefix(tok, message)
         elif plain:
             tokens = plain_prefix(tok, message)
         else:
@@ -124,6 +124,8 @@ def load_generator(args):
     def decode(answer):
         if profile:
             return coder.decode(tok, answer)[0]
+        if fenced:
+            return coder.fenced_response(tok, answer)
         # Left padding is only for inputs. Generated rows can contain padding after EOS.
         if tok.eos_token_id not in answer:
             return ""
@@ -144,10 +146,15 @@ def load_generator(args):
             >= torch.tensor(padding, device=device)[:, None]
         ).long()
         kwargs = {}
-        if profile:
-            kwargs["stopping_criteria"] = StoppingCriteriaList(
-                [coder.fence_stop(tok, width, len(sequences), device)]
+        if profile or fenced:
+            stop = coder.fence_stop(
+                tok,
+                width,
+                len(sequences),
+                device,
+                end_ids=coder.END_IDS if profile else (tok.eos_token_id,),
             )
+            kwargs["stopping_criteria"] = StoppingCriteriaList([stop])
         if greedy and config.do_sample:
             kwargs.update(do_sample=False, temperature=1.0, top_k=50)
         adapter = "default"
@@ -171,6 +178,10 @@ def load_generator(args):
                 use_model_defaults=False,
                 **kwargs,
             )
-        return [decode(answer) for answer in output[:, width:].tolist()]
+        answers = output[:, width:].tolist()
+        if fenced:
+            # Do not decode generated padding for rows which stopped at the fence.
+            answers = [a[:n] if n else a for a, n in zip(answers, stop.done.tolist())]
+        return [decode(answer) for answer in answers]
 
     return Generator(encode, batch, device, str(dtype))

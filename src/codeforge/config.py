@@ -325,7 +325,11 @@ def load_config(path):
     if "tasks" in config:
         config["tasks"] = _path(root, config["tasks"], "tasks")
     _choice(config.setdefault("device", "auto"), ("auto", "cpu", "cuda"), "device")
-    _choice(config.setdefault("profile", "default"), ("default", "plain", "coder-3b"), "profile")
+    _choice(
+        config.setdefault("profile", "default"),
+        ("default", "fenced", "plain", "coder-3b"),
+        "profile",
+    )
     _choice(ev.setdefault("strategy", "repair"), RETRY_STRATEGIES, "retry strategy")
     if ev.setdefault("fixed_repairs", False) and ev["strategy"] != "repair":
         raise ValueError("fixed_repairs requires the repair strategy")

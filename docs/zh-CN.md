@@ -262,6 +262,8 @@ codeforge verify-data --tasks private/tasks.jsonl --sft private/sft.jsonl \
 
 ## 训练自己的模型
 
+如果聊天模型经常在代码块前后添加解释，可以单独比较 `--profile fenced`。该选项在助手回复开头预填 Python 代码块标记，训练时只对后面的代码、结束标记和 EOS 计算目标损失。生成和 GRPO 仍要求代码块完整闭合，未闭合的输出按无效处理。请先在小批训练题上观察格式，再用独立题目评测正确率。训练和推理要使用相同的提示格式。
+
 准备带 EOS 的本地分词器和 safetensors 权重。没有聊天模板时，训练与生成都用 `--profile plain`。新建 LoRA 优先匹配 `q_proj` 和 `v_proj`，通用模式也识别部分融合投影。参见[模型兼容说明](training.md#choose-a-model-profile)。示例显式选用 CPU，3B 模型在 CPU 上做全流程训练会很慢，也需要较多内存。实际选择设备时请评估资源。
 
 ```bash

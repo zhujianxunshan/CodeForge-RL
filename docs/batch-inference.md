@@ -31,7 +31,7 @@ codeforge predict --model models/base --input questions.jsonl \
 
 The example collects a greedy first program and two samples per training problem. For a one-attempt evaluation, omit `--samples`, `--greedy-first` and `--temperature`. To sample every trial, use a positive temperature without `--greedy-first`. Sampled [pass@k](evaluation.md) excludes the greedy trial.
 
-The default profile uses a chat template. Use `--profile plain` for a base model without chat roles or `--profile coder-3b` for the original Qwen recipe. An optional `--adapter DIR` loads one local LoRA. The command defaults to CUDA. Use `--device cpu` for a small model.
+The default profile uses a chat template. Use `--profile plain` for a base model without chat roles or `--profile coder-3b` for the original Qwen recipe. If a chat model frequently adds commentary, [`--profile fenced`](training.md#choose-a-model-profile) starts the code block for it. An optional `--adapter DIR` loads one local LoRA. The command defaults to CUDA. Use `--device cpu` for a small model.
 
 ## 3. Score the first programs and prepare retries on the judge
 

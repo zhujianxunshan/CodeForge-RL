@@ -29,7 +29,9 @@ def arguments(commands):
     p.add_argument("--model", type=Path, required=True, help="Local Hugging Face model")
     p.add_argument("--adapter", type=Path, help="Local PEFT adapter")
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
-    p.add_argument("--profile", choices=("default", "plain", "coder-3b"), default="default")
+    p.add_argument(
+        "--profile", choices=("default", "fenced", "plain", "coder-3b"), default="default"
+    )
     p.add_argument("--batch-size", type=int, default=8, help="Maximum programs per batch")
     p.add_argument(
         "--max-input-tokens", type=int, default=8192, help="Padded prompt tokens per batch"

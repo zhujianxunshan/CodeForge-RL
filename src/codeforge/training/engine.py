@@ -82,6 +82,8 @@ def load(args):
 def _prefix(tok, row, args):
     if args.profile == "coder-3b":
         prefix = tok.encode(coder.template(tok, row), add_special_tokens=False)
+    elif args.profile == "fenced":
+        prefix = coder.fenced_prefix(tok, prompt(row))
     elif args.profile == "plain":
         prefix = plain_prefix(tok, prompt(row))
     else:
@@ -103,7 +105,9 @@ def encode(tok, row, args):
         return item
 
     def answer(code):
-        text = code if profile else coder.OPENING + code.rstrip()
+        text = code if profile else code.rstrip()
+        if not profile and args.profile != "fenced":
+            text = coder.OPENING + text
         ids = tok.encode(text + "\n```", add_special_tokens=False)
         if tok.eos_token_id in ids or (profile and tok.pad_token_id in ids):
             raise ValueError(f"Reserved token inside answer for {row['id']}")
@@ -316,10 +320,17 @@ def sample(model, tok, prefix, args):
     )
     ids = torch.tensor([prefix], device=model.device)
     options = {}
-    if profile:
+    fenced = args.profile == "fenced"
+    if profile or fenced:
         from transformers import StoppingCriteriaList
 
-        stop = coder.fence_stop(tok, len(prefix), args.samples, model.device)
+        stop = coder.fence_stop(
+            tok,
+            len(prefix),
+            args.samples,
+            model.device,
+            end_ids=coder.END_IDS if profile else (tok.eos_token_id,),
+        )
         options["stopping_criteria"] = StoppingCriteriaList([stop])
     # Prevent a checkpoint's sampling defaults from silently changing the policy.
     sequences = model.generate(
@@ -331,7 +342,7 @@ def sample(model, tok, prefix, args):
     )
     responses = []
     for i, answer in enumerate(sequences[:, len(prefix) :].tolist()):
-        if profile:
+        if profile or fenced:
             answer = answer[: int(stop.done[i]) or len(answer)]
         elif tok.eos_token_id in answer:
             answer = answer[: answer.index(tok.eos_token_id) + 1]
@@ -343,10 +354,14 @@ def _program(tok, answer, profile):
     if profile == "coder-3b":
         program, _ = coder.decode(tok, answer)
         return program or ""
-    if not answer or answer[-1] != tok.eos_token_id:
+    if profile == "fenced":
+        response = coder.fenced_response(tok, answer)
+    elif answer and answer[-1] == tok.eos_token_id:
+        response = tok.decode(answer[:-1], skip_special_tokens=True)
+    else:
         return ""
     try:
-        return extract(tok.decode(answer[:-1], skip_special_tokens=True))
+        return extract(response)
     except ValueError:
         return ""
 

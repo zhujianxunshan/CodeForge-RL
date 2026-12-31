@@ -27,10 +27,13 @@ See the [single-node checks](../recipes/codeforge-coder-3b/results/replicas/READ
 | Profile | Suitable model | Prompt |
 | --- | --- | --- |
 | `default` | Local instruction model with a chat template | User message rendered by the tokenizer |
+| `fenced` | Chat model supporting an assistant prefix | Default user message followed by a prefilled Python code fence |
 | `plain` | Local causal LM without a chat template | Plain instructions, optional BOS and no chat role markers |
 | `coder-3b` | Qwen2.5-Coder-3B-Instruct using the research recipe | The pinned 3B prompts and optimizer settings |
 
 Pass the same `--profile` for training and inference. In an experiment file use the top-level `profile` key. A base LM may need SFT on known solutions before it can emit a complete Python code block. Inspect the data audit before relying on self-generated examples.
+
+If many responses contain prose around the requested code, try `--profile fenced` on a separate training or development run. The assistant's opening Python fence becomes part of the input. SFT and preference training score the program and closing fence, then EOS. At inference and during GRPO, decoding can stop when the fence closes. An answer without a closing fence stays invalid, even if the model emits EOS. This profile uses the model's own tokenizer and EOS ID. Check a few batches before scaling up because tokenizers differ in how they encode backticks. Keep invalid outputs in the evaluation denominator.
 
 Fresh adapters target `q_proj` and `v_proj` when present. The generic profiles also recognize fused projections named `c_attn`, `query_key_value`, `qkv_proj` or `Wqkv`. The test suite fits and reloads tiny Qwen2 and GPT-2 models on CPU. Projection names alone cannot guarantee compatibility. The model must work in the installed Transformers version without running repository code. Use a small local batch to confirm the tokenizer, targets and reload path before scaling up.
 
