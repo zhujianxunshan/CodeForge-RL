@@ -15,6 +15,29 @@ codeforge validate --tasks study/tasks.jsonl
 
 Expect two training tasks, one dev task and one test task, with four public and eight hidden cases in total. The [mapping](../examples/import-data/mapping.json) extracts nested fields from [these tasks](../examples/import-data/problems.json) and converts `validation` to `dev`. Replace the examples with your own data in a new directory. Put a compatible local model in `study/models/base` and run `codeforge experiment --config study/experiment.json --dry-run` to inspect the plan.
 
+## Check overlap before training
+
+A renamed task, a slightly edited problem or the same test suite in a different order can cross a split boundary. On the machine holding the private catalogs, run the following after import.
+
+```bash
+codeforge audit-overlap --tasks study/tasks.jsonl --out study/overlap.json
+```
+
+For separate files, repeat `--tasks`. Every row still needs a split. The audit accepts collisions **between** splits so you can diagnose an import that would otherwise fail. It checks each task individually and rejects duplicate IDs within one split. It needs at least two splits. The input format is the [canonical task catalog](collection.md). No model, Docker or network access is required.
+
+| Flag | What matches |
+| --- | --- |
+| `same_id` | Identical task IDs |
+| `same_cases` | Identical complete sets of input and output string pairs, ignoring order, visibility and judge options |
+| `same_text` | Equal problem statements after Unicode NFKC normalization, case folding and whitespace folding |
+| `similar_text` | A Jaccard score of at least `--min-percent`, default 80, between sets of distinct five-character windows of normalized text |
+
+A shorter statement contributes one window containing the whole string. The score is the size of the intersection divided by the size of the union. The implementation indexes prefixes of the smaller split and verifies candidates with full sets. It can still require quadratic work for many duplicate tasks. `pairs_checked` is the number of possible cross-split pairs, including those ruled out by the index. `pairs_flagged` counts the union of the flags. A pair can satisfy multiple flags. For `train_test`, `left_flagged` counts distinct training rows and `right_flagged` counts distinct test rows.
+
+The default report is aggregate only. Use `--examples 20` to include at most 20 task ID pairs per comparison, ordered by decreasing text similarity. Keep those reports private. `--fail-on-match` returns 1 after writing the report if any pair matches. An existing report is never overwritten.
+
+Inspect flags before fixing your splits. Short templates and small test suites can coincide by chance. A clean result cannot rule out translations, paraphrases, partial test overlap or exposure during pretraining. The command leaves every input and split unchanged. See the [3B catalog check](../recipes/codeforge-coder-3b/results/overlap/README.md).
+
 ## Use solutions already in the dataset
 
 A small base model can produce several wrong answers to the same problem and leave you with no positive example for SFT or DPO. If you have permission to train on supplied Python solutions, stage them as **unjudged training candidates**. Run every candidate through the same local tests. A record labelled “accepted” elsewhere receives no special treatment.
@@ -69,7 +92,7 @@ Files can use UTF-8 JSON Lines (`.jsonl` or `.ndjson`), a JSON array (`.json`), 
 | `public`, `hidden` | Lists of test cases. Hidden checks are required. A dev or test task can set `public` to `[]`. |
 | `input`, `output` | Raw stdin and expected stdout as strings. A group can contain a list of case objects, one case object, or equal-length arrays in a single object. |
 
-The importer copies only the fields above and any canonical `casefold`, `output_kib` or `cases_sha256` present in the task. It drops reference solutions and unrelated metadata. Check that you mapped the right fields and that the problem text itself contains no hidden tests or solutions. Exact input duplicates within a task, conflicting split labels, repeated IDs and whitespace-equivalent questions across splits abort the import. Check translations and near-duplicates separately. No partial catalog is published and an existing output is never overwritten.
+The importer copies only the fields above and any canonical `casefold`, `output_kib` or `cases_sha256` present in the task. It drops reference solutions and unrelated metadata. Check that you mapped the right fields and that the problem text itself contains no hidden tests or solutions. Exact input duplicates within a task, conflicting split labels, repeated IDs and whitespace-equivalent questions across splits abort the import. Use the [overlap audit](#check-overlap-before-training) for near-duplicates and inspect translations separately. No partial catalog is published and an existing output is never overwritten.
 
 ### CodeContests-style columns
 

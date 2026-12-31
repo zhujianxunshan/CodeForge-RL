@@ -6,7 +6,16 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, batch_inference, import_data, rewards, solutions, training, verify_data
+from . import (
+    __version__,
+    batch_inference,
+    import_data,
+    overlap,
+    rewards,
+    solutions,
+    training,
+    verify_data,
+)
 from .build import SFT_SOURCES, write_pools
 from .catalog import import_contests
 from .io import RETRY_STRATEGIES, dump, load_tasks, read_jsonl
@@ -107,6 +116,11 @@ def configure():
     example.add_argument("--out", type=Path, default=Path("runs/demo"), help="New demo directory")
     check = commands.add_parser("validate", help="Validate a problem catalog and show split sizes")
     check.add_argument("--tasks", type=Path, required=True)
+    overlap.add_arguments(
+        commands.add_parser(
+            "audit-overlap", help="Flag similar questions or shared tests across splits"
+        )
+    )
     import_data.add_arguments(
         commands.add_parser(
             "import-data", help="Import JSON, JSONL, CSV or Parquet programming tasks"
@@ -159,7 +173,7 @@ def configure():
             p.add_argument(
                 "--retry-adapter",
                 type=Path,
-                help="Switch to this local q/v LoRA only on observable first-answer failures",
+                help="Switch to this local LoRA only on observable first-answer failures",
             )
         if name in ("repair", "judge"):
             p.add_argument(
@@ -295,7 +309,7 @@ def configure():
     evaluation.add_argument("--seed", type=int, default=17, help="Paired bootstrap seed")
     evaluation.add_argument("--out", type=Path, required=True, help="New report directory")
     training.add_arguments(
-        commands.add_parser("train", help="Fit a local SFT, DPO or GRPO LoRA adapter")
+        commands.add_parser("train", help="Fit a local SFT, preference or GRPO LoRA adapter")
     )
     export = commands.add_parser(
         "export-adapter", help="Prepare portable local PEFT files from a CodeForge training run"
@@ -326,6 +340,8 @@ def dispatch(args):
         return batch_inference.predict(args)
     if args.command == "judge-rewards":
         return rewards.score(args)
+    if args.command == "audit-overlap":
+        return overlap.run(args)
     if args.command == "import-data":
         return import_data.run(args)
     if args.command == "import-solutions":

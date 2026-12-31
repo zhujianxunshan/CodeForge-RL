@@ -17,6 +17,8 @@ P1 and P2 preserve historical training labels. We found disagreements when execu
 
 Read the development results for [P1, changing the loss](../results/preferences/README.md) and [P2, adding public feedback](../results/conditioning/README.md). Both include per-seed counts and transitions on identical failed programs.
 
+A separate [overlap audit](../results/overlap/README.md) checks the fixed splits without using predictions or changing the catalogs.
+
 ## Which difference matters most?
 
 On the 176 development tasks, rank each family by mean final solves across three seeds, breaking ties by first solves, then fewer first timeouts and a fixed order. Select one recipe from each study and one main family from P3 and P4. A shared recipe contributes one set of results. Lock all checkpoint hashes and the demonstration seed before scoring the [416 independent tasks](../results/external/README.md).

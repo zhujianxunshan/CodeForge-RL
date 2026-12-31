@@ -1,0 +1,50 @@
+{
+  "comparisons": {
+    "dev_test": {
+      "left_flagged": 0,
+      "pairs_checked": 11440,
+      "pairs_flagged": 0,
+      "reasons": {
+        "same_cases": 0,
+        "same_id": 0,
+        "same_text": 0,
+        "similar_text": 0
+      },
+      "right_flagged": 0
+    },
+    "train_dev": {
+      "left_flagged": 0,
+      "pairs_checked": 312928,
+      "pairs_flagged": 0,
+      "reasons": {
+        "same_cases": 0,
+        "same_id": 0,
+        "same_text": 0,
+        "similar_text": 0
+      },
+      "right_flagged": 0
+    },
+    "train_test": {
+      "left_flagged": 0,
+      "pairs_checked": 115570,
+      "pairs_flagged": 0,
+      "reasons": {
+        "same_cases": 0,
+        "same_id": 0,
+        "same_text": 0,
+        "similar_text": 0
+      },
+      "right_flagged": 0
+    }
+  },
+  "gram_size": 5,
+  "min_percent": 80,
+  "pairs_flagged": 0,
+  "tasks": {
+    "dev": 176,
+    "test": 65,
+    "train": 1778
+  },
+  "unicode_version": "15.0.0",
+  "version": 1
+}

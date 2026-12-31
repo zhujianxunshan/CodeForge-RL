@@ -18,6 +18,8 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 
 训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。
 
+在判题机运行 `codeforge audit-overlap --tasks tasks.jsonl --out overlap.json` 检查训练、开发、测试集之间的交叉重复。分文件存储时可多次指定 `--tasks`。默认只报告重复 ID、整套输入输出相同、规范化题面相同和文本相似度达到 80% 的统计。相似度按连续五个字符组成的集合计算 Jaccard 系数。附加 `--examples 20` 可在本地查看题目 ID，`--fail-on-match` 让命中时的退出码为 1。工具不会自动删题。翻译或大幅改写仍需人工核对。[检查方法](import-data.md#check-overlap-before-training) · [3B 项目实测](../recipes/codeforge-coder-3b/results/overlap/README.md)
+
 - **混合监督。** `kind: first` 用题面和正确程序训练独立解题，`kind: repair` 额外使用错误程序和公开反馈。SFT 可以混合这两种来源。仅修复样本会计算改动位置权重与复制惩罚。
 - **真实重试。** 对相同训练轨迹分别运行 `build-data --dpo-context copy` 和 `observed`。两组选用同一批确实改过代码、仍答错的重试，分别把原样照抄和实际失败的修改作为负例。进入偏好提示的始终是首答的公开错误。其余题保留首答对。详见[数据构建](data.md#learn-from-actual-failed-edits)。
 - **题库自带参考解。** 如果基座在部分题上没有生成正确程序，可用 [`codeforge import-solutions`](import-data.md#use-solutions-already-in-the-dataset) 把训练集的参考解和模型首答合并。用 `judge` 在隔离环境重新判题，再用 `build-data` 筛选通过的正例和同题负例。这些混合样本只能用来训练，模型准确率须在独立题上另测。

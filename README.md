@@ -36,7 +36,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 
 | Starting point | What to run |
 | --- | --- |
-| JSON, JSONL, CSV or Parquet problems | [Import and validate the catalog](docs/import-data.md) |
+| JSON, JSONL, CSV or Parquet problems | [Import the catalog](docs/import-data.md) and [check cross-split overlap](docs/import-data.md#check-overlap-before-training) |
 | Problems with supplied Python solutions | [Judge training solutions alongside model attempts](docs/import-data.md#use-solutions-already-in-the-dataset) |
 | Existing SFT, DPO or GRPO files | [Recheck training labels against executable tests](docs/verify-data.md) |
 | A GPU for generation and a private test catalog | [Batch questions and retry only public failures](docs/batch-inference.md) |
