@@ -10,15 +10,22 @@ from . import coder
 from .prompts import plain_prefix
 
 
-def load_local(path, device, dtype, *, plain=False):
-    """Share the tokenizer, weight format and Transformers API across stages."""
-    from transformers import AutoModelForCausalLM, AutoTokenizer, __version__
+def load_tokenizer(path, *, plain=False):
+    from transformers import AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=False)
     if tokenizer.eos_token_id is None:
         raise ValueError("Use a tokenizer with an EOS token")
     if not plain and not tokenizer.chat_template:
         raise ValueError("This tokenizer has no chat template. Use --profile plain for a base LM")
+    return tokenizer
+
+
+def load_local(path, device, dtype, *, plain=False):
+    """Share the tokenizer, weight format and Transformers API across stages."""
+    from transformers import AutoModelForCausalLM, __version__
+
+    tokenizer = load_tokenizer(path, plain=plain)
     # Transformers 4.56 renamed torch_dtype to dtype.
     param = "dtype" if tuple(map(int, __version__.split(".")[:2])) >= (4, 56) else "torch_dtype"
     model = AutoModelForCausalLM.from_pretrained(

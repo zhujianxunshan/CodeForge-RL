@@ -21,6 +21,10 @@ The [run records](compatibility.json) include weight digests and base revisions.
 
 用同一份训练数据在四个基座上各跑一轮 SFT 和 DPO。Pythia 使用纯文本提示和融合注意力投影，另外三个聊天模型使用预填代码块。四组均通过权重校验、已完成阶段恢复、导出和适配器切换测试。更换分词器时，请重新核对序列长度和上下文限制。
 
+### Can a laptop check the token budget?
+
+We removed the weights from the input directories for a separate [`train --dry-run` check](../../../../docs/training.md#check-token-lengths-before-loading-weights). The tokenizer and configuration alone reproduced the token totals logged by all eight training stages. The per-stage row counts and optimizer steps also matched. For every base, four preference pairs exceeded the 1,536-token grouping budget and each formed a microbatch of one. The grouped width counts both answer branches. The [per-model budgets](token-budgets.json) include the longest sequences and the number of oversized rows. No example was truncated.
+
 ## Qwen with the default chat profile
 
 Both Qwen2.5-Coder-Instruct sizes completed the same default-profile SFT → DPO chain in [this revision](https://github.com/zhujianxunshan/CodeForge-RL/commit/c9d99d2d51709d75cdb919f03edd23b40564ff1e). Each used one A100 40 GB and local safetensors. This checks the training and loading paths. It does not compare model quality.

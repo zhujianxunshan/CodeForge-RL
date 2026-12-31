@@ -52,6 +52,11 @@ def sft_prompts(rows, context):
 
 def add_arguments(parser):
     parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Check token lengths and training budgets without loading model weights or writing an adapter",
+    )
+    parser.add_argument(
         "--profile",
         choices=("default", "fenced", "plain", "coder-3b"),
         default="default",
@@ -284,6 +289,10 @@ def train(args):
         raise RuntimeError(
             "Install the optional training dependencies with pip install '.[train]'"
         ) from exc
+    if getattr(args, "dry_run", False):
+        from .preview import plan
+
+        return plan(args, rows)
     if args.devices > 1:
         from .parallel import launch
 

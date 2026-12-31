@@ -196,6 +196,99 @@ class TrainerSmoke(unittest.TestCase):
         )
         Qwen2ForCausalLM(cfg).save_pretrained(self.root)
 
+    def test_token_preview_uses_same_sft_and_preference_lengths_without_weights(self):
+        from codeforge.training import defaults, engine
+
+        repair = dict(REPAIR, target=FIRST["target"], rejected=REPAIR["code"])
+        args = arguments(
+            self.root,
+            "dpo",
+            [PAIR, repair, PAIR],
+            "--preference-loss",
+            "rpo",
+            "--rpo-anchor",
+            "problem",
+            "--epochs",
+            "2",
+            "--micro-batch-tokens",
+            "8",
+            "--devices",
+            "2",
+            "--dry-run",
+        )
+        with (
+            patch("codeforge.training.engine.load", side_effect=AssertionError),
+            patch("codeforge.training.parallel.launch", side_effect=AssertionError),
+        ):
+            report = train(args)
+        self.assertFalse(args.out.exists())
+        self.assertTrue(report["dry_run"])
+        self.assertEqual((report["rows"], report["tasks"]), (3, 1))
+        self.assertEqual(report["max_length"], 2048)
+        self.assertEqual(report["kinds"], {"first": 2, "repair": 1})
+        self.assertEqual(report["last_batch"], 1)
+        self.assertEqual(report["optimizer_steps"], 4)
+        self.assertEqual(report["main_rows_over_group_budget"], 3)
+        lengths = report["tokens_per_epoch"]
+        items = [engine.encode(self.tok, r, args) for r in (PAIR, repair, PAIR)]
+        for key in ("prefix", "target", "rejected"):
+            self.assertEqual(lengths[key]["total"], sum(len(i[key]) for i in items))
+        self.assertEqual(lengths["extra_prefix"]["total"], len(items[1]["anchor_prefix"]))
+        self.assertEqual(lengths["extra_target"]["total"], len(items[1]["target"]))
+        self.assertNotIn(REPAIR["feedback"], json.dumps(report))
+        self.assertNotIn(FIRST["target"], json.dumps(report))
+        sft = arguments(self.root, "sft", [repair], "--sft-context", "problem", "--dry-run")
+        defaults(sft)
+        summary = train(sft)
+        self.assertEqual(summary["kinds"], {"first": 1})
+        expected = engine.encode(self.tok, FIRST, sft)
+        self.assertEqual(summary["tokens_per_epoch"]["prefix"]["total"], len(expected["prefix"]))
+        self.assertFalse(sft.out.exists())
+
+    def test_token_preview_grpo_reserves_rollouts_and_never_runs_judge(self):
+        example = dict(REPAIR, cases_sha256="7" * 64)
+        exchange = self.root / "exchange"
+        args = arguments(
+            self.root,
+            "grpo",
+            [example, example],
+            "--samples",
+            "3",
+            "--epochs",
+            "2",
+            "--max-new-tokens",
+            "12",
+            "--reward-dir",
+            str(exchange),
+            "--dry-run",
+        )
+        with patch("codeforge.training.engine.run", side_effect=AssertionError):
+            report = train(args)
+        self.assertFalse(args.out.exists() or exchange.exists())
+        self.assertEqual(report["planned_completions"], 12)
+        self.assertEqual(report["max_generated_tokens"], 144)
+        self.assertEqual(report["batches"], 2)
+        self.assertNotIn("optimizer_steps", report)
+        lengths = report["tokens_per_epoch"]
+        self.assertEqual(lengths["longest_sequence"]["max"], lengths["prefix"]["max"] + 12)
+        args.max_length = lengths["longest_sequence"]["max"] - 1
+        with self.assertRaisesRegex(ValueError, "Training row 1"):
+            train(args)
+        self.assertFalse(args.out.exists() or exchange.exists())
+
+    def test_token_preview_uses_only_config_and_tokenizer(self):
+        (self.root / "model.safetensors").unlink()
+        args = arguments(
+            self.root, "sft", [FIRST], "--dry-run", "--profile", "plain", "--device", "cuda"
+        )
+        report = train(args)
+        self.assertEqual(report["optimizer_steps"], 1)
+        self.assertEqual(report["profile"], "plain")
+        self.assertFalse(args.out.exists())
+        args.max_length = 2
+        with self.assertRaisesRegex(ValueError, "Training row 1"):
+            train(args)
+
     def test_first_divergence_compares_both_contexts_with_real_model_and_adapter(self):
         import importlib.util
 

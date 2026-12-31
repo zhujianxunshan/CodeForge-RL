@@ -53,6 +53,24 @@ The tests create a tiny random Qwen2 model and tokenizer locally. They check ada
 
 To exercise the [experiment runner](experiments.md) with real CPU training and a dedicated local Docker judge, run `sh examples/check_experiment.sh` from the checkout. It stops and resumes after collection and after training, verifies the SFT → DPO → GRPO adapter hashes, and checks that the dev report loads all stages. It uses a small synthetic training fixture.
 
+## Check token lengths before loading weights
+
+For a single prepared stage, add `--dry-run` to the intended training command. With the training dependencies installed you only need the local model config and tokenizer files. This is useful on a laptop before sending any records to a GPU host.
+
+```bash
+codeforge train --method dpo --profile default --model study/models/base \
+    --data study/private/dpo.jsonl --batch 8 --micro-batch-tokens 1536 \
+    --out study/adapters/dpo --dry-run
+```
+
+This checks the training schema, effective context cap and actual prompt and answer tokenization, including any problem-only RPO supervision. It does not load weights, initialize workers, execute submitted code, contact a judge, or create the adapter directory. Keep the output path available for the actual run. The experiment-level [`--dry-run`](experiments.md) checks the stage plan. This command measures one available dataset.
+
+- `tokens_per_epoch` lists totals, nearest-rank p50 and p95, and the maximum. `longest_sequence` uses the longer answer per pair or reserves a complete rollout on each GRPO prompt. Count `extra_prefix` and `extra_target` as additional work for RPO with problem-only supervision. Token counts exclude padding.
+- `optimizer_steps` counts SFT or preference updates across epochs with a global optimizer batch. `main_rows_over_group_budget` counts examples too large to share a microbatch. They run alone. GRPO reports a completion budget, since groups without reward variation can skip updates.
+- If any record exceeds a hard limit, inspect the indicated row before revising your dataset. The command never truncates it. A successful preview cannot confirm GPU memory, model-specific LoRA targets, adapter compatibility or correctness of training labels.
+
+The [four-model check](../recipes/codeforge-coder-3b/results/generic/README.md) compares these estimates with actual training manifests.
+
 ## Train on your data
 
 Use the [data builder](data.md) or [map existing labels](import-data.md#import-labeled-sft-or-preference-data) to prepare nonempty training files for the stages you plan to run. In the shell example, `runs/train` contains those files and `tasks.jsonl` contains the original task definitions. Choose a fresh output directory for each command.

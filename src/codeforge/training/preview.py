@@ -1,0 +1,91 @@
+"""Calculate the supervised or rollout token budget without loading model weights."""
+
+import math
+from collections import Counter, defaultdict
+from types import SimpleNamespace
+
+from codeforge import coder
+from codeforge.generation import load_tokenizer
+from codeforge.io import digest
+
+
+def _distribution(values):
+    values = sorted(values)
+    return {
+        "rows": len(values),
+        "total": sum(values),
+        "p50": values[math.ceil(len(values) * 0.5) - 1],
+        "p95": values[math.ceil(len(values) * 0.95) - 1],
+        "max": values[-1],
+    }
+
+
+def plan(args, rows):
+    from transformers import AutoConfig
+
+    from . import sft_prompts
+    from .engine import encode
+
+    config = AutoConfig.from_pretrained(args.model, local_files_only=True, trust_remote_code=False)
+    tok = load_tokenizer(args.model, plain=args.profile == "plain")
+    if args.profile == "coder-3b":
+        coder.check_model(tok, SimpleNamespace(config=config))
+    context = getattr(config, "max_position_embeddings", None)
+    if context:
+        args.max_length = min(args.max_length, context)
+    normalized = digest(rows)
+    if args.method == "sft":
+        rows = sft_prompts(rows, args.sft_context)
+    lengths = defaultdict(list)
+    oversized = 0
+    for i, row in enumerate(rows, 1):
+        try:
+            item = encode(tok, row, args)
+        except ValueError as exc:
+            raise ValueError(f"Training row {i} — {exc}") from exc
+        prefix = len(item["prefix"])
+        lengths["prefix"].append(prefix)
+        if args.method == "grpo":
+            longest = prefix + args.max_new_tokens
+        else:
+            target = len(item["target"])
+            lengths["target"].append(target)
+            longest = prefix + target
+            if "rejected" in item:
+                negative = len(item["rejected"])
+                lengths["rejected"].append(negative)
+                longest = max(longest, prefix + negative)
+            if args.micro_batch_tokens:
+                branches = 2 if "rejected" in item else 1
+                oversized += int(branches * (longest - 1) > args.micro_batch_tokens)
+            if "anchor_prefix" in item:
+                extra = len(item["anchor_prefix"])
+                lengths["extra_prefix"].append(extra)
+                lengths["extra_target"].append(target)
+                longest = max(longest, extra + target)
+        lengths["longest_sequence"].append(longest)
+    batches = math.ceil(len(rows) / args.batch) * args.epochs
+    result = {
+        "dry_run": True,
+        "method": args.method,
+        "profile": args.profile,
+        "tasks": len({row["id"] for row in rows}),
+        "rows": len(rows),
+        "kinds": dict(Counter(row["kind"] for row in rows)),
+        "normalized_rows_sha256": normalized,
+        "max_length": args.max_length,
+        "epochs": args.epochs,
+        "batch": args.batch,
+        "batches": batches,
+        "last_batch": len(rows) % args.batch or args.batch,
+        "tokens_per_epoch": {key: _distribution(items) for key, items in lengths.items()},
+    }
+    if args.method == "grpo":
+        result["planned_completions"] = len(rows) * args.samples * args.epochs
+        result["max_generated_tokens"] = result["planned_completions"] * args.max_new_tokens
+    else:
+        result["optimizer_steps"] = batches
+        if args.micro_batch_tokens:
+            result["micro_batch_tokens"] = args.micro_batch_tokens
+            result["main_rows_over_group_budget"] = oversized
+    return result

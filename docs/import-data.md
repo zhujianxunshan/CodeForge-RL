@@ -31,6 +31,8 @@ cp examples/experiments/generic.json study/generic.json
 
 Put a compatible base under `study/models/base`, choose the [prompt profile](training.md#choose-a-model-profile) in `study/generic.json` and use `codeforge experiment --config study/generic.json --until train --dry-run`. Remove `--dry-run` for the actual fit on your full training data. To train a single stage, use [`codeforge train`](training.md#train-on-your-data) and omit `--tasks` if you have no catalog.
 
+Before the full run, check [token lengths for each stage](training.md#check-token-lengths-before-loading-weights) on the local tokenizer.
+
 ### Training columns
 
 - Supply JSON arrays, JSONL, CSV or Parquet. Repeat `--input` for shards. Mapping keys are the column names below. Values are source paths such as `response.chosen`. Unmapped names default to themselves. Other fields are dropped.

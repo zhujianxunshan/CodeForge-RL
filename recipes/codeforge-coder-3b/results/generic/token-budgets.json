@@ -1,0 +1,366 @@
+{
+  "neo": {
+    "dpo": {
+      "batch": 8,
+      "batches": 4,
+      "dry_run": true,
+      "epochs": 1,
+      "kinds": {
+        "first": 27
+      },
+      "last_batch": 3,
+      "main_rows_over_group_budget": 4,
+      "max_length": 2048,
+      "method": "dpo",
+      "micro_batch_tokens": 1536,
+      "optimizer_steps": 4,
+      "profile": "plain",
+      "rows": 27,
+      "tasks": 27,
+      "tokens_per_epoch": {
+        "longest_sequence": {
+          "max": 1285,
+          "p50": 511,
+          "p95": 978,
+          "rows": 27,
+          "total": 15174
+        },
+        "prefix": {
+          "max": 879,
+          "p50": 311,
+          "p95": 617,
+          "rows": 27,
+          "total": 9635
+        },
+        "rejected": {
+          "max": 406,
+          "p50": 196,
+          "p95": 361,
+          "rows": 27,
+          "total": 5263
+        },
+        "target": {
+          "max": 371,
+          "p50": 174,
+          "p95": 337,
+          "rows": 27,
+          "total": 4812
+        }
+      }
+    },
+    "sft": {
+      "batch": 8,
+      "batches": 8,
+      "dry_run": true,
+      "epochs": 1,
+      "kinds": {
+        "first": 61
+      },
+      "last_batch": 5,
+      "main_rows_over_group_budget": 0,
+      "max_length": 2048,
+      "method": "sft",
+      "micro_batch_tokens": 1536,
+      "optimizer_steps": 8,
+      "profile": "plain",
+      "rows": 61,
+      "tasks": 61,
+      "tokens_per_epoch": {
+        "longest_sequence": {
+          "max": 1250,
+          "p50": 444,
+          "p95": 808,
+          "rows": 61,
+          "total": 29404
+        },
+        "prefix": {
+          "max": 879,
+          "p50": 288,
+          "p95": 549,
+          "rows": 61,
+          "total": 19696
+        },
+        "target": {
+          "max": 371,
+          "p50": 143,
+          "p95": 292,
+          "rows": 61,
+          "total": 9708
+        }
+      }
+    }
+  },
+  "q3": {
+    "dpo": {
+      "batch": 8,
+      "batches": 4,
+      "dry_run": true,
+      "epochs": 1,
+      "kinds": {
+        "first": 27
+      },
+      "last_batch": 3,
+      "main_rows_over_group_budget": 4,
+      "max_length": 4096,
+      "method": "dpo",
+      "micro_batch_tokens": 1536,
+      "optimizer_steps": 4,
+      "profile": "fenced",
+      "rows": 27,
+      "tasks": 27,
+      "tokens_per_epoch": {
+        "longest_sequence": {
+          "max": 1256,
+          "p50": 497,
+          "p95": 971,
+          "rows": 27,
+          "total": 14966
+        },
+        "prefix": {
+          "max": 918,
+          "p50": 348,
+          "p95": 692,
+          "rows": 27,
+          "total": 10508
+        },
+        "rejected": {
+          "max": 338,
+          "p50": 141,
+          "p95": 280,
+          "rows": 27,
+          "total": 4161
+        },
+        "target": {
+          "max": 314,
+          "p50": 130,
+          "p95": 302,
+          "rows": 27,
+          "total": 3842
+        }
+      }
+    },
+    "sft": {
+      "batch": 8,
+      "batches": 8,
+      "dry_run": true,
+      "epochs": 1,
+      "kinds": {
+        "first": 61
+      },
+      "last_batch": 5,
+      "main_rows_over_group_budget": 0,
+      "max_length": 4096,
+      "method": "sft",
+      "micro_batch_tokens": 1536,
+      "optimizer_steps": 8,
+      "profile": "fenced",
+      "rows": 61,
+      "tasks": 61,
+      "tokens_per_epoch": {
+        "longest_sequence": {
+          "max": 1232,
+          "p50": 453,
+          "p95": 815,
+          "rows": 61,
+          "total": 29284
+        },
+        "prefix": {
+          "max": 918,
+          "p50": 321,
+          "p95": 667,
+          "rows": 61,
+          "total": 21516
+        },
+        "target": {
+          "max": 314,
+          "p50": 117,
+          "p95": 246,
+          "rows": 61,
+          "total": 7768
+        }
+      }
+    }
+  },
+  "q7": {
+    "dpo": {
+      "batch": 8,
+      "batches": 4,
+      "dry_run": true,
+      "epochs": 1,
+      "kinds": {
+        "first": 27
+      },
+      "last_batch": 3,
+      "main_rows_over_group_budget": 4,
+      "max_length": 4096,
+      "method": "dpo",
+      "micro_batch_tokens": 1536,
+      "optimizer_steps": 4,
+      "profile": "fenced",
+      "rows": 27,
+      "tasks": 27,
+      "tokens_per_epoch": {
+        "longest_sequence": {
+          "max": 1256,
+          "p50": 497,
+          "p95": 971,
+          "rows": 27,
+          "total": 14966
+        },
+        "prefix": {
+          "max": 918,
+          "p50": 348,
+          "p95": 692,
+          "rows": 27,
+          "total": 10508
+        },
+        "rejected": {
+          "max": 338,
+          "p50": 141,
+          "p95": 280,
+          "rows": 27,
+          "total": 4161
+        },
+        "target": {
+          "max": 314,
+          "p50": 130,
+          "p95": 302,
+          "rows": 27,
+          "total": 3842
+        }
+      }
+    },
+    "sft": {
+      "batch": 8,
+      "batches": 8,
+      "dry_run": true,
+      "epochs": 1,
+      "kinds": {
+        "first": 61
+      },
+      "last_batch": 5,
+      "main_rows_over_group_budget": 0,
+      "max_length": 4096,
+      "method": "sft",
+      "micro_batch_tokens": 1536,
+      "optimizer_steps": 8,
+      "profile": "fenced",
+      "rows": 61,
+      "tasks": 61,
+      "tokens_per_epoch": {
+        "longest_sequence": {
+          "max": 1232,
+          "p50": 453,
+          "p95": 815,
+          "rows": 61,
+          "total": 29284
+        },
+        "prefix": {
+          "max": 918,
+          "p50": 321,
+          "p95": 667,
+          "rows": 61,
+          "total": 21516
+        },
+        "target": {
+          "max": 314,
+          "p50": 117,
+          "p95": 246,
+          "rows": 61,
+          "total": 7768
+        }
+      }
+    }
+  },
+  "smol": {
+    "dpo": {
+      "batch": 8,
+      "batches": 4,
+      "dry_run": true,
+      "epochs": 1,
+      "kinds": {
+        "first": 27
+      },
+      "last_batch": 3,
+      "main_rows_over_group_budget": 4,
+      "max_length": 4096,
+      "method": "dpo",
+      "micro_batch_tokens": 1536,
+      "optimizer_steps": 4,
+      "profile": "fenced",
+      "rows": 27,
+      "tasks": 27,
+      "tokens_per_epoch": {
+        "longest_sequence": {
+          "max": 1359,
+          "p50": 546,
+          "p95": 1060,
+          "rows": 27,
+          "total": 16464
+        },
+        "prefix": {
+          "max": 992,
+          "p50": 376,
+          "p95": 732,
+          "rows": 27,
+          "total": 11411
+        },
+        "rejected": {
+          "max": 367,
+          "p50": 165,
+          "p95": 328,
+          "rows": 27,
+          "total": 4745
+        },
+        "target": {
+          "max": 348,
+          "p50": 162,
+          "p95": 317,
+          "rows": 27,
+          "total": 4411
+        }
+      }
+    },
+    "sft": {
+      "batch": 8,
+      "batches": 8,
+      "dry_run": true,
+      "epochs": 1,
+      "kinds": {
+        "first": 61
+      },
+      "last_batch": 5,
+      "main_rows_over_group_budget": 0,
+      "max_length": 4096,
+      "method": "sft",
+      "micro_batch_tokens": 1536,
+      "optimizer_steps": 8,
+      "profile": "fenced",
+      "rows": 61,
+      "tasks": 61,
+      "tokens_per_epoch": {
+        "longest_sequence": {
+          "max": 1340,
+          "p50": 495,
+          "p95": 876,
+          "rows": 61,
+          "total": 32367
+        },
+        "prefix": {
+          "max": 992,
+          "p50": 354,
+          "p95": 702,
+          "rows": 61,
+          "total": 23486
+        },
+        "target": {
+          "max": 348,
+          "p50": 130,
+          "p95": 266,
+          "rows": 61,
+          "total": 8881
+        }
+      }
+    }
+  }
+}
