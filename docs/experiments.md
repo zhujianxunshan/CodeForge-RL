@@ -76,6 +76,22 @@ codeforge experiment --config prepared.json --until train
 
 Add `--check-tokens` to the dry run to validate the tokenizer, chat template and sequence lengths across **all prepared stages**. The [training extra](training.md) is required. The output adds a `token_budgets` object keyed by stage name, leaving the run fingerprint unchanged. This reads the base configuration and tokenizer once. It does not load weights, run a judge or write a run directory. The experiment still hashes the local weight files for reproducibility. When the data will be sampled during collection, check lengths with [`train --dry-run`](training.md#check-token-lengths-before-loading-weights) after building the pools.
 
+### Check what supervision each stage adds
+
+For prepared files, the dry run and the new run's `run.json` include a `prepared_data` summary. Inspect it before setting the training budget. The basic check needs no training extras. In the [two-task import example](import-data.md#import-labeled-sft-or-preference-data), DPO has `new_tasks: 0` and `targets_seen_earlier: 2`. The DPO pairs add negatives for the same answers the model already saw in SFT.
+
+| Counter | Interpretation |
+| --- | --- |
+| `first`, `repair` | Rows by prompt after any SFT context change. Counts ignore epochs. |
+| `first_only_tasks`, `repair_only_tasks`, `both_tasks` | Disjoint groups of task IDs in the stage. A repair can have the same correct target as a first answer. |
+| `new_tasks` | Distinct tasks absent from all previous stages. |
+| `unique_targets`, `targets_seen_earlier` | Distinct task and target-program pairs in this stage and how many already appeared in an earlier stage. GRPO states have no supervised target. |
+| `rejected_copies` | Preference rows whose rejection exactly repeats the failed program in the repair prompt. |
+| `extra_problem_prompts` | Additional problem-only likelihood terms for repair rows under RPO with `rpo_anchor: problem`. These do not add preference pairs. |
+| `missing_case_hashes` | Rows without an explicit test fingerprint, even if a separate task catalog was supplied. |
+
+At the top level, `targets_also_rejected` counts distinct task and program pairs seen in both roles anywhere in the plan. Equality uses the same ID and exact program text, including whitespace. Review these cases before training. A relative preference can depend on context, while an execution label can change if a test suite changes. The summary neither drops examples nor executes any program. To test labels, use [verify-data](verify-data.md).
+
 All stages must use prepared files together or share a newly collected pool. The `coder-3b` training profile requires prepared files, one epoch, rank 16 and complete batches. It accepts first answers, repairs or both for SFT. Its GRPO inputs are repair states. Prebuilt GRPO still requires training cases and an isolated judge. The default profile accepts both first-answer and repair supervision.
 
 ## Replay existing runs

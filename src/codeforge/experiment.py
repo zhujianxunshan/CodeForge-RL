@@ -16,6 +16,7 @@ from .metrics import markdown, report
 from .pipeline import _model_files, run_stage
 from .protocol import check_fixed_adapters, file_hash, manifest, read_protocol, sidecar
 from .selection import choose
+from .training.coverage import describe as describe_prepared
 
 _FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -101,6 +102,7 @@ def _preflight(config, until, *, check_tokens=False):
         or any("data" not in stage for stage in config["stages"])
     ):
         raise ValueError("--check-tokens needs prepared training files for every stage")
+    prepared_stages = []
     token_budgets = {}
     encoding = None
     ev = config["evaluation"]
@@ -149,6 +151,7 @@ def _preflight(config, until, *, check_tokens=False):
                 training.defaults(args)
                 rows, _ = training._read_training(args)
                 prepared.extend(rows)
+                prepared_stages.append((stage, rows))
                 if args.profile == "coder-3b" and (
                     len(rows) % args.batch
                     or (args.method == "grpo" and any(r["kind"] != "repair" for r in rows))
@@ -226,6 +229,7 @@ def _preflight(config, until, *, check_tokens=False):
         "tasks": counts,
         "plan": plan,
         "fingerprint": marker,
+        **({"prepared_data": describe_prepared(prepared_stages)} if prepared_stages else {}),
         **({"token_budgets": token_budgets} if check_tokens else {}),
     }
 

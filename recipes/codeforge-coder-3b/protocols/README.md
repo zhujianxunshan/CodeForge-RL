@@ -21,6 +21,8 @@ For [P3's data audit](../results/anchor/data-audit.json), we ran 7,623 distinct 
 
 The [P4 data audit](../results/expansion/data-audit.json) counts a further 304 pairs from new training attempts. Of these, 186 use a solution from the base, 79 from the earlier 3B adapter and 39 from a 7B teacher. The three [reconstructed pools](../../../examples/expand_preferences.py) have 2,144 rows each. The copy and observed arms differ in the rejected code on 333 historical rows. We held positive answers, instructions, case fingerprints and row order fixed between those two arms.
 
+How many new problems did the 304 pairs actually add? We ran the [prepared-data check](../../../docs/experiments.md#check-what-supervision-each-stage-adds) on the exact SFT file followed by each preference file. SFT used 465 tasks. Preferences added 54 tasks in [P3](../results/anchor/coverage.json) and 148 in [P4](../results/expansion/coverage.json). Counting each problem once across both stages, coverage rose from 519 to 613, a gain of 94. The remaining new pairs come from problems already present in SFT or the original preferences.
+
 A separate [overlap audit](../results/overlap/README.md) checks the fixed splits without using predictions or changing the catalogs.
 
 ## Which difference matters most?
@@ -46,5 +48,7 @@ Pair the two policies by the same task, trial and training seed. For each seed, 
 ## 中文导读
 
 先比较三种偏好损失，再固定答案、改变错误反馈的比例。复判历史程序发现标签分歧后，重新筛选训练对，研究只给题面的正确答案监督能否减少首答退步，最后比较两种负例。一个是直接复制错误程序，另一个是模型确实修改过、但依旧未通过测试的程序。
+
+新增 304 对偏好样本后，训练覆盖了多少新题？将 SFT 与偏好训练的题目合并去重，[P3](../results/anchor/coverage.json) 覆盖 519 题，[P4](../results/expansion/coverage.json) 覆盖 613 题。新增样本中有 94 道新题，其余 210 对来自已有训练题。
 
 每个条件保留三个训练种子，开发集负责选方案。独立集只检验已锁定的方案。主指标为一次公开反馈重试后的最终通过率，同时报告首答、超时及同一批错误上的修复结果。不同研究之间训练数据可能变化，不能把整套方案的差异归因于单个损失项。

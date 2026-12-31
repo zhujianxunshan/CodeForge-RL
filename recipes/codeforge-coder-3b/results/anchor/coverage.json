@@ -1,0 +1,116 @@
+{
+  "anchor": {
+    "stages": {
+      "dpo": {
+        "both_tasks": 371,
+        "extra_problem_prompts": 848,
+        "first": 992,
+        "first_only_tasks": 59,
+        "method": "dpo",
+        "missing_case_hashes": 0,
+        "new_tasks": 54,
+        "rejected_copies": 848,
+        "repair": 848,
+        "repair_only_tasks": 28,
+        "rows": 1840,
+        "targets_seen_earlier": 0,
+        "tasks": 458,
+        "unique_targets": 1840
+      },
+      "sft": {
+        "both_tasks": 0,
+        "first": 0,
+        "first_only_tasks": 0,
+        "method": "sft",
+        "missing_case_hashes": 0,
+        "new_tasks": 465,
+        "repair": 1824,
+        "repair_only_tasks": 465,
+        "rows": 1824,
+        "targets_seen_earlier": 0,
+        "tasks": 465,
+        "unique_targets": 1820
+      }
+    },
+    "targets_also_rejected": 0,
+    "tasks": 519,
+    "unique_rejections": 1840,
+    "unique_targets": 3660
+  },
+  "mixed": {
+    "stages": {
+      "dpo": {
+        "both_tasks": 371,
+        "extra_problem_prompts": 0,
+        "first": 992,
+        "first_only_tasks": 59,
+        "method": "dpo",
+        "missing_case_hashes": 0,
+        "new_tasks": 54,
+        "rejected_copies": 848,
+        "repair": 848,
+        "repair_only_tasks": 28,
+        "rows": 1840,
+        "targets_seen_earlier": 0,
+        "tasks": 458,
+        "unique_targets": 1840
+      },
+      "sft": {
+        "both_tasks": 0,
+        "first": 0,
+        "first_only_tasks": 0,
+        "method": "sft",
+        "missing_case_hashes": 0,
+        "new_tasks": 465,
+        "repair": 1824,
+        "repair_only_tasks": 465,
+        "rows": 1824,
+        "targets_seen_earlier": 0,
+        "tasks": 465,
+        "unique_targets": 1820
+      }
+    },
+    "targets_also_rejected": 0,
+    "tasks": 519,
+    "unique_rejections": 1840,
+    "unique_targets": 3660
+  },
+  "solver": {
+    "stages": {
+      "dpo": {
+        "both_tasks": 0,
+        "extra_problem_prompts": 0,
+        "first": 1840,
+        "first_only_tasks": 458,
+        "method": "dpo",
+        "missing_case_hashes": 0,
+        "new_tasks": 54,
+        "rejected_copies": 0,
+        "repair": 0,
+        "repair_only_tasks": 0,
+        "rows": 1840,
+        "targets_seen_earlier": 0,
+        "tasks": 458,
+        "unique_targets": 1840
+      },
+      "sft": {
+        "both_tasks": 0,
+        "first": 0,
+        "first_only_tasks": 0,
+        "method": "sft",
+        "missing_case_hashes": 0,
+        "new_tasks": 465,
+        "repair": 1824,
+        "repair_only_tasks": 465,
+        "rows": 1824,
+        "targets_seen_earlier": 0,
+        "tasks": 465,
+        "unique_targets": 1820
+      }
+    },
+    "targets_also_rejected": 0,
+    "tasks": 519,
+    "unique_rejections": 1840,
+    "unique_targets": 3660
+  }
+}

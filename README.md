@@ -18,7 +18,7 @@ Problems ──► first answers ──► Docker tests ──► one repair on 
 
 For local data, use the [JSON, JSONL, CSV and Parquet importer](docs/import-data.md). Choose a chat or plain base model and train LoRA adapters with SFT, DPO, RPO, SimPO or GRPO. SFT and preference training also support [multiple GPUs on one node](docs/training.md#use-more-than-one-gpu-on-a-node). On a shared machine, [save optimizer state at regular intervals](docs/experiments.md#resume-inside-a-training-stage) and resume interrupted training. The framework targets Python programs with standard input and output.
 
-Before reserving a GPU, [check token lengths and update counts](docs/training.md#check-token-lengths-before-loading-weights) with your own data, model config and tokenizer.
+Before reserving a GPU, [check how many tasks and targets each stage adds](docs/experiments.md#check-what-supervision-each-stage-adds) and [check token lengths and update counts](docs/training.md#check-token-lengths-before-loading-weights) with your own data, model config and tokenizer.
 
 ## Open your first report
 

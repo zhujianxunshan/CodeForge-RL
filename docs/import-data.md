@@ -40,7 +40,7 @@ Put a compatible local base under `fit/models/base` and install the [training de
 codeforge experiment --config fit/experiment.json --until train --dry-run --check-tokens
 ```
 
-This validates both files and [tokenizes every stage](training.md#check-token-lengths-before-loading-weights). Expect `train/sft` followed by `train/dpo` and a `token_budgets` entry for each stage. Omit `--check-tokens` for a schema-only plan with the core package. On your full training set, remove both `--dry-run` and `--check-tokens` to fit the two adapters. Add `--resume` to continue an interrupted experiment with unchanged inputs. For a task catalog that still needs sampling and judging, start with [`init --live`](experiments.md#start-from-a-task-catalog).
+This validates both files and [tokenizes every stage](training.md#check-token-lengths-before-loading-weights). Expect `train/sft` followed by `train/dpo` and a `token_budgets` entry for each stage. Omit `--check-tokens` for a plan with coverage counts and model file hashes using just the core package. On your full training set, remove both `--dry-run` and `--check-tokens` to fit the two adapters. Add `--resume` to continue an interrupted experiment with unchanged inputs. For a task catalog that still needs sampling and judging, start with [`init --live`](experiments.md#start-from-a-task-catalog).
 
 ### Training columns
 
@@ -49,7 +49,7 @@ This validates both files and [tokenizes every stage](training.md#check-token-le
 - Each `split` must be `train`. For an already isolated training file with no split column, explicitly pass `--assume-train`. It cannot override an existing dev or test label. Supply a stable string or integer `id` to match your catalog. If the field is absent, the importer derives an ID from the exact statement text.
 - Use `kind: first` for direct solutions or `kind: repair` for corrections. Repairs require the failed `code` and nonempty, **public** `feedback`. When `kind` is absent the importer infers a repair from nonempty feedback. Review feedback for hidden material before sharing records with a trainer.
 - `--tasks study/tasks.jsonl` checks the training identity and attaches the test fingerprint. `catalog_checked` records this join. `execution_verified` stays false until you separately verify programs. With no tests, CodeForge cannot verify correctness, split provenance or public feedback.
-- The importer counts exact duplicate normalized records once, rejects contradictory DPO labels for the same task and checks for identical answers after removing fences. It keeps each output private and refuses to overwrite a file. Check for label conflicts between separate exports yourself.
+- The importer counts exact duplicate normalized records once, rejects contradictory DPO labels for the same task and checks for identical answers after removing fences. It keeps each output private and refuses to overwrite a file. The experiment [coverage summary](experiments.md#check-what-supervision-each-stage-adds) flags exact same-task targets used as rejections across stages. Review differences in whitespace, task identity and test coverage separately.
 
 We converted the [cross-model training inputs](../recipes/codeforge-coder-3b/results/generic/README.md) to each supported source format with nested field names and fenced target programs. Importing with the original task catalog restored all 61 SFT rows and 27 preference pairs byte for byte in each format.
 

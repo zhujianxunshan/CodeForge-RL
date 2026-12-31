@@ -143,6 +143,12 @@ class Experiments(unittest.TestCase):
             self.assertEqual(len(read_jsonl(target)), 2)
         plan = experiment(config, dry_run=True, until="train")
         self.assertEqual(plan["plan"], ["train/sft", "train/dpo"])
+        audit = plan["prepared_data"]
+        self.assertEqual(audit["tasks"], 2)
+        self.assertEqual(audit["stages"]["sft"]["new_tasks"], 2)
+        self.assertEqual(audit["stages"]["dpo"]["targets_seen_earlier"], 2)
+        self.assertEqual(audit["stages"]["dpo"]["new_tasks"], 0)
+        self.assertEqual(audit["targets_also_rejected"], 0)
         self.assertFalse((folder / "runs").exists())
         with self.assertRaises(FileExistsError):
             initialize(folder, prepared=True)
@@ -337,6 +343,9 @@ class Experiments(unittest.TestCase):
             plan = experiment(self.write(config), dry_run=True, until="train")
             self.assertEqual(plan["plan"], ["train/sft"])
             fingerprints.add(plan["fingerprint"])
+            counts = plan["prepared_data"]["stages"]["sft"]
+            self.assertEqual(counts["first"], int(mode != "repair"))
+            self.assertEqual(counts["repair_only_tasks"], int(mode == "repair"))
         self.assertEqual(len(fingerprints), 3)
         self.assertEqual(read_jsonl(data), [row])
         data.unlink()

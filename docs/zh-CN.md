@@ -36,6 +36,8 @@ codeforge experiment --config fit/experiment.json --until train
 
 第一条命令会用本地分词器逐阶段[核查实际 token 长度](training.md#check-token-lengths-before-loading-weights)，结果按阶段列在 `token_budgets` 下，会核对本地权重文件摘要，不创建模型。去掉 `--check-tokens` 可只检查文件和训练计划。第二条命令开始训练。DPO 接着 SFT 的权重训练。输入和配置未变时，添加 `--resume` 可以续跑。
 
+普通预检也会给出 [`prepared_data`](experiments.md#check-what-supervision-each-stage-adds)。先看每阶段只有首答、只有修复、两者都有的题数。再看后续阶段新增的题数 `new_tasks`、沿用的正确答案数 `targets_seen_earlier`，以及负例原样复制错误程序的次数 `rejected_copies`。例如用同一张表的 `chosen` 先做 SFT 再做 DPO，DPO 增加了负例，新增题数为零。若总表的 `targets_also_rejected` 大于零，说明同一道题的同一份代码曾同时用作正例和负例，应核查来源与测试是否一致。以上按题目 ID 和完全相同的程序文本统计，不执行代码。
+
 Pythia、SmolLM2 和 Qwen 两个规格已有[训练与适配器切换记录](../recipes/codeforge-coder-3b/results/generic/README.md)。分阶段训练后建议在独立开发集上同时检查首答、一次重试和固定错题修复。
 
 训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。
