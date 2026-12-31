@@ -196,6 +196,68 @@ class TrainerSmoke(unittest.TestCase):
         )
         Qwen2ForCausalLM(cfg).save_pretrained(self.root)
 
+    def test_deterministic_mode_is_scoped_even_if_the_first_forward_fails(self):
+        import torch
+
+        from codeforge.training.engine import deterministic_ops
+
+        def state():
+            return (
+                torch.are_deterministic_algorithms_enabled(),
+                torch.is_deterministic_algorithms_warn_only_enabled(),
+                torch.backends.cudnn.benchmark,
+            )
+
+        before = state()
+        args = arguments(self.root, "sft", [FIRST], "--deterministic")
+        with self.assertRaises(InterruptedError), deterministic_ops(args):
+            self.assertEqual(state(), (True, False, False))
+            raise InterruptedError()
+        self.assertEqual(state(), before)
+        args.device = "cuda"
+        with (
+            patch.dict(os.environ, {"CUBLAS_WORKSPACE_CONFIG": ""}),
+            self.assertRaisesRegex(ValueError, "CUBLAS_WORKSPACE_CONFIG"),
+            deterministic_ops(args),
+        ):
+            self.fail("CUDA configuration must be checked before model loading")
+        with (
+            patch.dict(os.environ, {"CUBLAS_WORKSPACE_CONFIG": ":4096:8"}),
+            deterministic_ops(args),
+        ):
+            self.assertEqual(state(), (True, False, False))
+        self.assertEqual(state(), before)
+        args.deterministic = False
+        with deterministic_ops(args):
+            self.assertEqual(state(), before)
+
+    def test_strict_cpu_repeated_fits_match_and_record_the_setting(self):
+        from codeforge.training import engine
+
+        for method, rows in (("sft", [FIRST]), ("dpo", [PAIR])):
+            records = []
+            for i in (1, 2):
+                args = arguments(self.root, method, rows, "--deterministic")
+                args.out = self.root / f"{method}-{i}"
+                args.dry_run = True
+                self.assertIs(train(args)["deterministic"], True)
+                args.dry_run = False
+                original = engine.load
+
+                def checked(settings, load=original):
+                    self.assertTrue(engine.torch.are_deterministic_algorithms_enabled())
+                    self.assertFalse(engine.torch.is_deterministic_algorithms_warn_only_enabled())
+                    return load(settings)
+
+                with patch.object(engine, "load", side_effect=checked):
+                    train(args)
+                record = json.loads((args.out / "training.json").read_text(encoding="utf8"))
+                self.assertIs(record["options"]["deterministic"], True)
+                self.assertNotIn("cublas_workspace_config", record["options"])
+                records.append(record)
+            for field in ("history", "adapter_sha256"):
+                self.assertEqual(records[0][field], records[1][field])
+
     def test_configured_token_checks_reuse_the_tokenizer_and_identify_bad_stages(self):
         from codeforge.cli import configure, dispatch
         from codeforge.io import dump
@@ -1164,7 +1226,7 @@ class TrainerSmoke(unittest.TestCase):
                 "4096",
             ]
             if method == "dpo":
-                flags += ["--preference-loss", "rpo", "--rpo-anchor", "problem"]
+                flags += ["--preference-loss", "rpo", "--rpo-anchor", "problem", "--deterministic"]
                 rows = [dict(r, rejected="print(3)") for r in rows]
             results = []
             for devices in (1, 2):
@@ -1176,6 +1238,7 @@ class TrainerSmoke(unittest.TestCase):
                 info = json.loads((opts.out / "training.json").read_text(encoding="utf8"))
                 weights = load_file(str(opts.out / "adapter_model.safetensors"))
                 self.assertEqual(info["options"].get("devices", 1), devices)
+                self.assertEqual(info["options"].get("deterministic", False), method == "dpo")
                 if devices == 2:
                     self.assertEqual(info["options"]["backend"], "gloo")
                 results.append((info, weights))

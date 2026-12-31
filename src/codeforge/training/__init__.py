@@ -80,6 +80,11 @@ def add_arguments(parser):
     )
     parser.add_argument("--rank", type=int, default=16, help="LoRA rank for a new adapter")
     parser.add_argument("--seed", type=int, help="Default 17, or 43 for coder-3b DPO")
+    parser.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="Require deterministic PyTorch operations. On CUDA set CUBLAS_WORKSPACE_CONFIG=:4096:8 before launch",
+    )
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument(
         "--batch", type=int, help="Rows per optimizer batch (default 1, profile-specific)"

@@ -5,10 +5,11 @@ import hashlib
 import inspect
 import json
 import math
+import os
 import random
 import sys
 from collections import Counter
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from importlib.metadata import version
 
 import torch
@@ -440,6 +441,10 @@ def _manifest(args, rows, tasks, model, judge):
         "grpo": ["samples", "max_new_tokens", "temperature", "timeout"],
     }[args.method]
     options = {k: getattr(args, k) for k in keys}
+    if getattr(args, "deterministic", False):
+        options["deterministic"] = True
+        if model.device.type == "cuda":
+            options["cublas_workspace_config"] = os.environ["CUBLAS_WORKSPACE_CONFIG"]
     if getattr(args, "devices", 1) > 1:
         options["devices"] = args.devices
         options["backend"] = "gloo" if args.device == "cpu" else "nccl"
@@ -498,7 +503,35 @@ def lr_factor(step_number, total):
     return 0.15 + 0.85 * (0.5 + 0.5 * math.cos(math.pi * progress))
 
 
+@contextmanager
+def deterministic_ops(args):
+    """Scope strict algorithms to a single fit, including each replica's forward/backward."""
+    if not getattr(args, "deterministic", False):
+        yield
+        return
+    cuda = args.device == "cuda" or (args.device == "auto" and torch.cuda.is_available())
+    if cuda and os.getenv("CUBLAS_WORKSPACE_CONFIG") not in (":16:8", ":4096:8"):
+        raise ValueError(
+            "For --deterministic on CUDA set CUBLAS_WORKSPACE_CONFIG=:4096:8 before starting Python"
+        )
+    enabled = torch.are_deterministic_algorithms_enabled()
+    warn = torch.is_deterministic_algorithms_warn_only_enabled()
+    benchmark = torch.backends.cudnn.benchmark
+    try:
+        torch.backends.cudnn.benchmark = False
+        torch.use_deterministic_algorithms(True, warn_only=False)
+        yield
+    finally:
+        torch.use_deterministic_algorithms(enabled, warn_only=warn)
+        torch.backends.cudnn.benchmark = benchmark
+
+
 def run(args, rows, tasks, *, group=None):
+    with deterministic_ops(args):
+        return _run(args, rows, tasks, group=group)
+
+
+def _run(args, rows, tasks, *, group):
     from codeforge.judge import DockerJudge
 
     judge = None

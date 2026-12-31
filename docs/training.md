@@ -22,6 +22,20 @@ CUDA_VISIBLE_DEVICES=0,1 codeforge train --method dpo --device cuda --devices 2 
 
 See the [single-node checks](../recipes/codeforge-coder-3b/results/replicas/README.md) for the measured numerical differences.
 
+## Request deterministic training operations
+
+A training seed fixes shuffling and initialization. Floating-point reductions can still yield different weights. To ask PyTorch for deterministic operations on a particular machine, set the cuBLAS workspace for the command and pass `--deterministic`.
+
+```bash
+CUBLAS_WORKSPACE_CONFIG=:4096:8 codeforge train --method sft --device cuda \
+    --model "$MODEL" --data train/sft.jsonl --seed 17 --deterministic \
+    --out adapters/sft-17
+```
+
+For a configured experiment, set `"deterministic": true` in each training stage you want to check. Set the same environment variable before launching the experiment on CUDA. CPU fits need only the flag. Token previews report the request without testing kernels.
+
+Each training process disables cuDNN benchmarking for that stage and asks PyTorch to raise on known nondeterministic operations that have no deterministic implementation. This can slow training. The training record includes the flag and, on CUDA, the workspace setting. Keep the device count, hardware, software, inputs and batching fixed when comparing two fits. Check both the loss history and the saved adapter digest. The option covers the training operations only. It cannot guarantee identical execution times, judge feedback, sampled outputs or results across platforms. See [PyTorch's reproducibility notes](https://docs.pytorch.org/docs/stable/notes/randomness.html).
+
 ## Choose a model profile
 
 | Profile | Suitable model | Prompt |

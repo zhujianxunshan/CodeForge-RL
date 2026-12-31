@@ -354,6 +354,21 @@ class Experiments(unittest.TestCase):
             experiment(self.cfg, dry_run=True, until="train")
         self.assertFalse(self.out.exists())
 
+    def test_deterministic_stage_flag_must_be_boolean(self):
+        from codeforge.experiment import _train_args
+
+        config = copy.deepcopy(self.live)
+        for method in ("sft", "dpo", "grpo"):
+            for value in (True, False, 0, 1, None, "false"):
+                config["stages"] = [dict(method=method, deterministic=value)]
+                if type(value) is bool:
+                    project = load_config(self.write(config))
+                    args = _train_args(project, project["stages"][0], "train.jsonl", None, "model")
+                    self.assertIs(args.deterministic, value)
+                else:
+                    with self.assertRaisesRegex(ValueError, "boolean"):
+                        load_config(self.write(config))
+
     def test_parallel_stages_keep_global_batch_and_reject_online_grpo(self):
         config = copy.deepcopy(self.live)
         config["stages"] = [

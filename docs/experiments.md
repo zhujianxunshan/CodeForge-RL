@@ -171,7 +171,7 @@ Unknown keys, duplicate fields, invalid numbers and YAML aliases are rejected. U
 | Live | `model`, `device` (`auto`, `cpu` or `cuda`), `profile`, `tasks`, `baseline_adapter`, `starting_adapter`, `checkpoints`, `collect`, `stages`, `judge`, `select` |
 | Replay | `baseline`, `checkpoints`, optional `records`, `training`, `fixed` and `select` |
 | `collect` | `samples` (4), `temperature` (0.75), `max_new_tokens` (768), `seed` (17), `per_task` (6), `max_ratio` (1.4), `sft_source` (`mixed`, `first` or `repair`), `dpo_context` |
-| `stages[]` | `name`, `method`, `data`, `epochs`, `lr`, `batch`, `seed`, `max_length`, `rank` on the first stage only |
+| `stages[]` | `name`, `method`, `data`, `epochs`, `lr`, `batch`, `seed`, [`deterministic`](training.md#request-deterministic-training-operations), `max_length`, `rank` on the first stage only |
 | Method-specific | SFT uses `edit_weight`, `copy_penalty` and optional `sft_context`. SFT and preference stages accept `devices`, `micro_batch_tokens` and `checkpoint_every`. DPO uses `beta`, `preference_loss` and the applicable `rpo_alpha`, `rpo_anchor` or `simpo_gamma`. GRPO uses `samples`, `temperature` and `max_new_tokens` |
 | `judge` | `image` (`python:3.12-alpine`), `timeout` (3 seconds per case) |
 | `evaluation` | `bootstrap` (0 or 100–10,000), `seed` (17), `include_code` (false), plus `split`, `strict` and optional `pass_at` outside demo |

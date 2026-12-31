@@ -151,7 +151,10 @@ def _numbers(values):
                 raise ValueError(f"{key} cannot exceed 100 percentage points")
             if key == "max_ratio" and value < 1:
                 raise ValueError("max_ratio must be at least 1")
-        if key in ("strict", "fixed_repairs", "include_code") and type(value) is not bool:
+        if (
+            key in ("strict", "fixed_repairs", "include_code", "deterministic")
+            and type(value) is not bool
+        ):
             raise ValueError(f"Expected a boolean for {key}")
 
 
@@ -165,7 +168,17 @@ def _stages(config, root):
     stages = config.get("stages", [])
     if not isinstance(stages, list):
         raise ValueError("stages must be a list")
-    common = {"method", "name", "data", "epochs", "lr", "max_length", "batch", "seed"}
+    common = {
+        "method",
+        "name",
+        "data",
+        "epochs",
+        "lr",
+        "max_length",
+        "batch",
+        "seed",
+        "deterministic",
+    }
     seen = set(config["checkpoints"])
     for i, stage in enumerate(stages):
         if not isinstance(stage, dict):

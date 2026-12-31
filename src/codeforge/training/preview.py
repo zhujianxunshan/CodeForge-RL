@@ -85,6 +85,8 @@ def plan(args, rows, *, encoding=None):
         "last_batch": len(rows) % args.batch or args.batch,
         "tokens_per_epoch": {key: _distribution(items) for key, items in lengths.items()},
     }
+    if getattr(args, "deterministic", False):
+        result["deterministic"] = True
     if args.method == "grpo":
         result["planned_completions"] = len(rows) * args.samples * args.epochs
         result["max_generated_tokens"] = result["planned_completions"] * args.max_new_tokens

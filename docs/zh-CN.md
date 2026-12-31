@@ -344,6 +344,12 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
 
 每个适配器目录包含 `training.json`，记录超参数、依赖版本、训练数据指纹和适配器权重校验值。GRPO 还记录执行通过数和有效分组数。正式实验应另行记录基座模型的准确版本。分享适配器前请检查 PEFT 自动生成的模型卡和配置文件，其中可能含有本地路径。
 
+### 同一个种子训练两次，权重一定相同吗？
+
+不一定。固定随机种子可以控制初始化和训练样本顺序，浮点运算的顺序仍可能变化。希望复查同一台机器上的两次训练时，可以在 `codeforge train` 命令加 `--deterministic`，或在实验配置的训练阶段写入 `"deterministic": true`。CUDA 训练要在启动命令前指定 `CUBLAS_WORKSPACE_CONFIG=:4096:8`，CPU 只需打开选项。
+
+启用后，每个训练进程在本阶段关闭 cuDNN 自动测速，并要求 PyTorch 遇到已知没有确定性实现的算子时报错。训练可能变慢。请固定硬件、依赖、批次和输入顺序，对比 `training.json` 的损失轨迹和适配器摘要。这个选项无法消除判题超时波动，也不保证跨平台得到相同的权重。参见[命令示例](training.md#request-deterministic-training-operations)。
+
 ### 对比训练方法
 
 保持 `--method dpo`，用 `--preference-loss` 切换 `dpo`、`rpo` 和 `simpo`。[公式与论文](baseline-notes.zh-CN.md)列出了参考模型和长度归一化的差异。用 `build-data --dpo-context mixed` 或 `public`，可把部分或全部符合条件的错误首答和公开反馈放进提示词，让模型学习偏好正确解法而非照抄错误程序。这里的正确程序来自独立首答。
