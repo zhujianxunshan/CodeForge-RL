@@ -198,6 +198,23 @@ The 95% percentile intervals describe variation across tasks or groups with thes
 
 In the [3B development comparison](../recipes/codeforge-coder-3b/results/preferences/README.md), RPO gained 15 final solves and lost 13 compared with DPO across 528 seed-task pairs. The net gain of two corresponds to +0.38 points with a paired 95% interval of −1.95 to +2.61. Inspect the [aggregate output](../recipes/codeforge-coder-3b/results/preferences/paired-seeds.json). The recorded intervals use 144 contest groups ordered as in the released matrix. The individual gains and losses require the original trial joins and cannot be inferred from marginal contest counts.
 
+### Does a better repairer help a different solver?
+
+A model can fix more errors made by a bare base and still struggle with the programs that a stronger solver gets wrong. To measure this, run both repairers on two sets of errors. Within each seed, keep the solver's first answers and all public messages identical. For the second set, reuse one frozen base run across seeds. [Replaying the original verdicts](batch-inference.md) keeps timeouts and public failure text fixed.
+
+```bash
+codeforge compare-seeds --retry-transfer \
+    --pair 17 runs/solver17/self.jsonl runs/solver17/switched.jsonl \
+    --fixed 17 runs/base/repair-a17.jsonl runs/base/repair-b17.jsonl \
+    --groups contests.json --bootstrap 10000 --seed 17 --out runs/transfer
+```
+
+Here the first pair uses solver 17, first with repairer A and then with repairer B. The frozen pair uses the same two repairers in the same order. Repeat both flags for each additional seed. A recorded change in the solver, first program or public feedback within a pair is an error.
+
+The report shows three denominators. `final` uses **all attempts**, `solver_repair` uses only the solver's observable failures, and `fixed` uses the frozen failures. Suppose B adds four solves among 80 solver errors and ten among 100 fixed errors. The repair gains are +5 and +10 percentage points. Their difference, `repair_gain_gap_pp`, is −5 points. The two pools can differ in difficulty, programs and feedback.
+
+Each bootstrap draw keeps both pools together and recomputes their separate denominators. The interval for the difference uses only draws with failures in both pools. Check the number of usable draws, the copy counts and timeouts. The [3B study design](../recipes/codeforge-coder-3b/results/roles/protocol.md) explains how we chose two replacement adapters using development results.
+
 ## Pairing checks and limits
 
 Keep each generated file with its `.meta.json` companion. The companion binds the JSONL bytes to decoding settings, the judge image ID, timeout and worker count. A stale companion is an error. The hashes catch accidental edits and do not authenticate the producer. Files from earlier versions remain readable.

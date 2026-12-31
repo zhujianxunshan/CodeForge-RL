@@ -133,6 +133,76 @@ class SeedComparison(unittest.TestCase):
         n = sum("b" in rng.choices("ab", k=2) for _ in range(200))
         self.assertEqual(boot["usable_draws"]["fixed"], n)
 
+    def transfer(self, left, right, before, after, solver="a", fixed=True):
+        self.argv.extend(
+            [
+                "--retry-transfer",
+                "--pair",
+                "17",
+                self.file(tasks(left), "a"),
+                self.file(
+                    tasks(right), "b", change=lambda m: m.update(first_decode=decode(solver))
+                ),
+            ]
+        )
+        if fixed:
+            self.pair(17, "ab", before, after, fixed=True)
+
+    def test_retry_transfer_uses_different_denominators_within_draw(self):
+        self.transfer("pfrf", "prfr", "frph", "rrph")
+        self.mapping(["a", "b", "c", "d"])
+        dispatch(self.parse())
+        result = json.loads((self.out / "report.json").read_text())
+        pooled, boot = result["pooled"], result["bootstrap"]
+        self.assertEqual((pooled["solver_errors"], pooled["fixed_errors"]), (3, 2))
+        self.assertEqual(
+            (pooled["gained"]["solver_repair"], pooled["lost"]["solver_repair"]), (2, 1)
+        )
+        self.assertEqual(pooled["delta_pp"]["first"], 0.0)
+        self.assertEqual(pooled["delta_pp"]["final"], 25.0)
+        self.assertEqual(pooled["delta_pp"]["fixed"], 50.0)
+        self.assertAlmostEqual(pooled["delta_pp"]["solver_repair"], 100 / 3)
+        self.assertAlmostEqual(pooled["repair_gain_gap_pp"], 100 / 3 - 50)
+        self.assertEqual(pooled["baseline"]["solver_copies"], 2)
+        self.assertEqual(boot["groups_with_solver_errors"], 3)
+        rng = random.Random(17)
+        gaps = []
+        for _ in range(200):
+            a, b, c, d = map(rng.choices("abcd", k=4).count, "abcd")
+            if a + b and b + c + d:
+                gaps.append(100 * (b - c + d) / (b + c + d) - 100 * a / (a + b))
+        self.assertEqual(boot["usable_draws"]["repair_gain_gap"], len(gaps))
+        gaps.sort()
+        for q, observed in zip((0.025, 0.975), boot["ci95_pp"]["repair_gain_gap"]):
+            pos = (len(gaps) - 1) * q
+            i = int(pos)
+            self.assertAlmostEqual(observed, gaps[i] + (gaps[i + 1] - gaps[i]) * (pos - i))
+        body = (self.out / "report.md").read_text()
+        self.assertIn("3 solver errors", body)
+        self.assertIn("2 fixed errors", body)
+        self.assertNotIn("private", body)
+
+    def test_retry_transfer_needs_matched_solver_and_replays(self):
+        for args, reason in [
+            (("ff", "fr", "pf", "pr", "b"), "identical solver"),
+            (("ff", "pr", "pf", "pr"), "identical solver"),
+            (("pp", "pp", "pf", "pr"), "observable solver"),
+            (("ff", "fr", "pf", "pr", "a", False), "--fixed"),
+        ]:
+            self.argv = self.argv[:5]
+            self.transfer(*args)
+            with self.assertRaisesRegex(ValueError, reason):
+                compare(self.parse())
+
+    def test_retry_transfer_omits_gap_interval_for_single_solver_group(self):
+        self.transfer("pfp", "prp", "rff", "rfr")
+        self.mapping(["a", "b", "c"])
+        boot = compare(self.parse())["bootstrap"]
+        self.assertEqual(boot["groups_with_solver_errors"], 1)
+        self.assertNotIn("repair_gain_gap", boot["ci95_pp"])
+        self.assertLess(boot["usable_draws"]["repair_gain_gap"], 200)
+        self.assertIn("fixed", boot["ci95_pp"])
+
     def test_first_only_repeated_trials_shared_reference(self):
         control = self.file(tasks("hp", 2), None, first_only=True)
         current = self.file(list(reversed(tasks("pp", 2))), "b", first_only=True)

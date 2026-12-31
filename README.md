@@ -52,6 +52,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | A local base and a downloaded adapter | [Evaluate both on your development set](examples/experiments/adapter.json) |
 | A solver and a different repair adapter | [Switch LoRAs on one base](docs/collection.md#use-a-different-adapter-for-retries) or [compare both controls](examples/experiments/two-stage.json) |
 | Paired checkpoints trained with several seeds | [Compare gains and losses by task or contest](docs/evaluation.md#compare-multiple-training-seeds) with `codeforge compare-seeds` |
+| Two repair adapters and an existing solver | [Check if repair gains transfer](docs/evaluation.md#does-a-better-repairer-help-a-different-solver) with `compare-seeds --retry-transfer` |
 | Judged runs from another machine | [Replay offline](docs/experiments.md#replay-existing-runs) with optional training curves |
 
 The [experiment guide](docs/experiments.md) covers JSON and YAML, dry runs, recovery, fixed failures and selecting a checkpoint without using test results.

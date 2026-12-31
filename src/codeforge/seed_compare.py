@@ -14,6 +14,14 @@ from .protocol import check_fixed_adapters, first_fingerprint, read_protocol
 OWN = ("first", "final", "first_timeouts")
 FIXED = ("fixed", "fixed_copies", "fixed_timeouts")
 SIDES = ("baseline", "current")
+SOLVER = ("solver_repair", "solver_copies", "solver_timeouts")
+GAP = "repair_gain_gap"
+
+
+def _denominator(key):
+    if key in SOLVER:
+        return "solver_errors"
+    return "fixed_errors" if key in FIXED else "attempts"
 
 
 def arguments(parser):
@@ -26,6 +34,11 @@ def arguments(parser):
             metavar=("SEED", "BASELINE", "CURRENT"),
             help=f"{purpose}. Repeat once per training seed",
         )
+    parser.add_argument(
+        "--retry-transfer",
+        action="store_true",
+        help="Keep one solver per seed and compare the same repairers on solver and fixed errors",
+    )
     parser.add_argument("--groups", type=Path, help="JSON object mapping every task ID to a group")
     parser.add_argument("--bootstrap", type=int, default=2000, help="Paired draws, 100 to 10000")
     parser.add_argument(
@@ -118,11 +131,10 @@ def _values(rows, fixed):
     return answers
 
 
-def _accumulate(blocks, groups, left, right, fixed):
+def _accumulate(blocks, groups, left, right, keys):
     if left.keys() != right.keys():
         raise ValueError("Retry masks differ on the same frozen errors")
-    keys = FIXED if fixed else OWN
-    denominator = "failures" if fixed else "attempts"
+    denominator = _denominator(keys[0])
     counts = Counter()
     for key, a in left.items():
         b = right[key]
@@ -139,42 +151,53 @@ def _accumulate(blocks, groups, left, right, fixed):
 
 
 def _resample(blocks, keys, draws, seed):
-    data = [
-        (b["attempts"], b["failures"], *(b[k] for k in keys)) for _, b in sorted(blocks.items())
-    ]
+    transfer = "solver_repair" in keys
+    units = ("attempts", "fixed_errors", "solver_errors")
+    data = [tuple(b[k] for k in (*units, *keys)) for _, b in sorted(blocks.items())]
+    contributors = {key: sum(row[i] > 0 for row in data) for i, key in enumerate(units)}
     rng = random.Random(seed)
     series = {k: [] for k in keys}
+    if transfer:
+        series[GAP] = []
     for _ in range(draws):
-        n, errors, *changes = map(sum, zip(*rng.choices(data, k=len(data))))
+        n, fixed, solver, *changes = map(sum, zip(*rng.choices(data, k=len(data))))
+        totals = dict(attempts=n, fixed_errors=fixed, solver_errors=solver)
         for k, change in zip(keys, changes):
-            den = errors if k in FIXED else n
+            den = totals[_denominator(k)]
             if den:
                 series[k].append(100 * change / den)
-    eligible = sum(b[1] > 0 for b in data)
-    intervals = {
-        k: _interval(values)
-        for k, values in series.items()
-        if (eligible if k in FIXED else len(data)) >= 2 and len(values) >= 2
-    }
-    return {
+        # Compute a paired difference inside each draw. The two pools can contain
+        # different errors and different numbers of attempts in the same contest.
+        if transfer and solver and fixed:
+            series[GAP].append(series["solver_repair"][-1] - series["fixed"][-1])
+    support = {k: contributors[_denominator(k)] for k in keys}
+    if transfer:
+        support[GAP] = min(contributors["fixed_errors"], contributors["solver_errors"])
+    result = {
         "draws": draws,
         "seed": seed,
         "groups": len(data),
-        "groups_with_fixed_errors": eligible,
+        "groups_with_fixed_errors": contributors["fixed_errors"],
         "usable_draws": {k: len(v) for k, v in series.items()},
-        "ci95_pp": intervals,
+        "ci95_pp": {k: _interval(v) for k, v in series.items() if support[k] >= 2 and len(v) >= 2},
     }
+    if transfer:
+        result["groups_with_solver_errors"] = contributors["solver_errors"]
+    return result
 
 
 def _totals(counts, keys):
     out = {label: {k: counts[label, k] for k in keys} for label in (*SIDES, "gained", "lost")}
     out["attempts"] = counts["attempts"]
-    out["fixed_errors"] = counts["failures"]
+    out["fixed_errors"] = counts["fixed_errors"]
     out["delta_pp"] = {}
     for k in keys:
-        den = counts["failures"] if k in FIXED else counts["attempts"]
+        den = counts[_denominator(k)]
         if den:
             out["delta_pp"][k] = 100 * (out["current"][k] - out["baseline"][k]) / den
+    if "solver_repair" in keys:
+        out["solver_errors"] = counts["solver_errors"]
+        out[GAP + "_pp"] = out["delta_pp"]["solver_repair"] - out["delta_pp"]["fixed"]
     return out
 
 
@@ -185,14 +208,21 @@ def compare(args):
         raise ValueError("Supply own trajectories and match all fixed replays by training seed")
     if not 100 <= args.bootstrap <= 10000:
         raise ValueError("--bootstrap must be between 100 and 10000")
+    transfer = getattr(args, "retry_transfer", False)
+    if transfer and not fixed:
+        raise ValueError("--retry-transfer requires --fixed for each seed")
     blocks = defaultdict(Counter)
     keys = OWN + FIXED if fixed else OWN
+    if transfer:
+        keys += SOLVER
     reference = frozen = None
     runs, identities = [], set()
     policies = {side: set() for side in SIDES}
     total = Counter()
     for seed in sorted(pairs):
         own, replays, identity = [], [], []
+        solver_replays = []
+        first = None
         for i, side in enumerate(SIDES):
             rows, meta = _read(pairs[seed][i], reference)
             if reference is None:
@@ -200,6 +230,14 @@ def compare(args):
                 groups = _group_map(rows, args.groups)
                 trials = _trials(rows, meta)
             own.append(_values(rows, False))
+            if transfer:
+                signature = first_fingerprint(rows), meta["first_decode"]
+                if first is not None and signature != first:
+                    raise ValueError(
+                        "Retry transfer requires identical solver answers, feedback and model within each pair"
+                    )
+                first = signature
+                solver_replays.append(_values(rows, True))
             weights = tuple(
                 (meta[phase]["lora"] or {}).get("weights")
                 for phase in ("first_decode", "retry_decode")
@@ -222,11 +260,15 @@ def compare(args):
         if tuple(identity) in identities:
             raise ValueError("Repeated policy pair under different training seeds")
         identities.add(tuple(identity))
-        counts = _accumulate(blocks, groups, *own, fixed=False)
+        counts = _accumulate(blocks, groups, *own, OWN)
         if fixed:
-            counts.update(_accumulate(blocks, groups, *replays, fixed=True))
-            if not counts["failures"]:
+            counts.update(_accumulate(blocks, groups, *replays, FIXED))
+            if not counts["fixed_errors"]:
                 raise ValueError("No eligible failures for fixed repair")
+        if transfer:
+            counts.update(_accumulate(blocks, groups, *solver_replays, SOLVER))
+            if not counts["solver_errors"]:
+                raise ValueError("Each seed needs an observable solver failure for retry transfer")
         total.update(counts)
         runs.append({"training_seed": seed, **_totals(counts, keys)})
     return {
@@ -265,7 +307,7 @@ def markdown(data):
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for k, change in counts["delta_pp"].items():
-        den = counts["fixed_errors"] if k in FIXED else counts["attempts"]
+        den = counts[_denominator(k)]
         ci = boot["ci95_pp"].get(k)
         bounds = f"[{ci[0]:+.2f}, {ci[1]:+.2f}]" if ci else "—"
         lines.append(
@@ -290,6 +332,25 @@ def markdown(data):
             f"| {row['training_seed']} | "
             + " | ".join(f"{v:+.2f}" for v in row["delta_pp"].values())
             + " |"
+        )
+    if GAP + "_pp" in counts:
+        ci = boot["ci95_pp"].get(GAP)
+        interval = f"[{ci[0]:+.2f}, {ci[1]:+.2f}]" if ci else "unavailable"
+        lines.extend(
+            [
+                "",
+                "## Do repair gains transfer to this solver?",
+                "",
+                f"Changing the repairer moved success by {counts['delta_pp']['solver_repair']:+.2f} "
+                f"points on {counts['solver_errors']} solver errors and "
+                f"{counts['delta_pp']['fixed']:+.2f} points on {counts['fixed_errors']} fixed errors. "
+                f"The difference in gains is **{counts[GAP + '_pp']:+.2f} percentage points** "
+                f"(95% interval {interval}, {boot['usable_draws'][GAP]:,} usable paired draws).",
+                "",
+                "The two repairers saw identical failures within each pool. The pools can differ "
+                "in difficulty, failed programs and feedback. A negative difference means a smaller "
+                "gain or a larger loss on this solver's errors.",
+            ]
         )
     return "\n".join(lines) + "\n"
 

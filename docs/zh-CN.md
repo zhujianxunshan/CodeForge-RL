@@ -185,6 +185,12 @@ codeforge compare-seeds \
 
 [三种子实例](../recipes/codeforge-coder-3b/results/preferences/paired-seeds.json)中，RPO 比 DPO 多解出 15 个题次，另有 13 个题次退步，合计从 99/528 变为 101/528。按比赛配对抽样，最终通过率变化为 +0.38 个百分点，95% 区间为 −1.95 到 +2.61。区间反映题目抽样的波动，训练波动需另外看每个种子的结果。详见[配对条件与统计口径](evaluation.md#compare-multiple-training-seeds)。
 
+### 擅长修复基座错误的模型，也能修好新模型的错误吗？
+
+`codeforge compare-seeds --retry-transfer` 会分别计算同一对修复模型在两批错误上的变化。`--pair` 中两份结果必须来自完全相同的首答和公开反馈，只有修复模型可以变化。`--fixed` 则对同一批基座错误使用这两个修复模型。命令会核对权重摘要、题目、试次、测试摘要和判题参数。
+
+例如，替换修复模型后，在当前模型的 80 个错误中多修好 4 个，在基座的 100 个错误中多修好 10 个。两边的修复率分别提高 5 和 10 个百分点，`repair_gain_gap_pp` 为 −5 个百分点。这个数表示修复收益随错误来源变化的程度。最终通过率仍按全部作答计算。详见[命令和统计定义](evaluation.md#does-a-better-repairer-help-a-different-solver)。
+
 ### 把训练好的 LoRA 拷到另一台机器
 
 PEFT 自动生成的说明和配置可能包含本地路径。用 [export-adapter](training.md#move-a-trained-adapter-to-another-machine) 检查训练记录与权重是否匹配，导出原始权重、精简配置和校验文件。命令只在本机运行。请填写实际使用的基座标识，另行记录基座版本。
