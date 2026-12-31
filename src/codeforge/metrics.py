@@ -106,6 +106,45 @@ def _transitions(left, right):
     }
 
 
+def _repair_changes(left, right):
+    """Count paired repair outcomes. Even an unchanged program can pass on a rerun."""
+    labels = ("copy_failed", "copy_passed", "different_failed", "different_passed")
+    grid = {before: dict.fromkeys(labels, 0) for before in labels}
+
+    def cell(row):
+        retry = row["repair"]
+        copied = row["first"]["code"].strip() == retry["code"].strip()
+        return ("copy" if copied else "different") + ("_passed" if _pass(retry) else "_failed")
+
+    for key, row in left.items():
+        if row.get("repair") is not None:
+            grid[cell(right[key])][cell(row)] += 1
+    return grid
+
+
+def copy_caption(comparison):
+    """Summarize the failed copies from the baseline on identical inputs."""
+    changes = comparison.get("transitions", {}).get("repairs")
+    if not changes:
+        return ""
+    counts = changes["copy_failed"]
+    total = sum(counts.values())
+    if not total:
+        return ""
+    different = counts["different_passed"] + counts["different_failed"]
+    note = (
+        f"The baseline copied a failing program and failed again on {total:,} "
+        f"{'retry' if total == 1 else 'retries'}. Of these, the current run changed "
+        f"{different:,} and fixed {counts['different_passed']:,} with a different answer."
+    )
+    if counts["copy_passed"]:
+        note += (
+            f" Another {counts['copy_passed']:,} passed with unchanged text."
+            " Check execution stability."
+        )
+    return note
+
+
 def _compare(rows, baseline, current, before):
     left = _index(rows)
     right = _index(baseline)
@@ -132,13 +171,16 @@ def _compare(rows, baseline, current, before):
     if same:
         key = "repair_task_macro" if fixed_repairs else "retry_task_macro"
         deltas[key] = 100 * (current["retry_task_macro"] - before["retry_task_macro"])
+    transitions = _transitions(left, right)
+    if fixed_repairs:
+        transitions["repairs"] = _repair_changes(left, right)
     first_ids = {r["id"] for r in rows if _pass(r["first"])}
     old_ids = {r["id"] for r in baseline if _pass(r["first"])}
     return {
         "delta_pp": deltas,
         "fixed_inputs": same,
         "fixed_repairs": fixed_repairs,
-        "transitions": _transitions(left, right),
+        "transitions": transitions,
         "newly_solved": sorted(first_ids - old_ids),
         "lost": sorted(old_ids - first_ids),
         "regressions": [
@@ -439,6 +481,8 @@ def markdown(result):
                     f"Identical failure inputs and retry mask. Task-averaged repair changed "
                     f"by **{delta['repair_task_macro']:+.2f} pp**."
                 )
+                if caption := copy_caption(comp):
+                    parts.extend(["", caption])
             elif comp["fixed_inputs"]:
                 parts.append(
                     f"Retries used the same initial failures. Task-averaged retry success "

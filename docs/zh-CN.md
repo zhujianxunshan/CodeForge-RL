@@ -261,6 +261,8 @@ SFT 与偏好训练可试用 `--micro-batch-tokens 2560`。它在同一优化器
 
 用 `codeforge recheck --sensitivity` 对原先通过和超时的程序去重，单进程重判。`sensitivity.json` 分开记录原始通过数、两次都通过的数量和复查结果。原先通过的首答如果复查时产生新的公开错误，就没有对应的真实重试。这类题会计入最终通过数的上下界之差。[复查指南](evaluation.md#estimate-how-much-a-rerun-could-change-the-result)列出了字段含义。
 
+评估复制行为时，给两个模型相同的失败程序、公开反馈和重试机会。用 `codeforge evaluate` 比较两份修复结果。开发集报告的 `splits.dev.comparison.transitions.repairs` 是逐次配对的计数表，行代表原模型，列代表新模型。看 `copy_failed` 这一行就能区分原样复制失败后，有多少次改了代码仍然失败，有多少次改完真正通过。仅去掉首尾空白后比较文本。若原样复制也能通过，应复核超时、空白字符和执行稳定性。[命令与计数说明](evaluation.md#did-fewer-copies-turn-into-successful-repairs)
+
 ## 怎么判断有没有进步
 
 用独立开发集分别运行基座和训练后的模型，保持题目、采样数、温度和执行限制一致。然后执行下列命令。

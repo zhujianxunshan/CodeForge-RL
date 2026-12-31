@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import __version__
 from .build import describe_pools
-from .metrics import _pct, sampling_caption
+from .metrics import _pct, copy_caption, sampling_caption
 
 _LABELS = {
     "first_rate": "First pass",
@@ -271,6 +271,8 @@ def _section(idx, name, split, data, examples):
     if comp:
         if comp["fixed_repairs"]:
             section += '<p class="rule">Both models received identical failed programs and feedback. Repair by task weights each retried task equally.</p>'
+            if caption := copy_caption(comp):
+                section += f'<p class="rule">{escape(caption)}</p>'
         elif comp["fixed_inputs"]:
             section += '<p class="rule">Identical first programs and retry positions. The retry policies may use different inputs.</p>'
         elif m["retries_attempted"] or data["baseline"]["retries_attempted"]:

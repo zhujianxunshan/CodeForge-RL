@@ -53,6 +53,19 @@ codeforge evaluate --baseline runs/base-frozen.jsonl --input runs/tuned-frozen.j
 
 Run the example in Bash. `--first-verdicts` accepts the full output of `repair` or a sparse file containing exactly one `id`, `trial` and raw `repair` string per observable failure. Use an empty string for an invalid retry. Missing, duplicate, surplus, or mismatched records fail validation. The CLI checks case fingerprints and task identity. It trusts the original statuses and does not authenticate external verdict files. Preserve those files with your experiment logs.
 
+### Did fewer copies turn into successful repairs?
+
+A low copy rate can also mean the model replaced one error with another. Compare two repair policies on the same saved first attempts, public feedback and retry positions. Give `evaluate` the two files with those repairs. Both policies must use the `repair` strategy.
+
+```bash
+codeforge evaluate --baseline runs/control-fixed.jsonl \
+  --input runs/candidate-fixed.jsonl --out runs/copy-review
+```
+
+In `report.json`, open `splits.dev.comparison.transitions.repairs` for a development comparison. Each row describes the baseline retry. Columns describe the candidate on that exact trial. The four labels are `copy_failed`, `copy_passed`, `different_failed` and `different_passed`. An equality check trims surrounding whitespace. Each retry counts once, including an invalid completion. The table is omitted when the failure inputs or retry masks differ, or when either policy rewrites or resamples.
+
+Read the `copy_failed` row first. Its `different_passed` cell counts previously repeated failures that a different answer now solves. The `different_failed` cell counts changes that still fail. Inspect `copy_passed` for timing variation or whitespace-sensitive behavior. Use a [judge recheck](#review-first-answer-timeouts) before interpreting these as improvements. This descriptive breakdown does not establish a cause.
+
 ## 3. Compare three ways to retry
 
 Use the same model, original failures, token limit and temperature. The baseline from step 1 already contains feedback-conditioned retries. For a policy comparison use the following inputs.

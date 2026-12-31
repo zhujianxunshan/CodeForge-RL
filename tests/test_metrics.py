@@ -73,6 +73,37 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(delta["delta_pp"]["final_rate"], 50)
         self.assertIn("+100.00 pp", markdown(data))
 
+    def test_copy_transitions_on_fixed_repairs(self):
+        from codeforge.web_report import evaluation_page
+
+        same_pass = result("pass", "  print(0)\n")
+        other = result("wrong_answer", "print(3)")
+        old = [trial("a", i, FAIL, x) for i, x in enumerate((FAIL, FAIL, FAIL, PASS, other))]
+        new = [trial("a", i, FAIL, x) for i, x in enumerate((PASS, other, same_pass, FAIL, FAIL))]
+        data = report(list(reversed(new)), old)
+        grid = data["splits"]["dev"]["comparison"]["transitions"]["repairs"]
+        self.assertEqual(sum(sum(group.values()) for group in grid.values()), 5)
+        self.assertEqual(
+            grid["copy_failed"],
+            dict(copy_failed=0, copy_passed=1, different_failed=1, different_passed=1),
+        )
+        self.assertEqual(grid["different_failed"]["copy_failed"], 1)
+        self.assertEqual(grid["different_passed"]["copy_failed"], 1)
+        for page in (markdown(data), evaluation_page(data, {})):
+            self.assertIn("Check execution stability", page)
+            self.assertNotIn("print(3)", page)
+        self.assertNotIn("print(3)", json.dumps(data))
+
+    def test_copy_transitions_require_same_firsts_and_repair_strategy(self):
+        row = trial("a", 0, FAIL, FAIL)
+        for other in (
+            trial("a", 0, FAIL),
+            dict(row, retry_strategy="resample"),
+            trial("a", 0, result("wrong_answer", "print(3)"), PASS),
+        ):
+            result_data = report([row], [other])["splits"]["dev"]
+            self.assertNotIn("repairs", result_data["comparison"]["transitions"])
+
     def test_different_firsts_flag_regressions(self):
         old = [trial("a", 0, PASS), trial("b", 0, FAIL, FAIL), trial("c", 0, PASS)]
         now = [trial("a", 0, FAIL, PASS), trial("b", 0, PASS), trial("c", 0, result("timeout"))]
