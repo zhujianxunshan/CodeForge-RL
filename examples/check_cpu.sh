@@ -22,8 +22,8 @@ forge train --method grpo --model "$model" --tasks "$tasks" --device cpu \
     --max-new-tokens 64 --samples 8
 forge repair --tasks "$tasks" --model "$model" --device cpu --adapter "$root/grpo" \
     --input "$root/before.jsonl" --replace-repairs --max-new-tokens 64 --out "$root/retries.jsonl"
-forge judge --tasks "$tasks" --input "$root/retries.jsonl" --workers 2 --out "$root/after.jsonl"
-forge evaluate --input "$root/after.jsonl" --baseline "$root/before.jsonl" --out "$root/compare"
+forge judge --tasks "$tasks" --input "$root/retries.jsonl" --out "$root/after.jsonl"
+forge evaluate --strict --input "$root/after.jsonl" --baseline "$root/before.jsonl" --out "$root/compare"
 
 "$python_bin" - "$root" <<'PY'
 import json

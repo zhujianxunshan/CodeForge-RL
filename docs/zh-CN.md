@@ -33,7 +33,7 @@ python3 "$R/summarize.py" "$R/results/contest-counts.json"
 
 安装基础版只需 Python 3.9 或更高版本。以下命令适用于 macOS 和 Linux。
 
-如需离线安装，可以从 [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) 下载 wheel，在文件所在目录执行 `python -m pip install --no-index codeforge_rl-0.2.0-py3-none-any.whl`，然后直接运行 `codeforge demo --out runs/demo`。从源码安装则按下面的步骤操作。
+如需离线安装，可以从 [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) 下载 wheel，在文件所在目录执行 `python -m pip install --no-index codeforge_rl-0.2.1-py3-none-any.whl`，然后直接运行 `codeforge demo --out runs/demo`。从源码安装则按下面的步骤操作。
 
 ```bash
 git clone https://github.com/zhujianxunshan/CodeForge-RL.git
@@ -136,10 +136,12 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
 
 ```bash
 codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl \
-    --bootstrap 2000 --out runs/compare
+    --strict --bootstrap 2000 --out runs/compare
 ```
 
-报告分别给出首答通过率、最多修一次后的最终通过率、至少首答成功一次的题目占比、超时率和原样复制率。若要比较修复能力，可以先单独保存可信的首答判题结果，让两版模型对同一批可见失败作答。使用 [`judge --first-verdicts`](evaluation.md#freeze-the-original-verdicts-for-a-controlled-replay) 固定首答，仅对新提交的重试程序判题。只有两边的首答、判题反馈和重试位置完全相同时，才会计算题均修复率变化。
+请把每份生成结果与同名的 `.meta.json` 一起保存。严格模式会核对测试指纹、提示模板、温度、随机种子、生成长度上限、判题镜像、并发数、超时限制和重试机会。两版模型各自重试全部可见错误即可，错误总数可以不同。缺少记录的旧文件仍能去掉 `--strict` 做描述性比较，报告会提示哪些条件无法确认。
+
+报告分别给出首答和最终通过率、首答和最终覆盖率、超时率和原样复制率。若要比较修复能力，可以先单独保存可信的首答判题结果，让两版模型对同一批可见失败作答。使用 [`judge --first-verdicts`](evaluation.md#freeze-the-original-verdicts-for-a-controlled-replay) 固定首答，仅对新提交的重试程序判题。只有两边的首答、判题反馈和重试位置完全相同时，才会计算题均修复率变化。
 
 还可以追加 `--strategy resample`，让模型在相同失败位置只看题面再写一次，与读报错修复做对照。工具会单独标记重写结果，避免将其当成修复样本。`--bootstrap 2000` 会按整道题成对抽样 2,000 次，给出变化量的 95% 区间。同一道题的多次作答一起参与抽样。少于两道符合条件的题时省略区间。
 

@@ -5,7 +5,7 @@ import json
 import math
 import random
 import re
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
 FIELDS = {"first", "greedy", "attempts", "eligible", "fixed", "copies", "timeouts"}
@@ -123,10 +123,9 @@ def paired(base, candidate, fixed, trials):
         "adapter": own["current"],
         "adapter_on_base": same["current"],
     }
-    for label, rows in (("base", base), ("adapter", candidate), ("adapter_on_base", fixed)):
-        results[label]["repair_statuses"] = dict(
-            Counter(r["repair"]["status"] for r in rows if r.get("repair") is not None)
-        )
+    for summary in results.values():
+        # This recipe only allows feedback-conditioned retries.
+        summary["repair_statuses"] = summary.pop("retry_statuses")
     return list(contests.values()), results
 
 

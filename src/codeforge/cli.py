@@ -12,6 +12,7 @@ from .catalog import import_contests
 from .io import dump, load_tasks, read_jsonl
 from .metrics import markdown, report
 from .pipeline import run_stage
+from .protocol import read_protocol
 
 
 def new_directory(path):
@@ -30,8 +31,10 @@ def write_data(rows, where, max_ratio=1.4, per_task=6):
     return counts
 
 
-def write_report(rows, where, baseline=None, *, bootstrap=0, seed=17):
-    results = report(rows, baseline, bootstrap=bootstrap, seed=seed)
+def write_report(rows, where, baseline=None, *, bootstrap=0, seed=17, protocols=None, strict=False):
+    results = report(
+        rows, baseline, bootstrap=bootstrap, seed=seed, protocols=protocols, strict=strict
+    )
     new_directory(where)
     dump(where / "report.json", results)
     (where / "report.md").write_text(markdown(results), encoding="utf-8")
@@ -158,6 +161,11 @@ def configure():
     evaluation.add_argument("--input", type=Path, required=True, help="Judged trajectories JSONL")
     evaluation.add_argument("--baseline", type=Path, help="Comparable judged trajectories")
     evaluation.add_argument(
+        "--strict",
+        action="store_true",
+        help="Require paired runs with matched settings, test hashes and retry budgets",
+    )
+    evaluation.add_argument(
         "--bootstrap",
         type=int,
         default=0,
@@ -186,7 +194,16 @@ def dispatch(args):
         baseline = read_jsonl(args.baseline) if args.baseline else None
         return {
             "report": write_report(
-                read_jsonl(args.input), args.out, baseline, bootstrap=args.bootstrap, seed=args.seed
+                read_jsonl(args.input),
+                args.out,
+                baseline,
+                bootstrap=args.bootstrap,
+                seed=args.seed,
+                strict=args.strict,
+                protocols=(
+                    read_protocol(args.input),
+                    read_protocol(args.baseline) if args.baseline else {},
+                ),
             )
         }
     if args.command == "train":

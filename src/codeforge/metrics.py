@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from statistics import mean
 
 from .io import validate
+from .protocol import checks
 
 
 def _pass(result):
@@ -36,6 +37,7 @@ def _summarize(rows):
     hidden_only = sum(r["first"]["public_ok"] and not _pass(r["first"]) for r in rows)
     ids = {r["id"] for r in rows}
     covered = {r["id"] for r in rows if _pass(r["first"])}
+    final_covered = covered | {r["id"] for r in retried if _pass(r["repair"])}
     return {
         "tasks": len(ids),
         "attempts": len(rows),
@@ -49,6 +51,7 @@ def _summarize(rows):
         "first_timeout_rate": statuses["timeout"] / len(rows),
         "retry_strategy": strategy,
         "retries_attempted": len(retried),
+        "retry_statuses": dict(Counter(r["repair"]["status"] for r in retried)),
         "retry_passes": extra,
         "retry_rate": _ratio(extra, len(retried)),
         "retry_task_macro": _task_retry_rate(retried),
@@ -59,6 +62,8 @@ def _summarize(rows):
         "copies": copied,
         "copy_rate": _ratio(copied, len(retried)),
         "final_passes": first + extra,
+        "final_covered_tasks": len(final_covered),
+        "final_coverage": len(final_covered) / len(ids),
         "final_rate": (first + extra) / len(rows),
     }
 
@@ -88,7 +93,7 @@ def _compare(rows, baseline, current, before):
     fixed_repairs = same and current["retry_strategy"] == before["retry_strategy"] == "repair"
     deltas = {
         k: 100 * (current[k] - before[k])
-        for k in ("first_rate", "final_rate", "coverage", "first_timeout_rate")
+        for k in ("first_rate", "final_rate", "coverage", "final_coverage", "first_timeout_rate")
     }
     if same:
         key = "repair_task_macro" if fixed_repairs else "retry_task_macro"
@@ -131,21 +136,42 @@ def _bootstrap(rows, baseline, comparison, draws, seed):
         new = sum(_pass(a["first"]) for a, _ in pairs)
         old = sum(_pass(b["first"]) for _, b in pairs)
         extra = sum(_pass(a.get("repair")) - _pass(b.get("repair")) for a, b in pairs)
-        blocks.append((len(pairs), new - old, new - old + extra, bool(new) - bool(old)))
+        final_new = new + sum(_pass(a.get("repair")) for a, _ in pairs)
+        final_old = old + sum(_pass(b.get("repair")) for _, b in pairs)
+        timeouts = sum(
+            (a["first"]["status"] == "timeout") - (b["first"]["status"] == "timeout")
+            for a, b in pairs
+        )
+        blocks.append(
+            (
+                len(pairs),
+                new - old,
+                new - old + extra,
+                bool(new) - bool(old),
+                bool(final_new) - bool(final_old),
+                timeouts,
+            )
+        )
         count = sum(a.get("repair") is not None for a, _ in pairs)
         if comparison["fixed_inputs"] and count:
             retries.append(extra / count)
     intervals = {}
     if len(blocks) >= 2:
-        first, final, coverage = [], [], []
+        first, final, coverage, final_coverage, timeouts = [], [], [], [], []
         for _ in range(draws):
             sampled = rng.choices(blocks, k=len(blocks))
-            total, a, b, c = map(sum, zip(*sampled))
+            total, a, b, c, d, t = map(sum, zip(*sampled))
             first.append(100 * a / total)
             final.append(100 * b / total)
             coverage.append(100 * c / len(blocks))
+            final_coverage.append(100 * d / len(blocks))
+            timeouts.append(100 * t / total)
         intervals.update(
-            first_rate=_interval(first), final_rate=_interval(final), coverage=_interval(coverage)
+            first_rate=_interval(first),
+            final_rate=_interval(final),
+            coverage=_interval(coverage),
+            final_coverage=_interval(final_coverage),
+            first_timeout_rate=_interval(timeouts),
         )
     if len(retries) >= 2:
         key = "repair_task_macro" if comparison["fixed_repairs"] else "retry_task_macro"
@@ -161,13 +187,15 @@ def _bootstrap(rows, baseline, comparison, draws, seed):
     }
 
 
-def report(rows, baseline=None, *, bootstrap=0, seed=17):
+def report(rows, baseline=None, *, bootstrap=0, seed=17, protocols=None, strict=False):
     """Return fractions on [0, 1], counts and optional paired changes in percentage points."""
     validate(rows)
     if type(bootstrap) is not int or (bootstrap and not 100 <= bootstrap <= 10000):
         raise ValueError("--bootstrap must be zero or between 100 and 10000")
     if bootstrap and baseline is None:
         raise ValueError("--bootstrap needs a paired --baseline")
+    if strict and baseline is None:
+        raise ValueError("--strict needs a paired --baseline")
     if baseline is not None:
         validate(baseline)
         if {r["split"] for r in rows} != {r["split"] for r in baseline}:
@@ -184,6 +212,10 @@ def report(rows, baseline=None, *, bootstrap=0, seed=17):
             metrics["comparison"] = _compare(
                 here, original, metrics["current"], metrics["baseline"]
             )
+            review = checks(here, metrics["current"], metrics["baseline"], protocols)
+            metrics["comparison"]["comparability"] = review
+            if strict and review["warnings"]:
+                raise ValueError(f"--strict rejected {split}. " + ". ".join(review["warnings"]))
             if bootstrap:
                 comparison = metrics["comparison"]
                 comparison["bootstrap"] = _bootstrap(here, original, comparison, bootstrap, seed)
@@ -239,6 +271,14 @@ def markdown(result):
         parts.append("")
         if "comparison" in data:
             comp = data["comparison"]
+            review = comp["comparability"]
+            parts.extend([f"**Comparison settings: {review['status']}.**", ""])
+            if review["warnings"]:
+                parts.extend(
+                    ["> Descriptive differences only. " + ". ".join(review["warnings"]) + ".", ""]
+                )
+            for note in review["notes"]:
+                parts.extend([note + ".", ""])
             delta = comp["delta_pp"]
             parts.extend(
                 [

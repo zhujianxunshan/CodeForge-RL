@@ -51,7 +51,13 @@ def pools(predictions, original, repeat, *, self_repairs=False):
         ):
             dropped["incomplete_or_unmeasured"] += 1
             continue
-        description = dict(id=x["id"], problem=x["problem"], split="train", verified=True)
+        description = dict(
+            id=x["id"],
+            problem=x["problem"],
+            split="train",
+            verified=True,
+            cases_sha256=x["cases_sha256"],
+        )
         if result["status"] in ("pass", "wrong_answer") and _signature(result["code"]):
             first.append(
                 dict(
@@ -69,7 +75,7 @@ def pools(predictions, original, repeat, *, self_repairs=False):
         if not eligible(result) or not result["feedback"].strip():
             continue
         state = dict(description, kind="repair", code=result["code"], feedback=result["feedback"])
-        states.setdefault(x["id"], dict(state, cases_sha256=x["cases_sha256"]))
+        states.setdefault(x["id"], state)
         if self_repairs and x.get("repair") is not None:
             retry = x["repair"]
             if (

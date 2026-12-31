@@ -81,7 +81,7 @@ Quota order establishes priority when the same failed program appears in multipl
 
 Provide one row per distinct training problem, in the order to be used, with `id`, `problem`, `split`, `code` and `feedback`. Use the reviewed `states.jsonl` directly or select a subset. The original run used 384 public failures. The feedback cannot refer to a hidden test. Supply a matching training catalog with nonempty `public` and `hidden` lists of string-valued `input` and `output` cases. Include permitted extra training checks in the hidden list. Keep all evaluation tests separate. The prompt excludes the tests. Passing all available training cases earns reward 1.
 
-The reviewed states preserve the judge's `cases_sha256` fingerprint. Conversion rejects changes to those test cases, comparison rules or output limits. If your custom states lack that field, the converter can record only the cases supplied at conversion time.
+All reviewed pools, selected SFT examples, DPO pairs, pair evidence and GRPO states preserve the judge's `cases_sha256`. Conversion rejects changes to tests, comparison rules and output limits. A single task cannot mix recorded and missing fingerprints, even across stages.
 
 ## 3. Select first-answer preferences
 
@@ -104,6 +104,8 @@ python "$R/prepare.py" --sft private/repairs.jsonl \
 ```
 
 The command accepts JSONL or gzip JSONL. It validates task identity, split, case fingerprints, state coverage and duplicate failures. It writes `sft.jsonl`, `grpo.jsonl`, `dpo.jsonl`, a catalog covering the GRPO states, and `audit.json` with input digests and aggregate counts. Supply that catalog only to GRPO unless you have a full catalog covering all other stages as well.
+
+Add `--strict-cases` when the original case hashes and complete training catalog are available. This requires a match for every row. Without this flag, `audit.json` counts matches, fingerprints without a catalog entry, and missing source fingerprints separately for each stage. The original archives lack recorded fingerprints. Binding legacy GRPO rollouts to the provided catalog at conversion time cannot verify which tests were used historically.
 
 For preselected DPO data use `id`, `problem`, `split`, `target` and `rejected`. The selector's optional `--evidence` file preserves the supplied verdicts, lengths and hashes in pair order. It contains `id`, `split`, `problem_sha` and objects `target` and `rejected`. Each object contains `status`, `public_ok`, `confirmed`, `tokens_out`, `code_sha` and `ast_sha`. Hashes use SHA-256 of UTF-8 text and Python's `ast.dump` representation. Use the same Python minor version for selection and conversion. The converter checks the labels and lengths against the paired records, recomputes syntax identities and rejects duplicate programs. It does not rerun the judge. Without this file, `audit.json` marks the generation-length check as unverified.
 

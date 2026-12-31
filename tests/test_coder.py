@@ -227,6 +227,75 @@ class RecipeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             review.pools(raw, checks, [dict(r, split="test") for r in checks])
 
+    def test_cases_follow_all_training_pools_and_proofs(self):
+        task = dict(TASK, split="train")
+        rows = [attempt(task, 0, BAD, PASS), attempt(task, 1, PASS)]
+        raw = [
+            dict(id=r["id"], trial=r["trial"], first=r["first"]["code"], tokens_out=5, stop="eos")
+            for r in rows
+        ]
+        pools, _ = review.pools(raw, rows, copy.deepcopy(rows), self_repairs=True)
+        evidence = []
+        selected = {
+            "sft": curate.repairs(pools["self"], (1, 0, 0)),
+            "grpo": pools["states"],
+            "dpo": curate.preferences(pools["first"], 1, evidence=evidence),
+            "evidence": evidence,
+        }
+        for pool in selected.values():
+            self.assertEqual(pool[0]["cases_sha256"], case_digest(task))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {key: root / key for key in (*selected, "tasks")}
+            for key, data in dict(selected, tasks=[task]).items():
+                dump(files[key], data, lines=True)
+            audit = prepare.convert(files, root / "ok", strict_cases=True)
+            for key in ("sft", "grpo", "dpo"):
+                self.assertEqual(audit["case_provenance"][key]["catalog_matched"], 1)
+                saved = read_jsonl(root / "ok" / (key + ".jsonl"))
+                self.assertEqual(saved[0]["cases_sha256"], case_digest(task))
+            for key in ("sft", "dpo", "evidence", "grpo", "tasks"):
+                data = read_jsonl(files[key])[0]
+                for change in ("changed", "missing"):
+                    modified = data.copy()
+                    if key == "tasks":
+                        modified["casefold"] = True
+                    elif change == "changed":
+                        modified["cases_sha256"] = "0" * 64
+                    else:
+                        del modified["cases_sha256"]
+                    files[key].write_text(json.dumps(modified))
+                    with self.subTest(key=key, change=change), self.assertRaises(ValueError):
+                        prepare.convert(files, root / "bad")
+                    self.assertFalse((root / "bad").exists())
+                files[key].write_text(json.dumps(data))
+
+    def test_non_grpo_case_drift_and_incomplete_catalog(self):
+        task = dict(TASK, split="train")
+        different = dict(task, id="another", problem="A separate problem")
+        repair = dict(
+            REPAIR, id=task["id"], problem=task["problem"], cases_sha256=case_digest(task)
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {key: root / key for key in ("tasks", "sft", "dpo", "grpo")}
+            dump(files["tasks"], [different], lines=True)
+            dump(files["sft"], [repair], lines=True)
+            dump(files["dpo"], [dict(repair, rejected="print(0)")], lines=True)
+            dump(
+                files["grpo"],
+                [dict(repair, id=different["id"], problem=different["problem"])],
+                lines=True,
+            )
+            audit = prepare.convert(files, root / "ok")
+            self.assertEqual(audit["case_provenance"]["sft"]["fingerprint_only"], 1)
+            with self.assertRaisesRegex(ValueError, "strict-cases"):
+                prepare.convert(files, root / "strict", strict_cases=True)
+            files["tasks"].unlink()
+            dump(files["tasks"], [different, dict(task, output_kib=128)], lines=True)
+            with self.assertRaisesRegex(ValueError, "SFT"):
+                prepare.convert(files, root / "bad")
+
     def test_resume_rejects_corrupted_or_duplicate_output(self):
         with tempfile.TemporaryDirectory() as d:
             file = Path(d) / "00.jsonl"

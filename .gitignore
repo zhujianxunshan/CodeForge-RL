@@ -23,3 +23,22 @@ build/
 *.parquet
 *.arrow
 .ruff_cache/
+# Local inputs, training exports, run manifests and private reports.
+private/
+checkpoints/
+*.ndjson
+*.jsonl.meta.json
+*.pkl
+*.npy
+*.npz
+*.zip
+audit.json
+training.json
+report.json
+report.html
+!examples/report.html
+*.gz
+*.zst
+*.xz
+*.bz2
+*.jsonl.sha256

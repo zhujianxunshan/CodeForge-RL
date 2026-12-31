@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 from codeforge.build import _signature
-from codeforge.io import case_digest, dump, identities, load_tasks
+from codeforge.io import case_digest, dump, identities, load_tasks, validate_tasks
 
 # Missing split tags are accepted only for the archived inputs with these exact digests.
 ARCHIVE = {
@@ -52,6 +52,8 @@ def pair_evidence(pairs, proofs, *, archived=False):
     for r, evidence in zip(pairs, proofs):
         if r["id"] != evidence["id"] or sha(r["problem"].encode()) != evidence["problem_sha"]:
             raise ValueError("Pair evidence belongs to a different problem")
+        if r.get("cases_sha256") != evidence.get("cases_sha256"):
+            raise ValueError("Pair evidence has a different or missing case fingerprint")
         lengths = []
         for key, status in (("target", "pass"), ("rejected", "wrong_answer")):
             item = evidence[key]
@@ -117,12 +119,18 @@ def training_rows(rows, method):
         if key in seen:
             raise ValueError(f"Duplicate {method} input")
         seen.add(key)
-        out.append(dict({k: r[k] for k in names}, kind=kind, split="train"))
+        entry = dict({k: r[k] for k in names}, kind=kind, split="train")
+        if "cases_sha256" in r:
+            entry["cases_sha256"] = r["cases_sha256"]
+        out.append(entry)
+    identities(out)
     return out
 
 
-def grpo_tasks(cases, states):
-    lookup = {r["id"]: r["problem"] for r in states}
+def grpo_tasks(cases, states, extra_rows=()):
+    """Validate all matching tasks, but require a catalog entry only for GRPO."""
+    required = {r["id"] for r in states}
+    lookup = {r["id"]: r["problem"] for r in (*extra_rows, *states)}
     result = {}
     for source in cases:
         if source.get("split") != "train":
@@ -136,21 +144,44 @@ def grpo_tasks(cases, states):
             raise ValueError("GRPO case problem mismatch")
         task = {
             k: source[k]
-            for k in ("id", "public", "hidden", "casefold", "output_kib")
+            for k in ("id", "public", "hidden", "casefold", "output_kib", "cases_sha256")
             if k in source
         }
         result[key] = dict(task, problem=lookup[key], split="train")
-    if result.keys() != lookup.keys():
+    if not required.issubset(result):
         raise ValueError("Missing GRPO training cases")
-    return list(result.values())
+    return validate_tasks(list(result.values()))
 
 
-def convert(paths, output, heldout=None):
+def convert(paths, output, heldout=None, *, strict_cases=False):
     inputs, hashes = {}, {}
     for key, path in paths.items():
         inputs[key], hashes[key] = read(path, key)
     data = {k: training_rows(inputs[k], k) for k in ("sft", "grpo", "dpo")}
     identity_rows = [r for rows in data.values() for r in rows]
+    catalog = grpo_tasks(inputs["tasks"], data["grpo"], identity_rows)
+    cases = {r["id"]: case_digest(r) for r in catalog}
+    provenance = {}
+    for method in ("grpo", "sft", "dpo"):
+        counts = dict(catalog_matched=0, fingerprint_only=0, unrecorded=0)
+        for row in data[method]:
+            claimed = row.get("cases_sha256")
+            actual = cases.get(row["id"])
+            if not claimed:
+                counts["unrecorded"] += 1
+            elif not actual:
+                counts["fingerprint_only"] += 1
+            elif claimed != actual:
+                raise ValueError(
+                    f"{method.upper()} cases differ from the original judged failure or answer"
+                )
+            else:
+                counts["catalog_matched"] += 1
+        if strict_cases and counts["catalog_matched"] != len(data[method]):
+            raise ValueError(
+                f"--strict-cases requires a judged fingerprint and matching catalog for every {method} row"
+            )
+        provenance[method] = counts
     if heldout:
         held = load_tasks(heldout)
         if any(r["split"] == "train" for r in held):
@@ -167,6 +198,7 @@ def convert(paths, output, heldout=None):
         "rows": {k: len(v) for k, v in data.items()},
         "tasks": {k: len({r["id"] for r in v}) for k, v in data.items()},
         "verified_generation_lengths": False,
+        "case_provenance": provenance,
     }
     if "evidence" in inputs:
         original = all(hashes[k] == ARCHIVE[k] for k in ("dpo", "evidence"))
@@ -188,13 +220,12 @@ def convert(paths, output, heldout=None):
         stage = Path(tmp) / "data"
         stage.mkdir(mode=0o700)
         taskfile = stage / "tasks.jsonl"
-        dump(taskfile, grpo_tasks(inputs["tasks"], data["grpo"]), lines=True)
-        cases = {r["id"]: case_digest(r) for r in load_tasks(taskfile)}
-        for r, state in zip(data["grpo"], inputs["grpo"]):
-            fingerprint = cases[r["id"]]
-            if "cases_sha256" in state and state["cases_sha256"] != fingerprint:
-                raise ValueError("GRPO cases differ from the original judged failure")
-            r["cases_sha256"] = fingerprint
+        state_ids = {r["id"] for r in data["grpo"]}
+        dump(taskfile, [t for t in catalog if t["id"] in state_ids], lines=True)
+        # Bind legacy GRPO rollouts to the supplied cases for future training.
+        # This does not authenticate their original judgments.
+        for r in data["grpo"]:
+            r["cases_sha256"] = cases[r["id"]]
         for k, v in data.items():
             dump(stage / (k + ".jsonl"), v, lines=True)
         dump(stage / "audit.json", stats)
@@ -210,9 +241,16 @@ def main():
         "--heldout", type=Path, help="Optional dev/test catalog for exact overlap checks"
     )
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--strict-cases",
+        action="store_true",
+        help="Require a matching training catalog and recorded case hash for every selected row",
+    )
     args = parser.parse_args()
     paths = {k: getattr(args, k) for k in ARCHIVE if getattr(args, k)}
-    print(json.dumps(convert(paths, args.out, args.heldout), indent=2))
+    print(
+        json.dumps(convert(paths, args.out, args.heldout, strict_cases=args.strict_cases), indent=2)
+    )
 
 
 if __name__ == "__main__":

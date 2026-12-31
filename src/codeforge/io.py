@@ -78,7 +78,7 @@ def identities(rows):
         if split not in ("train", "dev", "test"):
             raise ValueError(f"Unknown split for {name}")
         cases = row.get("cases_sha256")
-        if cases is not None and (
+        if "cases_sha256" in row and (
             not isinstance(cases, str) or not re.fullmatch("[0-9a-f]{64}", cases)
         ):
             raise ValueError(f"Invalid cases_sha256 for {name}")
@@ -89,7 +89,11 @@ def identities(rows):
 
 
 def load_tasks(path):
-    rows = read_jsonl(path)
+    return validate_tasks(read_jsonl(path))
+
+
+def validate_tasks(rows):
+    """Validate a complete catalog, including any claimed case fingerprints."""
     identities(rows)
     if len({t["id"] for t in rows}) != len(rows):
         raise ValueError("Duplicate task id")
@@ -115,6 +119,8 @@ def load_tasks(path):
                     reason = "Repeated" if previous == case["output"] else "Conflicting"
                     raise ValueError(f"{reason} test input in {task['id']}")
                 seen[case["input"]] = case["output"]
+        if "cases_sha256" in task and task["cases_sha256"] != case_digest(task):
+            raise ValueError("Catalog cases_sha256 does not match its tests and judge options")
     return rows
 
 

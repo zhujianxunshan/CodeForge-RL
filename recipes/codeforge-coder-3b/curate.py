@@ -17,6 +17,11 @@ def _hash(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _fingerprint(row):
+    # Older manually collected pools may lack a fingerprint. Never infer one.
+    return {"cases_sha256": row["cases_sha256"]} if "cases_sha256" in row else {}
+
+
 def _check(rows, fields):
     identities(rows)
     for row in rows:
@@ -76,6 +81,7 @@ def repairs(rows, counts=(2048, 2048, 4096)):
                     {k: row[k] for k in ("id", "problem", "origin", "code", "feedback", "target")},
                     kind="repair",
                     split="train",
+                    **_fingerprint(row),
                 )
             )
     return result
@@ -155,6 +161,7 @@ def preferences(rows, limit=2048, rounds=6, *, evidence=None):
                         rejected=y["code"],
                         target_tokens=x["tokens_out"],
                         rejected_tokens=y["tokens_out"],
+                        **_fingerprint(x),
                     )
                 )
                 if evidence is not None:
@@ -163,6 +170,7 @@ def preferences(rows, limit=2048, rounds=6, *, evidence=None):
                             "id": key,
                             "split": "train",
                             "problem_sha": _hash(x["problem"]),
+                            **_fingerprint(x),
                             "target": _verdict(x, i),
                             "rejected": _verdict(y, j),
                         }

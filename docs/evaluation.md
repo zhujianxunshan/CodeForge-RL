@@ -13,7 +13,7 @@ codeforge run --model "$MODEL" --tasks "$TASKS" --split dev \
     --seed 17 --samples 4 --out runs/base.jsonl
 codeforge run --model "$MODEL" --adapter adapters/sft --tasks "$TASKS" --split dev \
     --seed 17 --samples 4 --out runs/tuned.jsonl
-codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl --out runs/solving
+codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl --strict --out runs/solving
 ```
 
 Look at first success, final success, timeouts and task coverage together. If a gain comes from repeated successes on problems both models already solve, coverage may stay flat. The JSON report lists newly covered and lost task IDs. A regression flag records the direction of a change, regardless of its size.
@@ -29,7 +29,7 @@ codeforge judge --tasks "$TASKS" --input runs/fixed-raw.jsonl --out runs/fixed.j
 codeforge evaluate --baseline runs/base.jsonl --input runs/fixed.jsonl --out runs/repair
 ```
 
-The judge scores the programs again. A timeout, a different error message or a nondeterministic output can change the first verdict. CodeForge withholds the fixed-repair delta if the first records or attempted retry positions differ. Investigate inconsistent verdicts before comparing. A run with no retries has no fixed-repair estimate.
+The judge scores the programs again. A timeout, a changed error message or a nondeterministic program can alter the first verdict. When the retry file has collection metadata, the judge rejects a change to the original feedback. To avoid running the first answers again, use the frozen-verdict workflow below. A run with no retries has no fixed-repair estimate.
 
 ### Freeze the original verdicts for a controlled replay
 
@@ -78,6 +78,7 @@ A trial contains one first answer and at most one repair. A pass always requires
 | `first_rate` | Passing first programs divided by all trials |
 | `final_rate` | Passing first programs plus successful retries, divided by all trials |
 | `coverage` | Distinct tasks with at least one passing first program divided by all tasks |
+| `final_coverage` | Distinct tasks solved at least once, including successful retries, divided by all tasks |
 | `first_timeout_rate` | First programs timing out on any case divided by all trials |
 | `repair_rate` | Successful repairs divided by attempted repairs |
 | `repair_task_macro` | Compute the repair rate within each retried task, then average those rates equally |
@@ -95,6 +96,18 @@ With `--baseline`, specify `--bootstrap N` for 100 to 10,000 draws. Each draw sa
 The report omits intervals with fewer than two eligible tasks. Estimates from very small or unrepresentative task sets can be unstable. These intervals describe task sampling variation for the observed outputs. They do not capture variability across training seeds.
 
 ## Pairing checks and limits
+
+Keep each generated file with its `.meta.json` companion. The companion binds the JSONL bytes to decoding settings, the judge image ID, timeout and worker count. A stale companion is an error. The hashes catch accidental edits and do not authenticate the producer. Files from earlier versions remain readable.
+
+Use `evaluate --strict --baseline ...` for controlled comparisons. The `comparison.comparability` field reports one of three outcomes.
+
+| Status | Meaning |
+| --- | --- |
+| `matched` | Recorded settings and retry opportunities agree. A repair vs. resampling contrast is labeled separately. |
+| `unverified` | Test fingerprints or collection settings are unavailable on both or either side. |
+| `mismatch` | A recorded setting changed, one run received an extra chance, or a run skipped some eligible failures. |
+
+Strict comparisons require `matched` on every split. Other comparisons retain descriptive numbers and include warnings. Different numbers of failures are expected when the first solvers differ. Retrying every observable failure in each run gives equal opportunities. For instance, if the very same first answers score 1/2 and an extra retry solves the remaining task, the apparent +50 percentage points cannot be attributed to a change in the model.
 
 - Both inputs must contain exactly the same splits, task IDs, problem text and trial numbers. Order can differ. Generated records include `cases_sha256`. A missing or changed fingerprint on just one side is an error. For externally supplied rows without fingerprints on either side, confirm test equality separately.
 - Identical first records include code, status, public pass flag and feedback. Fixed repair also requires the same retry mask and at least one attempted repair.

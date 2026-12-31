@@ -58,6 +58,8 @@ codeforge generate --model "$BASE" --adapter "$LORA" --profile coder-3b \
 
 `curate.py dpo --evidence` 会把与每个偏好对匹配的判定、生成长度和程序摘要另存为 JSONL。传给 `prepare.py --evidence` 后，程序会检查题面、正误标签、长度、代码和语法树。两步请使用相同的 Python 次版本。该文件只记录已有判题结果。
 
+新采集的 SFT、DPO、偏好对证据和 GRPO 数据都会保留判题用例指纹。若有完整训练题库，建议给 `prepare.py` 添加 `--strict-cases`，逐条核对用例、大小写规则和输出上限。`audit.json` 会分别统计核对成功、只有指纹、原始记录缺失指纹的样本数。原始档案没有保存当时的指纹，转换时给 GRPO 绑定的题库只能约束后续训练。
+
 ## 怎样训练
 
 `--profile coder-3b` 复用原实验的提示语，提前填入 Python 代码块起始标记，训练只计算答案部分的损失。每阶段训练一轮，前一阶段输出作为下一阶段的起点。准备好 `private/prepared` 目录后，使用下面的命令。GRPO 需要在[隔离判题环境](../../docs/judge.md)中运行，请先准备好本地 Docker 镜像。

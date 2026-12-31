@@ -10,6 +10,7 @@ from . import __version__, coder
 from .io import case_digest, check_trials, digest, dump, load_tasks, read_jsonl, validate
 from .judge import DockerJudge
 from .prompts import extract, prompt
+from .protocol import first_fingerprint, manifest, sidecar, stage_protocol
 
 
 def identity(task, trial):
@@ -171,7 +172,7 @@ def _model_files(directory):
     return [directory.resolve(), files]
 
 
-def _checkpoint(args, tasks, jobs, judge):
+def _checkpoint(args, tasks, jobs, judge, protocol):
     """Journal completed trials, publish only complete JSONL files."""
     target = Path(args.out)
     if target.exists():
@@ -183,7 +184,7 @@ def _checkpoint(args, tasks, jobs, judge):
     for key in ("model", "adapter"):
         if key in options:
             options[key] = _model_files(options[key])
-    fingerprint = digest([__version__, options, tasks, jobs])
+    fingerprint = digest([__version__, options, tasks, jobs, protocol])
     marker = directory / "run.json"
     if args.resume:
         saved = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else None
@@ -227,6 +228,9 @@ def run_stage(args):
     for task in tasks.values():
         task["cases_sha256"] = case_digest(task)
     jobs = _jobs(args, tasks)
+    metadata = sidecar(args.out)
+    if metadata.exists():
+        raise FileExistsError(f"Output metadata already exists: {metadata}")
     workers = getattr(args, "workers", 1)
     if not 1 <= workers <= 32:
         raise ValueError("--workers must be between 1 and 32")
@@ -238,7 +242,8 @@ def run_stage(args):
         not math.isfinite(args.temperature) or args.temperature < 0 or args.max_new_tokens < 1
     ):
         raise ValueError("Invalid generation limits")
-    directory = _checkpoint(args, tasks, jobs, judge)
+    protocol = stage_protocol(args, judge, jobs)
+    directory = _checkpoint(args, tasks, jobs, judge, protocol)
     if args.command != "judge" and any(
         not (directory / f"{i}.json").exists()
         and (args.command != "repair" or eligible(job["first"]))
@@ -287,14 +292,29 @@ def run_stage(args):
     rows = _run_jobs(work, len(jobs), workers)
     if judge is not None:
         validate(rows)
+        if protocol["conditioned_on"] and first_fingerprint(rows) != protocol["conditioned_on"]:
+            raise ValueError(
+                "First judgments changed. Use --first-verdicts with the original failures"
+            )
     else:
         check_trials(rows)
     temp = directory / "complete.jsonl"
     if temp.exists():
         temp.unlink()
     dump(temp, rows, lines=True)
-    # Hard-link publication preserves exclusive creation if another writer raced us.
-    os.link(temp, args.out)
+    # Publish metadata first so readers never observe new trajectories without it.
+    marker = directory / "complete.meta.json"
+    if marker.exists():
+        marker.unlink()
+    dump(marker, manifest(temp, protocol))
+    os.link(marker, metadata)
+    try:
+        os.link(temp, args.out)
+    except OSError:
+        if metadata.samefile(marker):
+            metadata.unlink()
+        raise
+    marker.unlink()
     temp.unlink()
     for index in range(len(rows)):
         (directory / f"{index}.json").unlink()
