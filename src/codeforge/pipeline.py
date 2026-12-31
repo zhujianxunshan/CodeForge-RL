@@ -257,19 +257,7 @@ def run_stage(args):
         raise ValueError("Invalid generation limits")
     protocol = stage_protocol(args, judge, jobs)
     directory = _checkpoint(args, tasks, jobs, judge, protocol)
-    if metadata.exists():
-        # An interruption can occur between the two publication links. Only undo the
-        # first link for this exact journal, after verifying the requested inputs.
-        marker = directory / "complete.meta.json"
-        if (
-            not args.resume
-            or directory.is_symlink()
-            or marker.is_symlink()
-            or not marker.is_file()
-            or not marker.samefile(metadata)
-        ):
-            raise ValueError("Unrecognized metadata for pending trials")
-        metadata.unlink()
+    _recover_metadata(args, directory)
     if args.command != "judge" and any(
         not (directory / f"{i}.json").exists()
         and (args.command != "repair" or eligible(job["first"]))
@@ -329,6 +317,28 @@ def run_stage(args):
             )
     else:
         check_trials(rows)
+    return _publish_rows(args, rows, protocol, directory, len(rows))
+
+
+def _recover_metadata(args, directory):
+    metadata = sidecar(args.out)
+    if metadata.exists():
+        # An interruption can occur between the two publication links. Only undo the
+        # first link for this exact journal, after verifying the requested inputs.
+        marker = directory / "complete.meta.json"
+        if (
+            not args.resume
+            or directory.is_symlink()
+            or marker.is_symlink()
+            or not marker.is_file()
+            or not marker.samefile(metadata)
+        ):
+            raise ValueError("Unrecognized metadata for pending trials")
+        metadata.unlink()
+
+
+def _publish_rows(args, rows, protocol, directory, parts):
+    metadata = sidecar(args.out)
     temp = directory / "complete.jsonl"
     if temp.exists():
         temp.unlink()
@@ -347,7 +357,7 @@ def run_stage(args):
         raise
     marker.unlink()
     temp.unlink()
-    for index in range(len(rows)):
+    for index in range(parts):
         (directory / f"{index}.json").unlink()
     (directory / "run.json").unlink()
     directory.rmdir()

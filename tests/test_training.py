@@ -196,6 +196,80 @@ class TrainerSmoke(unittest.TestCase):
         )
         Qwen2ForCausalLM(cfg).save_pretrained(self.root)
 
+    def test_batched_left_padding_eos_and_raw_predict_on_tiny_cpu_model(self):
+        import torch
+        from transformers import Qwen2ForCausalLM
+
+        from codeforge.cli import configure, dispatch
+        from codeforge.generation import load_generator
+        from codeforge.io import read_jsonl
+        from codeforge.protocol import read_protocol
+
+        parser = configure()
+        fixtures = Path(__file__).resolve().parents[1] / "src/codeforge/fixtures/tasks.jsonl"
+        requests = self.root / "inputs.jsonl"
+        dispatch(
+            parser.parse_args(
+                [
+                    "prepare-requests",
+                    "--split",
+                    "train",
+                    "--tasks",
+                    str(fixtures),
+                    "--out",
+                    str(requests),
+                ]
+            )
+        )
+        args = parser.parse_args(
+            [
+                "predict",
+                "--device",
+                "cpu",
+                "--model",
+                str(self.root),
+                "--input",
+                str(requests),
+                "--out",
+                str(self.root / "raw.jsonl"),
+                "--max-new-tokens",
+                "4",
+                "--samples",
+                "2",
+                "--greedy-first",
+                "--temperature",
+                "0.75",
+                "--batch-size",
+                "2",
+            ]
+        )
+        model = load_generator(args)
+
+        def complete(_model, *, input_ids, attention_mask, **kwargs):
+            self.assertEqual(attention_mask.tolist(), [[0, 0, 1], [1, 1, 1]])
+            self.assertEqual(input_ids.tolist(), [[0, 0, 9], [0, 7, 8]])
+            tail = torch.tensor([[9, 1, 0, 0], [7, 8, 9, 1]])
+            return torch.cat((input_ids, tail), dim=1)
+
+        with patch.object(Qwen2ForCausalLM, "generate", complete):
+            self.assertEqual(
+                model.batch([[9], [0, 7, 8]], 18),
+                [self.tok.decode([9]), self.tok.decode([7, 8, 9])],
+            )
+        summary = dispatch(args)
+        self.assertEqual((summary["batches"], summary["trials"]), (4, 6))
+        self.assertEqual(
+            [(r["id"], r["trial"]) for r in read_jsonl(args.out)],
+            [(q["id"], j) for q in read_jsonl(requests) for j in range(2)],
+        )
+        info = read_protocol(args.out)["first_decode"]["batch"]
+        self.assertEqual((info["batch"], info["schedule"]), (2, "greedy-then-sample"))
+        self.assertEqual(info["device"], "cpu")
+        args.profile = "plain"
+        args.out = self.root / "plain.jsonl"
+        self.assertEqual(dispatch(args)["trials"], 6)
+        self.assertEqual(read_protocol(args.out)["first_decode"]["profile"], "plain")
+
     def test_resume_mid_epoch_replays_identical_sft_and_pair_updates(self):
         from codeforge.experiment import experiment
         from codeforge.io import dump

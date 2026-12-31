@@ -2,7 +2,9 @@
 
 import json
 import math
+from collections.abc import Callable
 from contextlib import nullcontext
+from typing import NamedTuple
 
 from . import coder
 from .prompts import plain_prefix
@@ -23,6 +25,16 @@ def load_local(path, device, dtype, *, plain=False):
         path, local_files_only=True, use_safetensors=True, trust_remote_code=False, **{param: dtype}
     ).to(device)
     return tokenizer, model
+
+
+class Generator(NamedTuple):
+    encode: Callable[[str], list[int]]
+    batch: Callable[..., list[str]]
+    device: str
+    dtype: str
+
+    def __call__(self, message, seed, *, retry=False):
+        return self.batch([self.encode(message)], seed, retry=retry)[0]
 
 
 def load_generator(args):
@@ -94,26 +106,50 @@ def load_generator(args):
     )
     context = getattr(model.config, "max_position_embeddings", None)
 
-    @torch.inference_mode()
-    def generate(message, seed, *, retry=False):
+    def encode(message):
         chat = [{"role": "user", "content": message}]
-        kwargs = {}
         if profile:
             text = tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True)
-            ids = tok(
-                text + coder.OPENING, add_special_tokens=False, return_tensors="pt"
-            ).input_ids.to(device)
-            kwargs["stopping_criteria"] = StoppingCriteriaList(
-                [coder.fence_stop(tok, ids.shape[1], 1, device)]
-            )
+            tokens = tok.encode(text + coder.OPENING, add_special_tokens=False)
         elif plain:
-            ids = torch.tensor([plain_prefix(tok, message)], dtype=torch.long, device=device)
+            tokens = plain_prefix(tok, message)
         else:
-            ids = tok.apply_chat_template(
-                chat, tokenize=True, add_generation_prompt=True, return_tensors="pt"
-            ).to(device)
-        if context and ids.shape[1] + args.max_new_tokens > context:
+            tokens = tok.apply_chat_template(chat, tokenize=True, add_generation_prompt=True)
+        if not tokens:
+            raise ValueError("The tokenizer produced an empty prompt")
+        if context and len(tokens) + args.max_new_tokens > context:
             raise ValueError("Prompt plus generation budget exceeds model context")
+        return tokens
+
+    def decode(answer):
+        if profile:
+            return coder.decode(tok, answer)[0]
+        # Left padding is only for inputs. Generated rows can contain padding after EOS.
+        if tok.eos_token_id not in answer:
+            return ""
+        return tok.decode(answer[: answer.index(tok.eos_token_id)], skip_special_tokens=True)
+
+    @torch.inference_mode()
+    def batch(sequences, seed, *, retry=False, greedy=False):
+        width = max(map(len, sequences))
+        padding = [width - len(tokens) for tokens in sequences]
+        ids = torch.tensor(
+            [[config.pad_token_id] * n + tokens for tokens, n in zip(sequences, padding)],
+            dtype=torch.long,
+            device=device,
+        )
+        # A tokenizer can use the same ID for padding and a real BOS or EOS.
+        mask = (
+            torch.arange(width, device=device)[None, :]
+            >= torch.tensor(padding, device=device)[:, None]
+        ).long()
+        kwargs = {}
+        if profile:
+            kwargs["stopping_criteria"] = StoppingCriteriaList(
+                [coder.fence_stop(tok, width, len(sequences), device)]
+            )
+        if greedy and config.do_sample:
+            kwargs.update(do_sample=False, temperature=1.0, top_k=50)
         adapter = "default"
         use_base = retry_adapter and not args.adapter and not retry
         if retry_adapter and args.adapter:
@@ -130,16 +166,11 @@ def load_generator(args):
         with scope:
             output = model.generate(
                 input_ids=ids,
-                attention_mask=torch.ones_like(ids),
+                attention_mask=mask,
                 generation_config=config,
                 use_model_defaults=False,
                 **kwargs,
             )
-        answer = output[0, ids.shape[1] :].tolist()
-        if profile:
-            return coder.decode(tok, answer)[0]
-        if not answer or answer[-1] != tok.eos_token_id:
-            return ""
-        return tok.decode(answer[:-1], skip_special_tokens=True)
+        return [decode(answer) for answer in output[:, width:].tolist()]
 
-    return generate
+    return Generator(encode, batch, device, str(dtype))

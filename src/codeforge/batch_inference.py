@@ -1,0 +1,252 @@
+"""Split a private task catalog from batched, single-device collection."""
+
+import json
+import math
+import os
+from importlib.metadata import version
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from . import __version__, coder
+from .io import check_trials, digest, dump, identities, load_tasks, read_jsonl, validate
+from .pipeline import _checkpoint, _publish_rows, _recover_metadata, eligible, identity
+from .prompts import extract, prompt
+from .protocol import _adapter, feedback_fingerprint, file_hash, read_protocol, sidecar
+
+
+def arguments(commands):
+    build = commands.add_parser(
+        "prepare-requests", help="Export questions or public failures without test cases"
+    )
+    build.add_argument("--tasks", type=Path, required=True, help="Private catalog on the judge")
+    mode = build.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--split", choices=("train", "dev", "test"), help="Request first answers")
+    mode.add_argument("--first-verdicts", type=Path, help="Request observable repairs only")
+    build.add_argument("--out", type=Path, required=True, help="New request JSONL")
+
+    p = commands.add_parser("predict", help="Batch requests on a separate model host")
+    p.add_argument("--input", type=Path, required=True, help="Output of prepare-requests")
+    p.add_argument("--model", type=Path, required=True, help="Local Hugging Face model")
+    p.add_argument("--adapter", type=Path, help="Local PEFT adapter")
+    p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+    p.add_argument("--profile", choices=("default", "plain", "coder-3b"), default="default")
+    p.add_argument("--batch-size", type=int, default=8, help="Maximum programs per batch")
+    p.add_argument(
+        "--max-input-tokens", type=int, default=8192, help="Padded prompt tokens per batch"
+    )
+    p.add_argument("--max-new-tokens", type=int, default=768)
+    p.add_argument("--temperature", type=float, default=0.0, help="Zero for greedy decoding")
+    p.add_argument("--samples", type=int, default=1, help="First answers per task")
+    p.add_argument("--greedy-first", action="store_true", help="Greedy trial zero before sampling")
+    p.add_argument("--seed", type=int, default=17)
+    p.add_argument("--out", type=Path, required=True, help="New program JSONL for the judge")
+    p.add_argument("--resume", action="store_true", help="Reuse verified complete batches")
+
+
+def _validate_requests(rows):
+    identities(rows)
+    if len({r["split"] for r in rows}) != 1:
+        raise ValueError("Use exactly one split per request file")
+    retry = "trial" in rows[0]
+    fields = {"id", "problem", "split", "cases_sha256"}
+    if retry:
+        fields.update(("trial", "code", "feedback"))
+    if any(set(r) != fields for r in rows):
+        raise ValueError("Use only the fields written by prepare-requests")
+    if retry:
+        check_trials(rows)
+        if any(
+            not isinstance(r[k], str) or not r[k].strip()
+            for r in rows
+            for k in ("code", "feedback")
+        ):
+            raise ValueError("Expected nonempty failed programs and public feedback")
+    elif len({r["id"] for r in rows}) != len(rows):
+        raise ValueError("Repeated task in first-answer requests")
+    return retry
+
+
+def prepare(args):
+    tasks = {t["id"]: t for t in load_tasks(args.tasks)}
+    rows = []
+    if args.first_verdicts:
+        if not read_protocol(args.first_verdicts).get("first_judge"):
+            raise ValueError("Use the original first verdicts with judge metadata")
+        first = validate(read_jsonl(args.first_verdicts))
+        if len({r["split"] for r in first}) != 1:
+            raise ValueError("Use exactly one split per first verdict file")
+        for row in first:
+            if row["id"] not in tasks or row.get("repair") is not None:
+                raise ValueError("Expected first-only verdicts from this task catalog")
+            keys = identity(tasks[row["id"]], row["trial"])
+            if any(row.get(k) != v for k, v in keys.items()):
+                raise ValueError("First verdict does not match the task and test fingerprint")
+            answer = row["first"]
+            if eligible(answer):
+                rows.append(dict(keys, code=answer["code"], feedback=answer["feedback"]))
+        if not rows:
+            raise ValueError("No observable failures. Use the first verdicts as the final result")
+    else:
+        for task in tasks.values():
+            if task["split"] == args.split:
+                item = identity(task, 0)
+                del item["trial"]
+                rows.append(item)
+    retry = _validate_requests(rows)
+    args.out.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with TemporaryDirectory(dir=args.out.parent) as tmp:
+        source = Path(tmp) / "prompts.jsonl"
+        dump(source, rows, lines=True)
+        source.chmod(0o600)
+        os.link(source, args.out)
+    return {
+        "requests": len(rows),
+        "stage": "repair" if retry else "first",
+        "sha256": file_hash(args.out),
+    }
+
+
+def _batches(jobs, tokens, size, limit):
+    """Group within a trial so a greedy first draw cannot mix with random draws."""
+    part = []
+    for i in sorted(
+        range(len(jobs)), key=lambda i: (jobs[i]["trial"], len(tokens[i]), jobs[i]["id"])
+    ):
+        if len(tokens[i]) > limit:
+            raise ValueError("One prompt exceeds --max-input-tokens. No input was truncated")
+        if part and (
+            jobs[part[0]]["trial"] != jobs[i]["trial"]
+            or len(part) == size
+            or (len(part) + 1) * len(tokens[i]) > limit
+        ):
+            yield part
+            part = []
+        part.append(i)
+    if part:
+        yield part
+
+
+def _settings(args, model, retry, rows):
+    files = {
+        p.name: file_hash(p)
+        for p in sorted(args.model.iterdir())
+        if p.is_file()
+        and p.suffix in (".json", ".safetensors", ".txt", ".model", ".jinja", ".tiktoken")
+    }
+    if not files:
+        raise ValueError("Expected local model files")
+    schedule = (
+        "greedy-then-sample" if args.greedy_first else ("sample" if args.temperature else "greedy")
+    )
+    decode = dict(
+        profile=args.profile,
+        temperature=args.temperature,
+        max_new_tokens=args.max_new_tokens,
+        seed=args.seed,
+        version=__version__,
+        lora=_adapter(args.adapter),
+        batch=dict(
+            schedule=schedule,
+            trials=args.samples,
+            batch=args.batch_size,
+            token_budget=args.max_input_tokens,
+            device=model.device,
+            dtype=model.dtype,
+            base_files_sha256=digest(files),
+            transformers=version("transformers"),
+            torch=version("torch"),
+        ),
+    )
+    return dict(
+        first_decode=None if retry else decode,
+        first_judge=None,
+        retry_decode=decode if retry else None,
+        retry_judge=None,
+        strategy="repair" if retry else "none",
+        conditioned_on=feedback_fingerprint(rows) if retry else None,
+    )
+
+
+def _extract(text):
+    try:
+        return extract(text)
+    except ValueError:
+        return ""
+
+
+def _complete(model, args, jobs, tokens, part, retry, path):
+    if path.is_file():
+        record = json.loads(path.read_text(encoding="utf-8"))
+        answers = record.get("answers") if isinstance(record, dict) else None
+        if (
+            not isinstance(answers, list)
+            or len(answers) != len(part)
+            or any(not isinstance(a, str) for a in answers)
+            or record.get("sha256") != digest([part, answers])
+        ):
+            raise ValueError(f"Corrupted prediction batch at {path}")
+        return answers
+    trial = jobs[part[0]]["trial"]
+    seed = int(
+        digest([args.seed, "repair" if retry else "first", trial, [jobs[i]["id"] for i in part]])[
+            :8
+        ],
+        16,
+    )
+    output = model.batch([tokens[i] for i in part], seed, greedy=args.greedy_first and trial == 0)
+    if len(output) != len(part):
+        raise ValueError("Expected one completion per request")
+    answers = [_extract(x) for x in output]
+    temp = path.with_suffix(".tmp")
+    if temp.exists():
+        temp.unlink()
+    dump(temp, dict(answers=answers, sha256=digest([part, answers])))
+    os.replace(temp, path)
+    return answers
+
+
+def predict(args):
+    from .generation import load_generator
+
+    if (
+        args.out.exists()
+        or args.out.is_symlink()
+        or sidecar(args.out).is_symlink()
+        or (sidecar(args.out).exists() and not args.resume)
+    ):
+        raise FileExistsError("Prediction output or metadata already exists")
+    if min(args.samples, args.batch_size, args.max_input_tokens, args.max_new_tokens) < 1 or not (
+        math.isfinite(args.temperature) and 0 <= args.temperature < 1e100
+    ):
+        raise ValueError("Invalid generation limits")
+    rows = read_jsonl(args.input)
+    retry = _validate_requests(rows)
+    if retry and args.samples != 1:
+        raise ValueError("Each observable failure must receive exactly one retry")
+    if args.samples > 1 and args.temperature == 0:
+        raise ValueError("Multiple first answers require a positive sampling temperature")
+    if args.greedy_first and args.samples == 1:
+        raise ValueError("--greedy-first requires at least two samples")
+
+    model = load_generator(args)
+    protocol = _settings(args, model, retry, rows)
+    render = coder.message if args.profile == "coder-3b" else prompt
+    jobs = []
+    tokens = []
+    for r in rows:
+        seq = model.encode(render(dict(r, kind="repair" if retry else "first")))
+        for trial in range(args.samples):
+            jobs.append(identity(r, r.get("trial", trial)))
+            tokens.append(seq)
+    plan = list(_batches(jobs, tokens, args.batch_size, args.max_input_tokens))
+    directory = _checkpoint(args, rows, [jobs, plan], None, protocol)
+    _recover_metadata(args, directory)
+    for n, part in enumerate(plan):
+        answers = _complete(model, args, jobs, tokens, part, retry, directory / f"{n}.json")
+        for i, answer in zip(part, answers):
+            jobs[i]["repair" if retry else "first"] = answer
+    check_trials(jobs)
+    result = _publish_rows(args, jobs, protocol, directory, len(plan))
+    return dict(
+        result, batches=len(plan), invalid=sum(not r["repair" if retry else "first"] for r in jobs)
+    )

@@ -70,7 +70,7 @@ The `repair` field holds the second program. When a second program comes from an
 
 ## Generate locally, one stage at a time
 
-Install `python -m pip install -e '.[train]'` and provide a trusted local model with a tokenizer chat template. Use a disposable Docker host for judging. You may also move the JSONL files between separate machines. Only the judge and GRPO require access to case execution.
+Install `python -m pip install -e '.[train]'` and provide a trusted local model with a tokenizer chat template. Use a disposable Docker host for judging. The staged commands below need the full catalog. To keep the test cases on a separate judge, [export requests and use batched inference](batch-inference.md). [Online GRPO](separate-judge.md) can also run with a remote judge.
 
 ```bash
 MODEL=models/Qwen2.5-Coder-3B-Instruct
@@ -99,7 +99,7 @@ codeforge run --model models/Qwen2.5-Coder-3B-Instruct --profile coder-3b \
     --out runs/solver-then-repairer.jsonl
 ```
 
-Use compatible standard CodeForge q/v LoRAs trained on the same base. The CLI rejects unsupported configuration fields, bias updates and saved base modules when switching. It records the config and weight hashes for each role in `.meta.json`. The report labels the result as a two-stage policy and excludes it from single-checkpoint selection. Use the [two-stage experiment](../examples/experiments/two-stage.json) to also run the controls and compare on the same frozen failures. To keep tests off a separate GPU host, use the [batched recipe](../recipes/codeforge-coder-3b/README.md#evaluate-three-settings).
+Use compatible standard CodeForge q/v LoRAs trained on the same base. The CLI rejects unsupported configuration fields, bias updates and saved base modules when switching. It records the config and weight hashes for each role in `.meta.json`. The report labels the result as a two-stage policy and excludes it from single-checkpoint selection. Use the [two-stage experiment](../examples/experiments/two-stage.json) to also run the controls and compare on the same frozen failures. To keep tests off a separate GPU host, run [batched collection](batch-inference.md) with the appropriate adapter on each pass.
 
 ## Recover after interruption
 

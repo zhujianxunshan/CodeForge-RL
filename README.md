@@ -39,6 +39,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | JSON, JSONL, CSV or Parquet problems | [Import and validate the catalog](docs/import-data.md) |
 | Problems with supplied Python solutions | [Judge training solutions alongside model attempts](docs/import-data.md#use-solutions-already-in-the-dataset) |
 | Existing SFT, DPO or GRPO files | [Recheck training labels against executable tests](docs/verify-data.md) |
+| A GPU for generation and a private test catalog | [Batch questions and retry only public failures](docs/batch-inference.md) |
 | A GPU trainer and a separate private judge | [Exchange GRPO batches and binary rewards](docs/separate-judge.md) without copying tests to the GPU |
 | A local model and problems | [Collect attempts, train adapters and compare stages](docs/experiments.md#start-from-a-task-catalog) |
 | Prepared SFT and DPO files for your own chat model | [Generic configuration](examples/experiments/generic.json) with [3B and 7B checks](recipes/codeforge-coder-3b/results/generic/README.md) |

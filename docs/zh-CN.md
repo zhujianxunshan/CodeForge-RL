@@ -64,6 +64,40 @@ codeforge experiment --config "$cfg" --resume
 
 在首次启动前，可以给实验配置中的 SFT、DPO、RPO 或 SimPO 阶段加上 `"checkpoint_every": 25`。这样每 25 次全局参数更新保存一次，最后一次更新也会保存。中断后给原命令加上 `--resume`，即可从最近一次成功写入的快照继续。程序校验数据、模型、配置和快照摘要，恢复 LoRA、AdamW 状态和各进程的随机数状态。DPO 和 RPO 会先用原始父模型重算参考分数。更换硬件可能引入数值差异。快照保存在本地运行目录，完成该阶段后清除。[配置示例与存储开销](experiments.md#resume-inside-a-training-stage)
 
+### 在另一台机器上批量生成程序
+
+如果 GPU 机器上没有 Docker，或者测试用例需要保存在本地，可以把生成和判题分开。两端安装同一版 CodeForge。先在判题机导出训练题的题面、编号、数据划分和用例摘要。
+
+```bash
+codeforge prepare-requests --tasks private/tasks.jsonl --split train --out questions.jsonl
+```
+
+只把 `questions.jsonl` 发给推理机。以下命令为每道题生成 1 份贪心首答和 2 份随机采样的首答。没有对话模板的基座加上 `--profile plain`。做单次贪心评测时，去掉 `--samples 3 --greedy-first --temperature 0.75`。
+
+```bash
+codeforge predict --model models/base --input questions.jsonl \
+  --samples 3 --greedy-first --temperature 0.75 --seed 17 \
+  --batch-size 8 --max-input-tokens 8192 --out first.jsonl
+```
+
+把 `first.jsonl` 及其 `.meta.json` 一起传回判题机。保留首答结果，只为公开样例失败的程序导出修复请求。如果没有符合条件的失败记录，直接使用 `judged.jsonl` 作为最终结果。
+
+```bash
+codeforge judge --tasks private/tasks.jsonl --input first.jsonl --workers 2 --out judged.jsonl
+codeforge prepare-requests --tasks private/tasks.jsonl \
+  --first-verdicts judged.jsonl --out failures.jsonl
+```
+
+只把 `failures.jsonl` 发到推理机。每个请求包含原题、原始错误程序、公开反馈和试次编号。推理机运行 `codeforge predict --model models/base --input failures.jsonl --out retry.jsonl`。将 `retry.jsonl` 和 `retry.jsonl.meta.json` 一同传回判题机。
+
+```bash
+codeforge judge --tasks private/tasks.jsonl --input retry.jsonl \
+  --first-verdicts judged.jsonl --workers 2 --out complete.jsonl
+codeforge build-data --input complete.jsonl --out train
+```
+
+判题机核对原始错误程序和反馈，只执行重试程序。开发集和测试集用 `evaluate` 做评估。批量预测中断后，保持模型、输入、参数和输出路径不变，追加 `--resume` 即可复用已完成的批次。显存紧张时可以减少 `--batch-size` 或 `--max-input-tokens`，改参数后换一个输出文件。对照实验应固定批次设置，生成结果可能随分组变化。[完整说明](batch-inference.md)
+
 ### 固定正确代码，只改变训练提示
 
 如果想知道模型是否过度依赖错误代码，先用 `build-data --sft-source repair` 导出一份通过测试的修复样本。用同一份文件从同一基座分别训练三次。`train --sft-context repair` 保留题面、错误代码和公开反馈，`problem` 只保留题面，`balanced` 将两种提示各分配一半，每道题内相差最多一条。三个设置都使用普通交叉熵，关闭编辑加权和复制惩罚。

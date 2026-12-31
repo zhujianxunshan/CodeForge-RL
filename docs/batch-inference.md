@@ -1,0 +1,72 @@
+# Collect first answers and retries on a separate GPU
+
+[中文](zh-CN.md#在另一台机器上批量生成程序) · [Training](training.md) · [Judging](judge.md) · [Online GRPO](separate-judge.md)
+
+Use this workflow when the model and the test cases live on different machines. Start from your [private catalog](import-data.md). The judge needs Docker and the core package. The inference host needs a local Hugging Face causal LM and the `train` extra. Install the same CodeForge version on both. Use private transport between trusted endpoints and a fresh working directory for each run.
+
+| Transfer | Send | Keep on the judge |
+| --- | --- | --- |
+| Judge → model | `questions.jsonl` | Task catalog and all test cases |
+| Model → judge | `first.jsonl` and `first.jsonl.meta.json` | |
+| Judge → model | `failures.jsonl` | Full first verdicts, hidden failures and answers |
+| Model → judge | `retry.jsonl` and `retry.jsonl.meta.json` | |
+
+The request files contain task IDs, split, problem text and case digests. Retry requests add trial number, failed source and public feedback. Review statements and feedback before sharing them. A problem statement may contain examples or other private text. A case digest checks consistency. It does not hide a predictable input.
+
+## 1. Prepare one split on the judge
+
+```bash
+codeforge prepare-requests --tasks private/tasks.jsonl --split train \
+  --out questions.jsonl
+```
+
+## 2. Generate programs on the model host
+
+```bash
+codeforge predict --model models/base --input questions.jsonl \
+  --samples 3 --greedy-first --temperature 0.75 --seed 17 \
+  --batch-size 8 --max-input-tokens 8192 --max-new-tokens 768 \
+  --out first.jsonl
+```
+
+The example collects a greedy first program and two samples per training problem. For a one-attempt evaluation, omit `--samples`, `--greedy-first` and `--temperature`. To sample every trial, use a positive temperature without `--greedy-first`. Sampled [pass@k](evaluation.md) excludes the greedy trial.
+
+The default profile uses a chat template. Use `--profile plain` for a base model without chat roles or `--profile coder-3b` for the original Qwen recipe. An optional `--adapter DIR` loads one local LoRA. The command defaults to CUDA. Use `--device cpu` for a small model.
+
+## 3. Score the first programs and prepare retries on the judge
+
+```bash
+codeforge judge --tasks private/tasks.jsonl --input first.jsonl \
+  --workers 2 --out judged.jsonl
+codeforge prepare-requests --tasks private/tasks.jsonl \
+  --first-verdicts judged.jsonl --out failures.jsonl
+```
+
+Keep `judged.jsonl` with its metadata. Only programs that failed a public test receive a retry. Empty completions, successful first answers and hidden-only failures are excluded. If there are no observable failures, use `judged.jsonl` as your final file and skip the next two commands.
+
+## 4. Retry once on the model host
+
+```bash
+codeforge predict --model models/base --input failures.jsonl \
+  --batch-size 8 --max-input-tokens 8192 --max-new-tokens 768 \
+  --out retry.jsonl
+```
+
+Each retry keeps the original task and trial. You can change the adapter for this command. Report the result as a two-stage policy. Use the same model, adapter and profile for both commands to evaluate one policy.
+
+## 5. Join on the judge
+
+```bash
+codeforge judge --tasks private/tasks.jsonl --input retry.jsonl \
+  --first-verdicts judged.jsonl --workers 2 --out complete.jsonl
+codeforge build-data --input complete.jsonl --out train
+```
+
+The join checks task identities, case fingerprints and the retry mask. The prediction sidecar binds retries to the exact failed programs and public feedback. The judge scores only the new programs and retains every original trial. For a dev or test split, [evaluate](evaluation.md) the joined file instead of building training data.
+
+## Batching and recovery
+
+- The planner groups prompts by trial and length, then writes results in the original task order. Each batch is limited by both the number of rows and the longest input length multiplied by the number of rows. A single oversized prompt fails before generation. Leave memory for the new tokens as well.
+- Each batch gets its own deterministic seed from the phase, trial, requested seed and ordered task IDs. Different grouping can change generated programs even at zero temperature. Keep batch limits and software fixed when comparing policies.
+- After interruption, repeat the same command with `--resume`. A private `.partial` directory holds checksummed batches. The command checks the request data, model files, options and planned groups before reuse. If the model or batch size changes, start a fresh output.
+- The prediction sidecar records decoding settings, model and adapter digests, library versions and sampling schedule. Keep it next to the programs. The [generic judge](collection.md#use-your-own-generation-backend) also accepts third-party files without metadata, which cannot establish the same provenance.
