@@ -34,6 +34,19 @@ codeforge experiment --config study/experiment.json --until train --resume
 
 The two adapters are in `study/runs/fit/train-sft/adapter` and `study/runs/fit/train-dpo/adapter`. For a quality comparison, evaluate on disjoint tasks using the [evaluation protocol](../../../../docs/evaluation.md).
 
+## Does resuming partway through a stage reproduce the weights?
+
+We tested [optimizer recovery](../../../../docs/experiments.md#resume-inside-a-training-stage) separately from the completed-run checks above. For each model size we trained two fresh adapters on the same A100 host, one GPU per run. Both used the same inputs, software, seeds and batches as above with `"checkpoint_every": 2` in each stage. The control ran continuously. In the other run a test harness replaced the Python interpreter after writing SFT update 4 of 8, then again after writing DPO update 2 of 4. Each new process reopened the original config with `--resume`. DPO recomputed its reference scores from the completed SFT adapter before restoring the optimizer.
+
+| Base | Resumed at SFT / DPO | One snapshot | Same SFT / DPO weight files | Largest loss difference |
+| --- | --- | ---: | --- | ---: |
+| 3B | 4 / 2 | 42.3 MiB | yes / yes | 0 |
+| 7B | 4 / 2 | 57.8 MiB | yes / yes | 0 |
+
+The [checksums and measurements](recovery.json) let you compare the full numeric histories and final safetensors files. Both stages matched byte for byte in these short tests. We tested interruption immediately after a successful write. [CPU tests](../../../../tests/test_training.py) also exercise a failed write, a damaged file, a snapshot copied from the wrong stage and recovery with two Gloo workers. The interpreter replacement emitted a Python resource tracker warning while cleaning up a semaphore on exit. All four services exited successfully. Different device counts, kernels or libraries can change results.
+
+在相同主机上分别训练 3B 和 7B，每个尺寸各做一组连续训练和一组中途重启。两种模型在 SFT 第 4 步和 DPO 第 2 步重启，恢复后逐步损失与最终适配器均与各自的连续训练相同。这里验证的是断点恢复，训练数据规模与运行次数不足以判断模型优劣。
+
 ## 中文摘要
 
 使用同一份训练配置，在两台机器上分别用单张 A100 跑通 3B 和 7B 的 SFT、DPO、已完成阶段恢复、导出和双适配器切换。两次实验都包含 61 条首答和 27 个偏好对，最后一个 batch 均未填满。核对了上游权重、输出文件、参数数量和训练日志。此处只验证工程流程，耗时包含读盘和校验，不能用来判断模型能力。
