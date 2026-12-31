@@ -90,6 +90,9 @@ def check_trials(rows):
         key = row["id"], row.get("trial")
         if type(key[1]) is not int or key[1] < 0 or key in seen:
             raise ValueError(f"Invalid or duplicate trial {key}")
+        strategy = row.get("retry_strategy", "repair")
+        if strategy not in ("repair", "resample") or (strategy == "resample" and row.get("repair") is None):
+            raise ValueError(f"Invalid retry strategy for {key}")
         seen.add(key)
     return rows
 

@@ -68,13 +68,14 @@ A public failure can trigger **one** retry. A hidden-only failure gets no retry 
 
 ## Check whether the model improved
 
-Keep the task set and decoding budget fixed. To study independent solving, run both models from scratch. To isolate repair, reuse the exact same first programs and public feedback with `repair --replace-repairs`. The [evaluation guide](docs/evaluation.md) shows both workflows.
+Keep the task set and decoding budget fixed. To study independent solving, run both models from scratch. To isolate repair, reuse the exact same first programs and public feedback with `repair --replace-repairs`. A third comparison asks whether feedback helps more than an extra sample. Use `--strategy resample` to give the second attempt just the problem. See the [evaluation guide](docs/evaluation.md).
 
 ```bash
-codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl --out runs/comparison
+codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl \
+    --bootstrap 2000 --out runs/comparison
 ```
 
-The report flags first-answer regressions, lists tasks gained and lost, and shows a paired repair change only when first answers, verdicts, feedback and retry masks agree. Trials from the same task can be correlated. Check the number of distinct tasks before drawing conclusions.
+The report flags first-answer regressions, lists tasks gained and lost, and shows a paired repair change only when first answers, verdicts, feedback and retry masks agree. Optional 95% bootstrap intervals resample whole tasks so that repeated trials stay together.
 
 ## Verify the implementation
 

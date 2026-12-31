@@ -45,6 +45,23 @@ class CollectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "public failure"):
             collect(TASK, dict(first="bad", repair="good", trial=0), Mock(return_value=HIDDEN))
 
+    def test_resample_uses_first_prompt_with_independent_seed(self):
+        generate = Mock(side_effect=["print(1)", "print(2)"])
+        row = collect(TASK, {"trial": 7}, Mock(side_effect=[BAD, GOOD]), generate,
+                      strategy="resample")
+        first, retry = generate.call_args_list
+        self.assertEqual(first.args[0], retry.args[0])
+        self.assertNotEqual(first.args[1], retry.args[1])
+        self.assertEqual(row["retry_strategy"], "resample")
+        replay = Mock(return_value="print(3)")
+        raw = collect(TASK, row, generate=replay, strategy="repair")
+        self.assertIn("print(1)", replay.call_args.args[0])
+        self.assertEqual(replay.call_args.args[1], retry.args[1])
+        self.assertEqual(raw["retry_strategy"], "repair")
+        raw["retry_strategy"] = "resample"
+        judged = collect(TASK, raw, judge=Mock(side_effect=[BAD, BAD]))
+        self.assertEqual(judged["retry_strategy"], "resample")
+
     def test_extraction(self):
         self.assertEqual(extract("```py\nprint(2)\n```"), "print(2)")
         for body in ("\0", "", "```python\ncode", "```\nx\n```\n```\ny\n```",

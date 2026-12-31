@@ -28,8 +28,8 @@ def write_data(rows, where, max_ratio=1.4, per_task=6):
     return counts
 
 
-def write_report(rows, where, baseline=None):
-    results = report(rows, baseline)
+def write_report(rows, where, baseline=None, *, bootstrap=0, seed=17):
+    results = report(rows, baseline, bootstrap=bootstrap, seed=seed)
     new_directory(where)
     dump(where / "report.json", results)
     (where / "report.md").write_text(markdown(results), encoding="utf-8")
@@ -69,6 +69,9 @@ def configure():
         if name == "repair":
             p.add_argument("--replace-repairs", action="store_true",
                            help="Discard earlier repairs and keep first answers fixed")
+        if name in ("repair", "run"):
+            p.add_argument("--strategy", choices=("repair", "resample"), default="repair",
+                           help="Use public feedback or sample a fresh answer to the original problem")
         if name in ("repair", "judge"):
             p.add_argument("--input", type=Path, required=True,
                            help="Judged JSONL" if name == "repair" else "Raw source JSONL")
@@ -96,6 +99,9 @@ def configure():
     evaluation = commands.add_parser("evaluate", help="Write a split-wise Markdown and JSON evaluation")
     evaluation.add_argument("--input", type=Path, required=True, help="Judged trajectories JSONL")
     evaluation.add_argument("--baseline", type=Path, help="Comparable judged trajectories")
+    evaluation.add_argument("--bootstrap", type=int, default=0,
+                            help="Paired task bootstrap draws for 95%% intervals (0 or 100 to 10000)")
+    evaluation.add_argument("--seed", type=int, default=17, help="Paired bootstrap seed")
     evaluation.add_argument("--out", type=Path, required=True, help="New report directory")
     training.add_arguments(commands.add_parser("train", help="Fit a local SFT, DPO or GRPO LoRA adapter"))
     return parser
@@ -111,7 +117,8 @@ def dispatch(args):
         return write_data(read_jsonl(args.input), args.out, args.max_ratio, args.per_task)
     if args.command == "evaluate":
         baseline = read_jsonl(args.baseline) if args.baseline else None
-        return {"report": write_report(read_jsonl(args.input), args.out, baseline)}
+        return {"report": write_report(read_jsonl(args.input), args.out, baseline,
+                                       bootstrap=args.bootstrap, seed=args.seed)}
     if args.command == "train":
         return training.train(args)
     return run_stage(args)

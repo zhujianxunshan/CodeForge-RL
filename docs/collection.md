@@ -48,6 +48,8 @@ Run `codeforge judge --tasks tasks.jsonl --input candidates.jsonl --out judged.j
 
 A scored attempt has the same ID, trial, problem and split. Each scored answer becomes an object with `code`, `status`, `public_ok` and `feedback`. Missing retries remain null. `invalid` means there was no usable completion. See the [verdict table](judge.md#scoring) for executable programs. The optional `cases_sha256` digest identifies the ordered test inputs and expected outputs. Preserve it when converting between formats.
 
+The `repair` field holds the second program. When a second program comes from an independent draw on the problem alone, include `"retry_strategy":"resample"`. The default is `repair`, which means the model saw the previous code and feedback. Keep this distinction when importing your own candidates. The data builder excludes resampled second answers from repair supervision.
+
 ## Generate locally, one stage at a time
 
 Install `python -m pip install -e '.[train]'` and provide a trusted local model with a tokenizer chat template. Use a disposable Docker host for judging. You may also move the JSONL files between separate machines. Only the judge and GRPO require access to case execution.

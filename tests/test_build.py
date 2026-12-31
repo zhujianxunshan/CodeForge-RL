@@ -112,6 +112,13 @@ class BuildTests(unittest.TestCase):
         self.assertFalse(out["review"])
         self.assertEqual([s["kind"] for s in out["sft"]], ["repair"])
 
+    def test_independent_retry_is_never_used_as_repair_supervision(self):
+        row = trial(0, attempt("print(2)", "wrong_answer"), attempt("print(1)"))
+        out = build([dict(row, retry_strategy="resample")])
+        self.assertEqual([len(out[k]) for k in ("sft", "dpo", "grpo", "review")], [0, 0, 1, 1])
+        with self.assertRaisesRegex(ValueError, "strategy"):
+            build([dict(row, retry_strategy="unknown")])
+
     def test_token_ratio_and_non_answer_failures(self):
         rows = [trial(0, attempt("print(2)")),
                 trial(1, attempt("print(2+1)", "wrong_answer")),

@@ -103,9 +103,12 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
 用独立开发集分别运行基座和训练后的模型，保持题目、采样数、温度和执行限制一致。然后执行下列命令。
 
 ```bash
-codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl --out runs/compare
+codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl \
+    --bootstrap 2000 --out runs/compare
 ```
 
 报告分别给出首答通过率、最多修一次后的最终通过率、至少首答成功一次的题目占比、超时率和原样复制率。要隔离修复能力，使用 `repair --replace-repairs` 保留相同错误首答后重新生成修复，再用 `judge` 判题。只有两边的首答、判题反馈和重试位置都相同时，才会计算题均修复率变化。
+
+还可以追加 `--strategy resample`，让模型在相同失败位置只看题面再写一次，与读报错修复做对照。工具会单独标记重写结果，避免将其当成修复样本。`--bootstrap 2000` 会按整道题成对抽样 2,000 次，给出变化量的 95% 区间。同一道题的多次作答一起参与抽样。少于两道符合条件的题时省略区间。
 
 更多示例见[数据采集](collection.md)、[样本筛选](data.md)、[训练参数](training.md)、[成对评测](evaluation.md)和[判题隔离](judge.md)。仓库包含 MIT 许可的工具代码及自编示例，外部题库、模型权重和历史提交需要自行取得相应使用授权。

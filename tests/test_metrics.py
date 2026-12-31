@@ -94,3 +94,41 @@ class MetricsTests(unittest.TestCase):
             report([row, row])
         with self.assertRaises(ValueError):
             report([])
+
+    def test_resampling_is_distinct_from_repair(self):
+        before = [trial("a", 0, FAIL, FAIL), trial("b", 0, FAIL, FAIL)]
+        after = [dict(r, retry_strategy="resample", repair=PASS) for r in before]
+        data = report(after, before, bootstrap=100)
+        split = data["splits"]["dev"]
+        self.assertEqual(split["current"]["retry_rate"], 1.0)
+        self.assertEqual(split["current"]["repairs_attempted"], 0)
+        self.assertIsNone(split["current"]["repair_rate"])
+        comp = split["comparison"]
+        self.assertTrue(comp["fixed_inputs"])
+        self.assertFalse(comp["fixed_repairs"])
+        self.assertEqual(comp["delta_pp"]["retry_task_macro"], 100.0)
+        self.assertNotIn("repair_task_macro", comp["delta_pp"])
+        self.assertEqual(comp["bootstrap"]["ci95_pp"]["retry_task_macro"], [100.0, 100.0])
+        self.assertIn("resample", markdown(data))
+
+    def test_bootstrap_pairs_by_whole_task(self):
+        old = [trial("a", i, FAIL) for i in range(4)] + [trial("b", 0, PASS)]
+        new = [trial("a", i, PASS) for i in range(4)] + [trial("b", 0, FAIL)]
+        data = report(new, old, bootstrap=200, seed=13)
+        self.assertEqual(data, report(new[::-1], old[::-1], bootstrap=200, seed=13))
+        comparison = data["splits"]["dev"]["comparison"]
+        self.assertAlmostEqual(comparison["delta_pp"]["first_rate"], 60)
+        self.assertEqual(comparison["bootstrap"]["tasks"], 2)
+        self.assertEqual(comparison["bootstrap"]["ci95_pp"]["first_rate"], [-100, 100])
+        self.assertIn("95%", markdown(data))
+        self.assertNotIn("bootstrap", report(new, old)["splits"]["dev"]["comparison"])
+
+    def test_bootstrap_needs_pairs_and_distinct_tasks(self):
+        rows = [trial("a", 0, FAIL, PASS), trial("a", 1, FAIL, PASS)]
+        with self.assertRaisesRegex(ValueError, "--baseline"):
+            report(rows, bootstrap=200)
+        for draws in (True, -1, 99, 10001):
+            with self.assertRaisesRegex(ValueError, "--bootstrap"):
+                report(rows, rows, bootstrap=draws)
+        comparison = report(rows, rows, bootstrap=100)["splits"]["dev"]["comparison"]
+        self.assertEqual(comparison["bootstrap"]["ci95_pp"], {})

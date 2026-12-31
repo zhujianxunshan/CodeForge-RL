@@ -60,7 +60,9 @@ def _select(trials, max_ratio, limit):
     annotated = []
     for row in trials:
         entries = []
-        for result in (row["first"], row.get("repair")):
+        # A fresh problem-only sample cannot stand in for a feedback-conditioned repair.
+        repair = row.get("repair") if row.get("retry_strategy", "repair") == "repair" else None
+        for result in (row["first"], repair):
             sig = _signature(result["code"]) if result and result["status"] != "invalid" else None
             if sig:
                 labels[sig[0]].add(result["status"] == "pass")

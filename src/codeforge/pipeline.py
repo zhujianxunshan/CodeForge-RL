@@ -16,11 +16,12 @@ def identity(task, trial):
                 cases_sha256=task.get("cases_sha256") or case_digest(task))
 
 
-def generate_one(generate, row, seed, first=None):
+def generate_one(generate, row, seed, first=None, strategy="repair"):
     request = dict(kind="first", problem=row["problem"])
-    if first is not None:
+    if first is not None and strategy == "repair":
         request.update(kind="repair", code=first["code"], feedback=first["feedback"])
-    key = [seed, row["id"], row["trial"], request["kind"]]
+    # Use a fresh draw for the second attempt, paired across both retry strategies.
+    key = [seed, row["id"], row["trial"], "first" if first is None else "repair"]
     response = generate(prompt(request), int(digest(key)[:8], 16))
     try:
         return extract(response)
@@ -40,12 +41,14 @@ def eligible(first):
     return not first["public_ok"] and first["status"] != "invalid"
 
 
-def collect(task, row, judge=None, generate=None, seed=17):
+def collect(task, row, judge=None, generate=None, seed=17, strategy="repair"):
     """With a judge, never request another answer for a hidden-only failure."""
     result = identity(task, row["trial"])
     if isinstance(row.get("first"), dict):
         first = row["first"]
-        repair = generate_one(generate, result, seed, first) if eligible(first) else None
+        repair = generate_one(generate, result, seed, first, strategy) if eligible(first) else None
+        if repair is not None:
+            result["retry_strategy"] = strategy
         return dict(result, first=first["code"], repair=repair)
 
     code = row["first"] if "first" in row else generate_one(generate, result, seed)
@@ -54,7 +57,10 @@ def collect(task, row, judge=None, generate=None, seed=17):
     first = score(judge, task, code)
     retry = row.get("repair")
     if eligible(first) and generate is not None:
-        retry = generate_one(generate, result, seed, first)
+        retry = generate_one(generate, result, seed, first, strategy)
+        result["retry_strategy"] = strategy
+    elif retry is not None:
+        result["retry_strategy"] = row.get("retry_strategy", "repair")
     if retry is not None and not eligible(first):
         raise ValueError("Supplied repair has no corresponding public failure")
     repair = None if retry is None else score(judge, task, retry)
@@ -180,7 +186,8 @@ def run_stage(args):
                     or any(row.get(k) != v for k, v in identity(job, job["trial"]).items())):
                 raise ValueError(f"Corrupted checkpoint at {path}")
             return row
-        row = collect(tasks[job["id"]], job, judge, generate, getattr(args, "seed", 17))
+        row = collect(tasks[job["id"]], job, judge, generate, getattr(args, "seed", 17),
+                      getattr(args, "strategy", "repair"))
         temp = path.with_suffix(".tmp")
         temp.write_text(json.dumps({"sha256": digest(row), "row": row}, ensure_ascii=False),
                         encoding="utf-8")
