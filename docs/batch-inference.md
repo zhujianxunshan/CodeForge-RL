@@ -66,6 +66,8 @@ The join checks task identities, case fingerprints and the retry mask. The predi
 
 ## Batching and recovery
 
+In a [24-task training check](../recipes/codeforge-coder-3b/results/generic/prediction.md), batching cut 3B first-answer decode time from 165 to 38 seconds. Eleven parsed responses changed. Repeat a small run with identical settings before using a faster configuration in a comparison.
+
 - The planner groups prompts by trial and length, then writes results in the original task order. Each batch is limited by both the number of rows and the longest input length multiplied by the number of rows. A single oversized prompt fails before generation. Leave memory for the new tokens as well.
 - Each batch gets its own deterministic seed from the phase, trial, requested seed and ordered task IDs. Different grouping can change generated programs even at zero temperature. Keep batch limits and software fixed when comparing policies.
 - After interruption, repeat the same command with `--resume`. A private `.partial` directory holds checksummed batches. The command checks the request data, model files, options and planned groups before reuse. If the model or batch size changes, start a fresh output.

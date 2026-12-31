@@ -14,7 +14,7 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 
 ## 拿自己的数据开始
 
-如果手头已有 SFT 和 DPO 文件，可以直接用[通用配置](../examples/experiments/generic.json)。在配置所在目录准备 `models/base`、`private/sft.jsonl` 和 `private/dpo.jsonl`，运行 `codeforge experiment --config generic.json --until train`。已有 3B 和 7B 的[实测记录](../recipes/codeforge-coder-3b/results/generic/README.md)。分阶段训练后建议在独立开发集上同时检查首答、一次重试和固定错题修复。
+如果手头已有 SFT 和 DPO 文件，可以直接用[通用配置](../examples/experiments/generic.json)。在配置所在目录准备 `models/base`、`private/sft.jsonl` 和 `private/dpo.jsonl`，运行 `codeforge experiment --config generic.json --until train`。Pythia、SmolLM2 和 Qwen 两个规格已有[训练与适配器切换记录](../recipes/codeforge-coder-3b/results/generic/README.md)。分阶段训练后建议在独立开发集上同时检查首答、一次重试和固定错题修复。
 
 训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。
 
@@ -96,7 +96,7 @@ codeforge judge --tasks private/tasks.jsonl --input retry.jsonl \
 codeforge build-data --input complete.jsonl --out train
 ```
 
-判题机核对原始错误程序和反馈，只执行重试程序。开发集和测试集用 `evaluate` 做评估。批量预测中断后，保持模型、输入、参数和输出路径不变，追加 `--resume` 即可复用已完成的批次。显存紧张时可以减少 `--batch-size` 或 `--max-input-tokens`，改参数后换一个输出文件。对照实验应固定批次设置，生成结果可能随分组变化。[完整说明](batch-inference.md)
+判题机核对原始错误程序和反馈，只执行重试程序。开发集和测试集用 `evaluate` 做评估。批量预测中断后，保持模型、输入、参数和输出路径不变，追加 `--resume` 即可复用已完成的批次。显存紧张时可以减少 `--batch-size` 或 `--max-input-tokens`，改参数后换一个输出文件。对照实验应固定批次设置。[24 道训练题上的实测](../recipes/codeforge-coder-3b/results/generic/prediction.md)显示，即使采用贪心解码，改变批次也可能改变生成结果。[完整说明](batch-inference.md)
 
 ### 固定正确代码，只改变训练提示
 
@@ -119,7 +119,7 @@ python examples/matched_sft.py --model models/base --data runs/repairs/sft.jsonl
 
 默认基线是裸基座。用 `baseline_adapter` 可以指定另一个已训练的首答模型。开启 `fixed_repairs` 后，报告里的 `fixed` 表示基线先答、候选模型修复，`comparisons` 表示各模型自己答、自己修。自动选型只比较后一组。可直接修改[两阶段对照配置](../examples/experiments/two-stage.json)。
 
-如果只想跑一个组合，`codeforge run` 可以让两个标准 q/v LoRA 共用同一个基座。`--adapter` 负责首答，省略时用裸基座。公开用例失败时，工具切换到 `--retry-adapter` 指定的模型。下一题会切回首答模型。两份权重需要匹配相同基座，且不会叠加。运行前准备好[隔离判题环境](judge.md)。
+如果只想跑一个组合，`codeforge run` 可以让两份投影配置相同的 CodeForge LoRA 共用同一个基座。`--adapter` 负责首答，省略时用裸基座。公开用例失败时，工具切换到 `--retry-adapter` 指定的模型。下一题会切回首答模型。两份权重需要匹配相同基座，且不会叠加。运行前准备好[隔离判题环境](judge.md)。
 
 ```bash
 codeforge run --model models/Qwen2.5-Coder-3B-Instruct --profile coder-3b \

@@ -1,0 +1,204 @@
+{
+  "neo": {
+    "base": "EleutherAI/pythia-160m",
+    "dpo": {
+      "longest_sequence": 1285,
+      "loss": 1.924773,
+      "parameters": 589824,
+      "rows": 27,
+      "sha256": "b5f5bf3fb47f0f8d6dcb72e41c34bafa7a1ab710655c15daaa9df8691b285a33",
+      "steps": 4,
+      "tensors": 24
+    },
+    "model_type": "gpt_neox",
+    "profile": "plain",
+    "resume_seconds": 0.98,
+    "revision": "50f5173d932e8e61f858120bcb800b97af589f46",
+    "sft": {
+      "longest_sequence": 1250,
+      "loss": 1.645766,
+      "parameters": 589824,
+      "rows": 61,
+      "sha256": "4d8bd1e13c41710c4f5cfef07867096167875f5e1f5005dde113b3eddc4de2cf",
+      "steps": 8,
+      "tensors": 24
+    },
+    "switch_restored": true,
+    "total_seconds": 54,
+    "training_seconds": 33.15
+  },
+  "q3": {
+    "base": "Qwen/Qwen2.5-Coder-3B-Instruct",
+    "dpo": {
+      "longest_sequence": 1256,
+      "loss": 0.690251,
+      "parameters": 3686400,
+      "rows": 27,
+      "sha256": "7bf1a0f2df78c7edc80bc524f6f19c330c680e919907156f81117887995faea9",
+      "steps": 4,
+      "tensors": 144
+    },
+    "files": {
+      "LICENSE": {
+        "commit": "ae37d94d62a06b826fd73da495680e8e8b7343a9",
+        "sha256": "ef52482bb785733093dc9a2e8edd8e764c77d12d8e9d8f10a80c9b547d32d0f9"
+      },
+      "config.json": {
+        "commit": "6711b3d2d0dd256d533899d84ec3679e0a786ac8",
+        "sha256": "8f85440a3222d18772e964b1ef0b4b1574a1c5e6260c99aa23fcddd05c28b8ae"
+      },
+      "generation_config.json": {
+        "commit": "6711b3d2d0dd256d533899d84ec3679e0a786ac8",
+        "sha256": "fdaccbcb02f3e1e7914ccb0f69ebe899071ffd27cf825166d823163e156870f2"
+      },
+      "merges.txt": {
+        "commit": "c11b91fb962f183944a4f0053041f6fefbd63e02",
+        "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+      },
+      "model-00001-of-00002.safetensors": {
+        "commit": "c11b91fb962f183944a4f0053041f6fefbd63e02",
+        "sha256": "5b684409377e037e5ed75d680a070126e841dab17e8cb9a818868deadf01ab39"
+      },
+      "model-00002-of-00002.safetensors": {
+        "commit": "c11b91fb962f183944a4f0053041f6fefbd63e02",
+        "sha256": "8bc5227aae6174eaf0b589fd4fbeb0de046a1fc951a67f2d2538acad811e1068"
+      },
+      "model.safetensors.index.json": {
+        "commit": "c11b91fb962f183944a4f0053041f6fefbd63e02",
+        "sha256": "7b85f79fd7612df2e5d7f03d7f92d65c8967f790a331146ca7f45658823060d3"
+      },
+      "tokenizer.json": {
+        "commit": "c11b91fb962f183944a4f0053041f6fefbd63e02",
+        "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+      },
+      "tokenizer_config.json": {
+        "commit": "6711b3d2d0dd256d533899d84ec3679e0a786ac8",
+        "sha256": "959e7f1d9a1b7641a6d6ce05ca97b75c7894fcb66cbe5a040406458fb1128ee4"
+      },
+      "vocab.json": {
+        "commit": "c11b91fb962f183944a4f0053041f6fefbd63e02",
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    },
+    "model_type": "qwen2",
+    "profile": "fenced",
+    "resume_seconds": 14.59,
+    "sft": {
+      "longest_sequence": 1232,
+      "loss": 0.116648,
+      "parameters": 3686400,
+      "rows": 61,
+      "sha256": "ec5b77ccb99cdf161618dda3f6baf424791d93004ff59b2ed79caf543e27c01e",
+      "steps": 8,
+      "tensors": 144
+    },
+    "switch_restored": true,
+    "total_seconds": 115,
+    "training_seconds": 64.16
+  },
+  "q7": {
+    "base": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "dpo": {
+      "longest_sequence": 1256,
+      "loss": 0.691668,
+      "parameters": 5046272,
+      "rows": 27,
+      "sha256": "0d926c46e9396248ac5140dc5fef825769612fa7c8f23ed93bf79f68dc1e22b5",
+      "steps": 4,
+      "tensors": 112
+    },
+    "files": {
+      "LICENSE": {
+        "commit": "f85a131e1f10159fe62104f659d456a3b891feed",
+        "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
+      },
+      "config.json": {
+        "commit": "285aff35740f5d59c903d33dbc0d515ed249bb36",
+        "sha256": "c0242402ad6a13b331ea320feea8c7e3776ffb7a4eff0757b9cd667e116d9a28"
+      },
+      "generation_config.json": {
+        "commit": "5ecb2d8d24abbbfd22815003a02ffd9883bb87d4",
+        "sha256": "1a628a5775bc69cde01c6749a531150ca4d3189652c618a174f7077923acf3b1"
+      },
+      "merges.txt": {
+        "commit": "83723a32a7f6ea5c005e16af38de81833295a0ba",
+        "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+      },
+      "model-00001-of-00004.safetensors": {
+        "commit": "6984cb0b0312f53dc8f858e1a3501470562ecdd4",
+        "sha256": "0b6f069918b07c064cbba8ae4f00f529aa9bbf84b7cdfcb7fc2694a40f6aa8ef"
+      },
+      "model-00002-of-00004.safetensors": {
+        "commit": "6984cb0b0312f53dc8f858e1a3501470562ecdd4",
+        "sha256": "c3d46733e7aa054ea7b063fbccd0a5a08446e7bd1814bef26936c5aa1331da62"
+      },
+      "model-00003-of-00004.safetensors": {
+        "commit": "6984cb0b0312f53dc8f858e1a3501470562ecdd4",
+        "sha256": "9fe45dacee087385b3d2d6dd27a7413a8a56d95f145772facc148fa86fc73446"
+      },
+      "model-00004-of-00004.safetensors": {
+        "commit": "6984cb0b0312f53dc8f858e1a3501470562ecdd4",
+        "sha256": "5aa6e5cbe642377fd441fb4e60e83cca96b2bcd9820e245b9ea06d94653f17f2"
+      },
+      "model.safetensors.index.json": {
+        "commit": "83723a32a7f6ea5c005e16af38de81833295a0ba",
+        "sha256": "998a078123ffc97763690de7f2a677eb89168af5eaf8a5e12e6bc24d18e25bdb"
+      },
+      "tokenizer.json": {
+        "commit": "83723a32a7f6ea5c005e16af38de81833295a0ba",
+        "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+      },
+      "tokenizer_config.json": {
+        "commit": "5ecb2d8d24abbbfd22815003a02ffd9883bb87d4",
+        "sha256": "959e7f1d9a1b7641a6d6ce05ca97b75c7894fcb66cbe5a040406458fb1128ee4"
+      },
+      "vocab.json": {
+        "commit": "83723a32a7f6ea5c005e16af38de81833295a0ba",
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      }
+    },
+    "model_type": "qwen2",
+    "profile": "fenced",
+    "resume_seconds": 36.16,
+    "sft": {
+      "longest_sequence": 1232,
+      "loss": 0.19713,
+      "parameters": 5046272,
+      "rows": 61,
+      "sha256": "e0b0c77761e8a909827d1e74554422af18f7052708c4c6e79a4ea2bf021a1a1f",
+      "steps": 8,
+      "tensors": 112
+    },
+    "switch_restored": true,
+    "total_seconds": 187,
+    "training_seconds": 94.74
+  },
+  "smol": {
+    "base": "HuggingFaceTB/SmolLM2-360M-Instruct",
+    "dpo": {
+      "longest_sequence": 1359,
+      "loss": 0.731154,
+      "parameters": 1638400,
+      "rows": 27,
+      "sha256": "6e73d476ac5a42fc8edc15082460a243d8c6847c984f0f1a4d4754349691903f",
+      "steps": 4,
+      "tensors": 128
+    },
+    "model_type": "llama",
+    "profile": "fenced",
+    "resume_seconds": 1.88,
+    "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+    "sft": {
+      "longest_sequence": 1340,
+      "loss": 0.40859,
+      "parameters": 1638400,
+      "rows": 61,
+      "sha256": "86f51e4ad8a89f444152a0275d9a816ffbc6a0f371f05d911e254a7483ac5173",
+      "steps": 8,
+      "tensors": 128
+    },
+    "switch_restored": true,
+    "total_seconds": 59,
+    "training_seconds": 39.55
+  }
+}

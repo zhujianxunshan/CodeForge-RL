@@ -1,0 +1,202 @@
+{
+  "batchfirst3": {
+    "different_first_runs": 11,
+    "different_second_runs": 11,
+    "grouped_repeat_changes": 0,
+    "mean_command_ratio": 3.1834,
+    "mean_decode_ratio": 4.4006,
+    "order": [
+      1,
+      8,
+      8,
+      1
+    ],
+    "runs": [
+      {
+        "batch": 1,
+        "calls": 24,
+        "decode_seconds": 165.151162,
+        "invalid": 5,
+        "peak_bytes": 6255754752,
+        "seconds": 188.00186
+      },
+      {
+        "batch": 8,
+        "calls": 3,
+        "decode_seconds": 37.309626,
+        "invalid": 3,
+        "peak_bytes": 6778936320,
+        "seconds": 61.08195
+      },
+      {
+        "batch": 8,
+        "calls": 3,
+        "decode_seconds": 37.835643,
+        "invalid": 3,
+        "peak_bytes": 6778936320,
+        "seconds": 57.15315
+      },
+      {
+        "batch": 1,
+        "calls": 24,
+        "decode_seconds": 165.532826,
+        "invalid": 5,
+        "peak_bytes": 6255754752,
+        "seconds": 188.38666
+      }
+    ],
+    "seconds": 568,
+    "serial_repeat_changes": 0,
+    "trials": 24
+  },
+  "batchfirst7": {
+    "different_first_runs": 8,
+    "different_second_runs": 8,
+    "grouped_repeat_changes": 0,
+    "mean_command_ratio": 1.8165,
+    "mean_decode_ratio": 3.0564,
+    "order": [
+      8,
+      1,
+      1,
+      8
+    ],
+    "runs": [
+      {
+        "batch": 8,
+        "calls": 3,
+        "decode_seconds": 33.790746,
+        "invalid": 1,
+        "peak_bytes": 16236996608,
+        "seconds": 84.84497
+      },
+      {
+        "batch": 1,
+        "calls": 24,
+        "decode_seconds": 101.35241,
+        "invalid": 0,
+        "peak_bytes": 15364948480,
+        "seconds": 154.2694
+      },
+      {
+        "batch": 1,
+        "calls": 24,
+        "decode_seconds": 105.023343,
+        "invalid": 0,
+        "peak_bytes": 15364948480,
+        "seconds": 155.58438
+      },
+      {
+        "batch": 8,
+        "calls": 3,
+        "decode_seconds": 33.731416,
+        "invalid": 1,
+        "peak_bytes": 16236996608,
+        "seconds": 85.72909
+      }
+    ],
+    "seconds": 583,
+    "serial_repeat_changes": 0,
+    "trials": 24
+  },
+  "batchretry3": {
+    "different_first_runs": 0,
+    "different_second_runs": 0,
+    "grouped_repeat_changes": 0,
+    "mean_command_ratio": 3.8392,
+    "mean_decode_ratio": 4.9364,
+    "order": [
+      8,
+      1,
+      1,
+      8
+    ],
+    "runs": [
+      {
+        "batch": 8,
+        "calls": 3,
+        "decode_seconds": 50.862011,
+        "invalid": 24,
+        "peak_bytes": 7276004352,
+        "seconds": 73.49173
+      },
+      {
+        "batch": 1,
+        "calls": 24,
+        "decode_seconds": 256.710811,
+        "invalid": 24,
+        "peak_bytes": 6316997632,
+        "seconds": 283.04702
+      },
+      {
+        "batch": 1,
+        "calls": 24,
+        "decode_seconds": 252.752639,
+        "invalid": 24,
+        "peak_bytes": 6316997632,
+        "seconds": 275.7493
+      },
+      {
+        "batch": 8,
+        "calls": 3,
+        "decode_seconds": 52.344358,
+        "invalid": 24,
+        "peak_bytes": 7276004352,
+        "seconds": 72.05759
+      }
+    ],
+    "seconds": 778,
+    "serial_repeat_changes": 0,
+    "trials": 24
+  },
+  "batchretry7": {
+    "different_first_runs": 1,
+    "different_second_runs": 1,
+    "grouped_repeat_changes": 0,
+    "mean_command_ratio": 2.2477,
+    "mean_decode_ratio": 4.5914,
+    "order": [
+      1,
+      8,
+      8,
+      1
+    ],
+    "runs": [
+      {
+        "batch": 1,
+        "calls": 24,
+        "decode_seconds": 133.950498,
+        "invalid": 0,
+        "peak_bytes": 15467267584,
+        "seconds": 184.90462
+      },
+      {
+        "batch": 8,
+        "calls": 3,
+        "decode_seconds": 29.906002,
+        "invalid": 0,
+        "peak_bytes": 17062674432,
+        "seconds": 81.78543
+      },
+      {
+        "batch": 8,
+        "calls": 3,
+        "decode_seconds": 28.535719,
+        "invalid": 0,
+        "peak_bytes": 17062674432,
+        "seconds": 84.03405
+      },
+      {
+        "batch": 1,
+        "calls": 24,
+        "decode_seconds": 134.380107,
+        "invalid": 0,
+        "peak_bytes": 15467267584,
+        "seconds": 187.81112
+      }
+    ],
+    "seconds": 636,
+    "serial_repeat_changes": 0,
+    "trials": 24
+  }
+}

@@ -1,6 +1,27 @@
-# Can the same training configuration run on a second base model?
+# Training and generation checks across model families
 
 [Runnable configuration](../../../../examples/experiments/generic.json) · [Measured counts](measurements.json) · [Model requirements](../../../../docs/training.md#choose-a-model-profile)
+
+For the effect of batch size and code formatting on generation, see the [24-task training check](prediction.md).
+
+## Which model families completed both stages?
+
+We ran the [generic configuration](../../../../examples/experiments/generic.json) with the same 61 SFT examples and 27 preference pairs on four bases. Each run used one 40 GB A100. Only the model, paths and prompt profile changed. Pick `plain` for a tokenizer without a chat template. For a chat model, start with `default` and consider `fenced` if the model adds prose around programs. Use the same profile for training and inference.
+
+| Base | Profile | Attention layers adapted | Parameters trained | Longest sequence in tokens, SFT / DPO |
+| --- | --- | --- | ---: | ---: |
+| [pythia-160m](https://huggingface.co/EleutherAI/pythia-160m) | `plain` | `query_key_value` | 589,824 | 1,250 / 1,285 |
+| [SmolLM2-360M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) | `fenced` | `q_proj`, `v_proj` | 1,638,400 | 1,340 / 1,359 |
+| [Qwen2.5-Coder-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct) | `fenced` | `q_proj`, `v_proj` | 3,686,400 | 1,232 / 1,256 |
+| [Qwen2.5-Coder-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct) | `fenced` | `q_proj`, `v_proj` | 5,046,272 | 1,232 / 1,256 |
+
+All four runs completed eight SFT updates and four DPO updates. The DPO parent digest matched the SFT weights. We checked finite losses, reran with `--resume` and confirmed that neither adapter was rewritten. After export, we loaded both adapters on a shared base, generated a short greedy response with DPO, switched to SFT and switched back. The second DPO token sequence matched the first exactly on each model.
+
+The [run records](compatibility.json) include weight digests and base revisions. The Qwen sources record a commit and SHA-256 for each file. The other two bases use one repository revision each. These checks establish compatibility for the tested configurations only. They do not rank models by loss or solution quality.
+
+用同一份训练数据在四个基座上各跑一轮 SFT 和 DPO。Pythia 使用纯文本提示和融合注意力投影，另外三个聊天模型使用预填代码块。四组均通过权重校验、已完成阶段恢复、导出和适配器切换测试。更换分词器时，请重新核对序列长度和上下文限制。
+
+## Qwen with the default chat profile
 
 Both Qwen2.5-Coder-Instruct sizes completed the same default-profile SFT → DPO chain in [this revision](https://github.com/zhujianxunshan/CodeForge-RL/commit/c9d99d2d51709d75cdb919f03edd23b40564ff1e). Each used one A100 40 GB and local safetensors. This checks the training and loading paths. It does not compare model quality.
 

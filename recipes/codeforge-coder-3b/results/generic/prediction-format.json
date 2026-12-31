@@ -1,0 +1,110 @@
+{
+  "cfmtfirst3": {
+    "default": {
+      "batches": 3,
+      "counts": {
+        "text_around_block": 3,
+        "valid_fence": 21
+      },
+      "elapsed": 78.96435,
+      "parseable": 21,
+      "tokens": 4755
+    },
+    "default_program_changes_against_first_grouped": 0,
+    "fenced": {
+      "batches": 3,
+      "counts": {
+        "valid_fence": 24
+      },
+      "elapsed": 57.20468,
+      "parseable": 24,
+      "tokens": 4216
+    },
+    "order": [
+      "default",
+      "fenced"
+    ],
+    "seconds": 155
+  },
+  "cfmtfirst7": {
+    "default": {
+      "batches": 3,
+      "counts": {
+        "budget_without_eos": 1,
+        "valid_fence": 23
+      },
+      "elapsed": 89.41917,
+      "parseable": 23,
+      "tokens": 4250
+    },
+    "default_program_changes_against_first_grouped": 0,
+    "fenced": {
+      "batches": 3,
+      "counts": {
+        "budget_without_close": 1,
+        "valid_fence": 23
+      },
+      "elapsed": 96.96408,
+      "parseable": 23,
+      "tokens": 4034
+    },
+    "order": [
+      "fenced",
+      "default"
+    ],
+    "seconds": 207
+  },
+  "cfmtretry3": {
+    "default": {
+      "batches": 3,
+      "counts": {
+        "budget_without_eos": 1,
+        "text_around_block": 23
+      },
+      "elapsed": 71.54897,
+      "parseable": 0,
+      "tokens": 7201
+    },
+    "default_program_changes_against_first_grouped": 0,
+    "fenced": {
+      "batches": 3,
+      "counts": {
+        "valid_fence": 24
+      },
+      "elapsed": 60.2535,
+      "parseable": 24,
+      "tokens": 4400
+    },
+    "order": [
+      "fenced",
+      "default"
+    ],
+    "seconds": 150
+  },
+  "cfmtretry7": {
+    "default": {
+      "batches": 3,
+      "counts": {
+        "valid_fence": 24
+      },
+      "elapsed": 91.88284,
+      "parseable": 24,
+      "tokens": 4580
+    },
+    "default_program_changes_against_first_grouped": 0,
+    "fenced": {
+      "batches": 3,
+      "counts": {
+        "valid_fence": 24
+      },
+      "elapsed": 78.48932,
+      "parseable": 24,
+      "tokens": 4484
+    },
+    "order": [
+      "default",
+      "fenced"
+    ],
+    "seconds": 191
+  }
+}

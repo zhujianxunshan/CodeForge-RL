@@ -35,7 +35,7 @@ Pass the same `--profile` for training and inference. In an experiment file use 
 
 If many responses contain prose around the requested code, try `--profile fenced` on a separate training or development run. The assistant's opening Python fence becomes part of the input. SFT and preference training score the program and closing fence, then EOS. At inference and during GRPO, decoding can stop when the fence closes. An answer without a closing fence stays invalid, even if the model emits EOS. This profile uses the model's own tokenizer and EOS ID. Check a few batches before scaling up because tokenizers differ in how they encode backticks. Keep invalid outputs in the evaluation denominator.
 
-Fresh adapters target `q_proj` and `v_proj` when present. The generic profiles also recognize fused projections named `c_attn`, `query_key_value`, `qkv_proj` or `Wqkv`. The test suite fits and reloads tiny Qwen2 and GPT-2 models on CPU. Projection names alone cannot guarantee compatibility. The model must work in the installed Transformers version without running repository code. Use a small local batch to confirm the tokenizer, targets and reload path before scaling up.
+Fresh adapters target `q_proj` and `v_proj` when present. The generic profiles also recognize fused projections named `c_attn`, `query_key_value`, `qkv_proj` or `Wqkv`. The [cross-model checks](../recipes/codeforge-coder-3b/results/generic/README.md) cover Pythia, SmolLM2 and two Qwen sizes on A100 GPUs. The test suite fits and reloads tiny Qwen2 and GPT-2 models on CPU. Projection names alone cannot guarantee compatibility. The model must work in the installed Transformers version without running repository code. Use a small local batch to confirm the tokenizer, targets and reload path before scaling up.
 
 ## Check the installation on CPU
 
@@ -84,7 +84,7 @@ cd adapters/portable
 shasum -a 256 -c SHA256SUMS
 ```
 
-The command reads a completed CodeForge training directory. It checks the weight hash, trainable parameter count, rank, q/v projection pairs and finite values on CPU, then writes the original safetensors bytes, a minimal inference config and a checksum file. It accepts the standard CodeForge causal language model LoRA layout, with zero dropout and alpha twice the rank. Custom tuners and checkpoints without a compatible training manifest need a separate export procedure.
+The command reads a completed CodeForge training directory. It checks the weight hash, trainable parameter count, rank, LoRA matrix pairs for separate or fused projections and finite values on CPU, then writes the original safetensors bytes, a minimal inference config and a checksum file. It accepts the standard CodeForge causal language model LoRA layout, with zero dropout and alpha twice the rank. Custom tuners and checkpoints without a compatible training manifest need a separate export procedure.
 
 Load the copy with the exact base and tokenizer used for training. The base ID is supplied by the operator and does not prove which revision was used. Export runs locally and excludes the generated card, private logs and data. Before distributing weights, check data permissions, model terms, attribution and the risk of memorization. Keep the original private run for provenance.
 

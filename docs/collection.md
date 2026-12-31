@@ -99,7 +99,7 @@ codeforge run --model models/Qwen2.5-Coder-3B-Instruct --profile coder-3b \
     --out runs/solver-then-repairer.jsonl
 ```
 
-Use compatible standard CodeForge q/v LoRAs trained on the same base. The CLI rejects unsupported configuration fields, bias updates and saved base modules when switching. It records the config and weight hashes for each role in `.meta.json`. The report labels the result as a two-stage policy and excludes it from single-checkpoint selection. Use the [two-stage experiment](../examples/experiments/two-stage.json) to also run the controls and compare on the same frozen failures. To keep tests off a separate GPU host, run [batched collection](batch-inference.md) with the appropriate adapter on each pass.
+Use standard CodeForge LoRAs trained on the same base with the same [attention projections](training.md#choose-a-model-profile). The CLI rejects unsupported configuration fields, bias updates and saved base modules when switching. It records the config and weight hashes for each role in `.meta.json`. The report labels the result as a two-stage policy and excludes it from single-checkpoint selection. Use the [two-stage experiment](../examples/experiments/two-stage.json) to also run the controls and compare on the same frozen failures. To keep tests off a separate GPU host, run [batched collection](batch-inference.md) with the appropriate adapter on each pass.
 
 ## Recover after interruption
 

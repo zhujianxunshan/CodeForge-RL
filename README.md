@@ -42,7 +42,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | A GPU for generation and a private test catalog | [Batch questions and retry only public failures](docs/batch-inference.md) |
 | A GPU trainer and a separate private judge | [Exchange GRPO batches and binary rewards](docs/separate-judge.md) without copying tests to the GPU |
 | A local model and problems | [Collect attempts, train adapters and compare stages](docs/experiments.md#start-from-a-task-catalog) |
-| Prepared SFT and DPO files for your own chat model | [Generic configuration](examples/experiments/generic.json) with [3B and 7B checks](recipes/codeforge-coder-3b/results/generic/README.md) |
+| Prepared SFT and DPO files for your own model | [Generic configuration](examples/experiments/generic.json) with [Pythia, SmolLM2 and Qwen checks](recipes/codeforge-coder-3b/results/generic/README.md) |
 | Prepared files using the original 3B profile | [Train SFT and DPO without sending tests to the GPU](examples/experiments/prepared.json) with `--until train` |
 | A local base and a downloaded adapter | [Evaluate both on your development set](examples/experiments/adapter.json) |
 | A solver and a different repair adapter | [Switch LoRAs on one base](docs/collection.md#use-a-different-adapter-for-retries) or [compare both controls](examples/experiments/two-stage.json) |
