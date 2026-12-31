@@ -98,6 +98,48 @@ class MatchedPromptTests(unittest.TestCase):
                     block.append([n, first, n - first, 0, 0, 0, 0, 0, 0])
         return dict(version=1, split="dev", fields=matrix.FIELDS, cells=cells, contests=blocks)
 
+    def test_transition_counts_require_both_margins_and_seed_totals(self):
+        study = contexts.summarize(self.sample(), 100)
+        study["runs"]["repair29"]["fixed_copies"] = 1
+
+        def grid(*entries):
+            rows = {s: dict.fromkeys(contexts.STATES, 0) for s in contexts.STATES}
+            for a, b in entries:
+                rows[a][b] += 1
+            return rows
+
+        tables = {}
+        for a, b in [("repair", "problem"), ("repair", "balanced"), ("problem", "balanced")]:
+            labels = {
+                "repair": "copy_failed",
+                "problem": "different_passed",
+                "balanced": "different_failed",
+            }
+            first = ("different_failed", "different_failed")
+            second = (labels[a], labels[b])
+            tables[a + "-to-" + b] = dict(
+                by_seed={"17": grid(first), "29": grid(second)}, pooled=grid(first, second)
+            )
+        changes = contexts.repair_changes(study, tables)
+        self.assertEqual(
+            changes["repair-to-problem"],
+            dict(failed_copies=1, changed=1, changed_and_passed=1, gained=1, lost=0),
+        )
+        self.assertEqual(changes["problem-to-balanced"]["lost"], 1)
+        self.assertIn("All losses", contexts.display(dict(study, repairs=changes)))
+        for k in ("17", "29", "pooled"):
+            damaged = copy.deepcopy(tables)
+            part = damaged["repair-to-problem"]
+            if k == "pooled":
+                part["pooled"]["different_failed"]["different_failed"] = True
+            else:
+                part["by_seed"][k] = grid(("copy_failed", "different_failed"))
+            with self.assertRaises(ValueError):
+                contexts.repair_changes(study, damaged)
+        tables["repair-to-problem"]["pooled"]["copy_failed"]["different_passed"] = 0
+        with self.assertRaisesRegex(ValueError, "per-seed sum"):
+            contexts.repair_changes(study, tables)
+
     def test_preference_arm_names_do_not_change_pairing(self):
         data = self.sample()
         for old, new in zip(contexts.ARMS, contexts.PREFERENCES):

@@ -5,6 +5,7 @@ import json
 import random
 import re
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
 
 from compare import _percentile
@@ -137,6 +138,72 @@ def summarize(data, draws=10000, seed=17, *, arms=ARMS):
     )
 
 
+STATES = ("copy_failed", "copy_passed", "different_failed", "different_passed")
+
+
+def _cells(grid):
+    def keys(obj):
+        return isinstance(obj, dict) and set(obj) == set(STATES)
+
+    if not keys(grid) or not all(keys(row) for row in grid.values()):
+        raise ValueError("Expected the four repair states on each axis")
+    counts = {(a, b): grid[a][b] for a in STATES for b in STATES}
+    if any(type(v) is not int or v < 0 for v in counts.values()):
+        raise ValueError("Expected nonnegative integer counts")
+    return counts
+
+
+def repair_changes(study, grids, *, arms=ARMS):
+    """Check each fixed-error grid against both runs. A changed retry can still fail."""
+    names = {f"{a}-to-{b}": (a, b) for a, b in combinations(arms, 2)}
+    if not isinstance(grids, dict) or set(grids) != set(names):
+        raise ValueError("Supply one transition table per pair, in arm order")
+    seeds = {str(s) for s in study["training_seeds"]}
+    outcomes = {}
+    marginal = {}
+    for name, pair in names.items():
+        table = grids[name]
+        if (
+            not isinstance(table, dict)
+            or set(table) != {"by_seed", "pooled"}
+            or not isinstance(table["by_seed"], dict)
+            or set(table["by_seed"]) != seeds
+        ):
+            raise ValueError("Include every training seed and the pooled table")
+        pooled = _cells(table["pooled"])
+        summed = dict.fromkeys(pooled, 0)
+        for seed, grid in table["by_seed"].items():
+            counts = _cells(grid)
+            for k, v in counts.items():
+                summed[k] += v
+            for axis, arm in enumerate(pair):
+                key = arm + seed
+                run = study["runs"][key]
+                observed = [sum(v for k, v in counts.items() if k[axis] == x) for x in STATES]
+                if (
+                    sum(observed) != run["fixed_eligible"]
+                    or sum(observed[:2]) != run["fixed_copies"]
+                    or sum(observed[1::2]) != run["fixed"]
+                    or observed != marginal.setdefault(key, observed)
+                ):
+                    raise ValueError(f"Inconsistent fixed-failure counts for {key}")
+        if summed != pooled:
+            raise ValueError("Pooled repairs do not equal their per-seed sum")
+        outcomes[name] = dict(
+            failed_copies=sum(v for (a, b), v in pooled.items() if a == "copy_failed"),
+            changed=pooled["copy_failed", "different_failed"]
+            + pooled["copy_failed", "different_passed"],
+            changed_and_passed=pooled["copy_failed", "different_passed"],
+            gained=sum(
+                v for (a, b), v in pooled.items() if a.endswith("_failed") and b.endswith("_passed")
+            ),
+            lost=sum(
+                v for (a, b), v in pooled.items() if a.endswith("_passed") and b.endswith("_failed")
+            ),
+        )
+    return outcomes
+
+
 def display(study):
     lines = [
         "| Arm and seed | First | First timeouts | Own repairs | Final | Fixed repairs | Fixed copies | Fixed timeouts |",
@@ -167,6 +234,21 @@ def display(study):
                 cell += f" [{interval[0]:+.2f}, {interval[1]:+.2f}]"
             cells.append(cell)
         lines.append("| " + " | ".join([label, *cells]) + " |")
+    if "repairs" in study:
+        lines.extend(
+            [
+                "",
+                "On the same frozen failures, did the second model change a failed copy?",
+                "",
+                "| Pair | Failed copies | Changed | Changed and passed | All gains | All losses |",
+                "| --- | ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for name, row in study["repairs"].items():
+            lines.append(
+                f"| {name} | {row['failed_copies']} | {row['changed']} | "
+                f"{row['changed_and_passed']} | {row['gained']} | {row['lost']} |"
+            )
     return "\n".join(lines)
 
 
@@ -180,9 +262,15 @@ def main():
         metavar=("CONTROL", "SECOND", "THIRD"),
         help="Three method names without seeds, for example dpo rpo simpo",
     )
+    parser.add_argument(
+        "--transitions", type=Path, help="Check per-seed repair tables for the same frozen errors"
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     study = summarize(json.loads(args.matrix.read_text(encoding="utf-8")), arms=args.arms)
+    if args.transitions:
+        grids = json.loads(args.transitions.read_text(encoding="utf-8"))
+        study["repairs"] = repair_changes(study, grids, arms=args.arms)
     print(json.dumps(study, indent=2) if args.json else display(study))
 
 
