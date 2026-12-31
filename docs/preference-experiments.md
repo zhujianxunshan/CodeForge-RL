@@ -81,6 +81,35 @@ The expansion adds at most one new comparison per task. It takes the first passi
 
 The historical pool is fixed. Only a visible wrong answer with an eligible changed, failed retry gets a repair prompt. Conflicting or over-budget retry evidence leaves that row problem-only. With at least one batch of such rows the output has three files. Use `replay.jsonl` with `--rpo-anchor pair` and `copy.jsonl` and `observed.jsonl` with `--rpo-anchor problem`. Otherwise only `replay.jsonl` is written. Inspect `counts.json` before training. The chosen targets and likelihood prompts must match across all arms. A changed rejection can change token counts even when step counts match.
 
+## Inspect the first token where the answers differ
+
+If a model copies fewer mistakes, check which tokens become more likely. The [first-divergence example](../examples/first_divergence.py) uses **training** pairs in which the rejected answer is an exact copy of the public failure. It first prepares the answer token IDs used by the trainer. It then gives the model the common prefix of both programs and inspects the distribution at the first difference. This is teacher forcing. The same model might have generated a different prefix by itself.
+
+Start with a [public-context DPO pool](data.md#use-public-errors-in-preference-pairs). Filter out problem-only pairs and actual changed retries. Keep this file private.
+
+```python
+from codeforge.io import dump, read_jsonl
+
+pairs = read_jsonl("runs/pairs-public/dpo.jsonl")
+copied = [p for p in pairs if p["kind"] == "repair" and p["code"] == p["rejected"]]
+if not copied:
+    raise ValueError("No copy negatives with public feedback")
+dump("runs/copied.jsonl", copied, lines=True)
+```
+
+Run from a checkout with the training dependencies installed. Repeat with a different local adapter or omit `--adapter` to score the base. Set `--profile` to the training profile. This example reads a generic chat model, defaults to BF16 CUDA and accepts `--device cpu` for small models.
+
+```bash
+python examples/first_divergence.py --model models/base --adapter adapters/dpo \
+    --profile default --data runs/copied.jsonl --out runs/dpo-tokens.json
+```
+
+For each file, recorded in the order of the `--data` flags, `first` uses just the problem and `repair` adds the failed submission and public feedback. The answer prefix is identical. Before comparing models, match the row digest, prefix and label digest, tokenizer, profile and numeric precision.
+
+- `mean_probability` gives each row equal weight. It separates the next token of the passing program, the original token and all remaining probability mass. An alternative token may lead to another valid program.
+- `top_counts` uses the highest logit. Exact ties use the smaller token ID and count toward `ties`. `different_at_start` counts pairs with no common answer tokens.
+- `--details` includes private probabilities in input order. The example never executes a program. Run actual [evaluation](evaluation.md) separately to measure correctness and unchanged completions.
+
 ## Compare checkpoints
 
 Run [both evaluation views](evaluation.md) on development tasks. Report first and final passes on all tasks and recovery on the same frozen failures. A different number of failures per policy makes the conditional repair rates on their own errors hard to compare. Count timeouts and unchanged retries. Use `codeforge recheck --sensitivity` to measure execution variability.

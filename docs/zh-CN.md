@@ -334,3 +334,7 @@ codeforge recheck --tasks tasks.jsonl --run base=runs/base.jsonl \
 还可以追加 `--strategy resample`，让模型在相同失败位置只看题面再写一次，与读报错修复做对照。工具会单独标记重写结果，避免将其当成修复样本。`--bootstrap 2000` 会按整道题成对抽样 2,000 次，给出变化量的 95% 区间。同一道题的多次作答一起参与抽样。少于两道符合条件的题时省略区间。
 
 更多示例见[数据采集](collection.md)、[样本筛选](data.md)、[训练参数](training.md)、[成对评测](evaluation.md)和[判题隔离](judge.md)。仓库包含 MIT 许可的工具代码及自编示例，外部题库、模型权重和历史提交需要自行取得相应使用授权。
+
+## 如何判断模型为什么少照抄了
+
+[首个分歧位置分析](preference-experiments.md#inspect-the-first-token-where-the-answers-differ)只读训练样本，不执行程序。固定一份通过测试的代码和一份公开失败的代码，把两段答案完全相同的开头交给模型，比较下一步选中参考答案、沿用原错误或选择其他 token 的概率。分别用纯题面、带错误与反馈的提示进行对照。模型实际生成时可能在更早的位置走向另一种解法，最终仍要用独立题和相同错误池测通过率。

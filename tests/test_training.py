@@ -196,6 +196,64 @@ class TrainerSmoke(unittest.TestCase):
         )
         Qwen2ForCausalLM(cfg).save_pretrained(self.root)
 
+    def test_first_divergence_compares_both_contexts_with_real_model_and_adapter(self):
+        import importlib.util
+
+        import torch
+        from transformers import AutoModelForCausalLM
+
+        from codeforge.training import engine
+
+        module = Path(__file__).resolve().parents[1] / "examples/first_divergence.py"
+        spec = importlib.util.spec_from_file_location("first_divergence", module)
+        example = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(example)
+        data = [dict(REPAIR, target=FIRST["target"], rejected=REPAIR["code"])]
+        options = arguments(self.root, "dpo", data, "--max-length", "2048")
+        options.rpo_anchor = "problem"
+        item = list(example.prepare(data, self.tok, options))[0]
+        arg = ["--model", str(self.root), "--device", "cpu", "--data", str(options.data)]
+        first = self.root / "analysis.json"
+        result = example.main([*arg, "--out", str(first), "--details"])
+        self.assertIsNone(result["adapter"])
+        summary = result["sets"][0]
+        self.assertEqual(summary["pairs"], 1)
+        self.assertEqual(summary["different_at_start"], 0)
+        self.assertNotIn("print(2)", first.read_text())
+        self.assertNotIn(REPAIR["feedback"], first.read_text())
+        model = AutoModelForCausalLM.from_pretrained(self.root, local_files_only=True).eval()
+        encoded = engine.encode(self.tok, data[0], options)
+        j = item["shared"]
+        self.assertEqual(encoded["target"][:j], encoded["rejected"][:j])
+        self.assertNotEqual(encoded["target"][j], encoded["rejected"][j])
+        for context, prefix in (("repair", "prefix"), ("first", "anchor_prefix")):
+            sequence = encoded[prefix] + encoded["target"]
+            with torch.no_grad():
+                full = model(input_ids=torch.tensor([sequence])).logits[0]
+            probs = full[len(encoded[prefix]) + j - 1].softmax(-1)
+            observed = summary[context]["mean_probability"]
+            self.assertAlmostEqual(sum(observed.values()), 1)
+            for k in ("target", "original"):
+                self.assertAlmostEqual(observed[k], probs[item[k]].item(), places=6)
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            example.main([*arg, "--out", str(first)])
+        options.rpo_anchor = None
+        train(options)
+        adapted = self.root / "adapted.json"
+        probe = example.main([*arg, "--out", str(adapted), "--adapter", str(options.out)])
+        self.assertIsNotNone(probe["adapter"])
+        self.assertNotIn("observations", probe["sets"][0])
+        self.assertEqual(
+            summary["prefixes_and_labels_sha256"], probe["sets"][0]["prefixes_and_labels_sha256"]
+        )
+        tied = example.classify(torch.tensor([2.0, 2.0, -1.0]), 1, 0)
+        self.assertEqual((tied["tied_max"], tied["top"]), (1, "original"))
+        bad = [dict(data[0], rejected="print(-1)")]
+        with self.assertRaisesRegex(ValueError, "copy"):
+            list(example.prepare(bad, self.tok, options))
+        with self.assertRaisesRegex(ValueError, "finite"):
+            example.classify(torch.tensor([0.0, float("nan")]), 0, 1)
+
     def test_fenced_chat_tokens_agree_for_sft_dpo_sampling_and_inference(self):
         from codeforge import coder
         from codeforge.generation import load_generator
