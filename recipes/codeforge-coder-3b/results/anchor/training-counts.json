@@ -1,0 +1,217 @@
+{
+  "anchor17": {
+    "extra": {
+      "extra_answer_tokens": 98577,
+      "extra_prefix_tokens": 325225,
+      "rows": 848
+    },
+    "extra_forwards": 759,
+    "kinds": {
+      "first": 992,
+      "repair": 848
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 17,
+    "steps": 115,
+    "tokens": {
+      "prefix": 853394,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 659
+  },
+  "anchor29": {
+    "extra": {
+      "extra_answer_tokens": 98577,
+      "extra_prefix_tokens": 325225,
+      "rows": 848
+    },
+    "extra_forwards": 765,
+    "kinds": {
+      "first": 992,
+      "repair": 848
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 29,
+    "steps": 115,
+    "tokens": {
+      "prefix": 853394,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 669
+  },
+  "anchor43": {
+    "extra": {
+      "extra_answer_tokens": 98577,
+      "extra_prefix_tokens": 325225,
+      "rows": 848
+    },
+    "extra_forwards": 756,
+    "kinds": {
+      "first": 992,
+      "repair": 848
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 43,
+    "steps": 115,
+    "tokens": {
+      "prefix": 853394,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 651
+  },
+  "mixed17": {
+    "extra": {
+      "extra_answer_tokens": 0,
+      "extra_prefix_tokens": 0,
+      "rows": 0
+    },
+    "extra_forwards": 0,
+    "kinds": {
+      "first": 992,
+      "repair": 848
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 17,
+    "steps": 115,
+    "tokens": {
+      "prefix": 853394,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 551
+  },
+  "mixed29": {
+    "extra": {
+      "extra_answer_tokens": 0,
+      "extra_prefix_tokens": 0,
+      "rows": 0
+    },
+    "extra_forwards": 0,
+    "kinds": {
+      "first": 992,
+      "repair": 848
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 29,
+    "steps": 115,
+    "tokens": {
+      "prefix": 853394,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 527
+  },
+  "mixed43": {
+    "extra": {
+      "extra_answer_tokens": 0,
+      "extra_prefix_tokens": 0,
+      "rows": 0
+    },
+    "extra_forwards": 0,
+    "kinds": {
+      "first": 992,
+      "repair": 848
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 43,
+    "steps": 115,
+    "tokens": {
+      "prefix": 853394,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 545
+  },
+  "sft": {
+    "kinds": {
+      "repair": 1824
+    },
+    "lr": 0.0001,
+    "micro_batch_tokens": 2560,
+    "rows": 1824,
+    "seed": 17,
+    "steps": 57,
+    "training_job_seconds": 218
+  },
+  "solver17": {
+    "extra": {
+      "extra_answer_tokens": 0,
+      "extra_prefix_tokens": 0,
+      "rows": 0
+    },
+    "extra_forwards": 0,
+    "kinds": {
+      "first": 1840
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 17,
+    "steps": 115,
+    "tokens": {
+      "prefix": 698794,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 458
+  },
+  "solver29": {
+    "extra": {
+      "extra_answer_tokens": 0,
+      "extra_prefix_tokens": 0,
+      "rows": 0
+    },
+    "extra_forwards": 0,
+    "kinds": {
+      "first": 1840
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 29,
+    "steps": 115,
+    "tokens": {
+      "prefix": 698794,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 454
+  },
+  "solver43": {
+    "extra": {
+      "extra_answer_tokens": 0,
+      "extra_prefix_tokens": 0,
+      "rows": 0
+    },
+    "extra_forwards": 0,
+    "kinds": {
+      "first": 1840
+    },
+    "lr": 4e-05,
+    "micro_batch_tokens": 2560,
+    "rows": 1840,
+    "seed": 43,
+    "steps": 115,
+    "tokens": {
+      "prefix": 698794,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "training_job_seconds": 460
+  }
+}

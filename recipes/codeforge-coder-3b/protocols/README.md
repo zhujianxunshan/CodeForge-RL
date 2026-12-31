@@ -19,11 +19,15 @@ Read the development results for [P1, changing the loss](../results/preferences/
 
 For [P3's data audit](../results/anchor/data-audit.json), we ran 7,623 distinct programs on 563 recovered training problems. This removed 5 of 1,984 repair rows and 45 of 2,048 preference pairs. Restricting both pools to eligible training problems and dropping incomplete batches left 1,824 repairs and 1,840 pairs. The [rebuild script](../../../examples/verified_preferences.py) reproduced each training file byte for byte from the local verdicts. A disagreement with a historical label can reflect a change in the available tests.
 
+In the [P3 development matrix](../results/anchor/matrix.json), solver reached 114 final passes, mixed 105 and anchor 109 out of 528. The [paired comparison of anchor with mixed](../results/anchor/paired-seeds.json) moved the final score by +0.76 percentage points, with a 95% interval of −1.27 to +2.94. The primary change was inconclusive. Solver advances by the ranking rule. It fixed 33 of 447 identical failures, compared with 34 and 35 for the other arms. See the [training counts](../results/anchor/training-counts.json) and [repair transitions](../results/anchor/repair-transitions.json).
+
 The [P4 data audit](../results/expansion/data-audit.json) counts a further 304 pairs from new training attempts. Of these, 186 use a solution from the base, 79 from the earlier 3B adapter and 39 from a 7B teacher. The three [reconstructed pools](../../../examples/expand_preferences.py) have 2,144 rows each. The copy and observed arms differ in the rejected code on 333 historical rows. We held positive answers, instructions, case fingerprints and row order fixed between those two arms.
 
 How many new problems did the 304 pairs actually add? We ran the [prepared-data check](../../../docs/experiments.md#check-what-supervision-each-stage-adds) on the exact SFT file followed by each preference file. SFT used 465 tasks. Preferences added 54 tasks in [P3](../results/anchor/coverage.json) and 148 in [P4](../results/expansion/coverage.json). Counting each problem once across both stages, coverage rose from 519 to 613, a gain of 94. The remaining new pairs come from problems already present in SFT or the original preferences.
 
 A separate [overlap audit](../results/overlap/README.md) checks the fixed splits without using predictions or changing the catalogs.
+
+The separate [matched SFT target study](../results/targets/protocol.md) tests how much it matters that the model wrote a correct program before seeing an error. Its results stay on the development set and are excluded from selection. See [how to run it](../../../docs/solution-sources.md).
 
 ## Check the training histories
 
