@@ -12,6 +12,8 @@ from .prompts import extract
 
 _FIELDS = {"id", "split", "problem", "kind", "target", "rejected", "code", "feedback"}
 
+_CHAT_FIELDS = {"id", "split", "messages", "prompt", "completion", "chosen", "rejected"}
+
 
 def add_arguments(parser):
     parser.add_argument(
@@ -22,6 +24,11 @@ def add_arguments(parser):
         help="Local records. Repeat for shards",
     )
     parser.add_argument("--method", choices=("sft", "dpo"), required=True)
+    parser.add_argument(
+        "--chat",
+        action="store_true",
+        help="Import a single user problem and assistant answer, or a matched chat preference pair",
+    )
     parser.add_argument(
         "--mapping", type=Path, help="JSON mapping from training fields to source paths"
     )
@@ -38,9 +45,10 @@ def add_arguments(parser):
 
 def _paths(args):
     paths = _json(args.mapping.read_text(encoding="utf-8-sig")) if args.mapping else {}
-    if not isinstance(paths, dict) or set(paths) - _FIELDS:
+    fields = _CHAT_FIELDS if args.chat else _FIELDS
+    if not isinstance(paths, dict) or set(paths) - fields:
         raise ValueError("Expected a JSON mapping with known training fields")
-    if args.method == "sft" and "rejected" in paths:
+    if not args.chat and args.method == "sft" and "rejected" in paths:
         raise ValueError("Use --method dpo for a rejected program")
     for path in paths.values():
         if not isinstance(path, str) or any(not key.strip() for key in path.split(".")):
@@ -61,14 +69,64 @@ def _program(value):
     return extract(value)
 
 
-def _source(raw, paths, assume_train, method):
+def _messages(value, *roles):
+    if isinstance(value, str):
+        value = _json(value)
+    if not isinstance(value, list) or len(value) != len(roles):
+        raise ValueError("Expected a single-turn chat with roles " + ", ".join(roles))
+    result = []
+    for message, role in zip(value, roles):
+        if (
+            not isinstance(message, dict)
+            or set(message) != {"role", "content"}
+            or message["role"] != role
+            or not isinstance(message["content"], str)
+            or not message["content"].strip()
+        ):
+            raise ValueError(f"Expected only role={role} and nonempty text content")
+        result.append(message["content"])
+    return result
+
+
+def _unpack_chat(raw, src, method):
+    """Reconstruct problem and programs only when the prompt is unambiguous."""
+    if any(raw.get(key) not in (None, "") for key in ("feedback", "code", "system", "tools")):
+        raise ValueError("Use plain first-answer chats without repair, system or tool fields")
+    keys = set(src) - {"id", "split"}
+    if keys == {"messages"} and method == "sft":
+        problem, target = _messages(src["messages"], "user", "assistant")
+    elif keys == {"prompt", "completion"} and method == "sft":
+        (problem,) = _messages(src["prompt"], "user")
+        (target,) = _messages(src["completion"], "assistant")
+    elif keys in ({"chosen", "rejected"}, {"prompt", "chosen", "rejected"}):
+        if "prompt" in src:
+            (problem,) = _messages(src["prompt"], "user")
+            (target,) = _messages(src["chosen"], "assistant")
+            (rejected,) = _messages(src["rejected"], "assistant")
+        else:
+            problem, target = _messages(src["chosen"], "user", "assistant")
+            other, rejected = _messages(src["rejected"], "user", "assistant")
+            if other != problem:
+                raise ValueError("Chosen and rejected chats need exactly the same user message")
+        if method == "dpo":
+            src["rejected"] = rejected
+    else:
+        raise ValueError(
+            "Expected messages or prompt/completion for SFT, or a chosen/rejected pair"
+        )
+    if raw.get("problem", problem) != problem:
+        raise ValueError("Chat user message disagrees with the problem column")
+    src.update(problem=problem, target=target)
+
+
+def _source(raw, paths, assume_train, method, *, chat=False):
     if not isinstance(raw, dict):
         raise ValueError("Expected an object for every training example")
     src = {
         key: _get(raw, paths.get(key, key))
-        for key in sorted(_FIELDS)
+        for key in sorted(_CHAT_FIELDS if chat else _FIELDS)
         if (key in paths or (key in raw and key not in paths.values()))
-        and (key != "rejected" or method == "dpo")
+        and (chat or key != "rejected" or method == "dpo")
     }
     if "split" not in src and not assume_train:
         raise ValueError("Missing split. Use --assume-train only for a training-only source")
@@ -76,6 +134,8 @@ def _source(raw, paths, assume_train, method):
         raise ValueError("Expected only training records")
     if raw.get("fn_name") is not None:
         raise ValueError("Function-call tasks are unsupported")
+    if chat:
+        _unpack_chat(raw, src, method)
     text = src.get("problem")
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Expected a problem statement")
@@ -133,7 +193,7 @@ def run(args):
             number = 0
             for number, raw in enumerate(_rows(path), 1):
                 try:
-                    row = _source(raw, paths, args.assume_train, args.method)
+                    row = _source(raw, paths, args.assume_train, args.method, chat=args.chat)
                     if catalog is not None:
                         _join(row, catalog)
                     name = row["id"]

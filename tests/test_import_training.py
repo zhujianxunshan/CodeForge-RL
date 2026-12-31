@@ -28,6 +28,12 @@ CATALOG = {
 }
 
 
+USER = dict(role="user", content=PAIR["problem"])
+GOOD = dict(role="assistant", content="```python\n" + PAIR["target"] + "\n```")
+BAD = dict(role="assistant", content=PAIR["rejected"])
+CHAT = dict(id=27, split="train", chosen=[USER, GOOD], rejected=[USER, BAD])
+
+
 class OfflineLabels(unittest.TestCase):
     def setUp(self):
         home = tempfile.TemporaryDirectory()
@@ -64,6 +70,87 @@ class OfflineLabels(unittest.TestCase):
             return None
         self.assertEqual(code, 0, err.getvalue())
         return json.loads(stdout.getvalue())
+
+    def test_chat_example_matches_flat_files_for_both_stages(self):
+        examples = Path(__file__).resolve().parents[1] / "examples" / "import-data"
+        for method in ("sft", "dpo"):
+            flat, chat = (self.root / f"{method}-{name}" for name in ("flat", "chat"))
+            self.invoke(examples / "chat-pairs.json", method=method, extras=["--chat"], out=chat)
+            self.invoke(
+                examples / "preferences.json",
+                method=method,
+                mapping={"problem": "question", "target": "chosen"},
+                out=flat,
+            )
+            self.assertEqual(chat.read_bytes(), flat.read_bytes())
+            self.assertEqual(len(read_jsonl(chat)), 2)
+
+    def test_chat_preferences_with_implicit_and_explicit_prompt(self):
+        explicit = dict(CHAT, prompt=[USER], chosen=[GOOD], rejected=[BAD])
+        result = self.invoke(
+            self.write([CHAT, explicit]), extras=["--chat", "--tasks", self.catalog]
+        )
+        self.assertEqual((result["rows"], result["duplicates"]), (1, 1))
+        self.assertFalse(result["execution_verified"])
+        self.assertEqual(
+            read_jsonl(self.out),
+            [dict(PAIR, id="27", kind="first", cases_sha256=case_digest(CATALOG))],
+        )
+
+    def test_chat_supervision_accepts_single_answers_or_paired_chats(self):
+        rows = [
+            dict(id=27, split="train", messages=[USER, GOOD]),
+            dict(id=27, split="train", prompt=[USER], completion=[GOOD]),
+            CHAT,
+            dict(CHAT, prompt=[USER], chosen=[GOOD], rejected=[BAD]),
+        ]
+        counts = self.invoke(self.write(rows), method="sft", extras=["--chat"])
+        self.assertEqual((counts["rows"], counts["duplicates"]), (1, 3))
+        expected = dict(PAIR, id="27", kind="first")
+        del expected["rejected"]
+        self.assertEqual(read_jsonl(self.out), [expected])
+
+    def test_chat_mapping_and_csv_json_columns(self):
+        path = self.root / "messages.csv"
+        with path.open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(["key", "conversation"])
+            writer.writerow([27, json.dumps(dict(accepted=[USER, GOOD], other=[USER, BAD]))])
+        fields = dict(id="key", chosen="conversation.accepted", rejected="conversation.other")
+        self.invoke(path, mapping=fields, extras=["--chat"], error="--assume-train")
+        self.invoke(path, mapping=fields, extras=["--chat", "--assume-train"])
+        self.assertEqual(read_jsonl(self.out), [dict(PAIR, id="27", kind="first")])
+
+    def test_chat_rejects_ambiguous_or_mismatched_prompts_atomically(self):
+        for row, error in (
+            (dict(CHAT, rejected=[dict(USER, content="different"), BAD]), "same user"),
+            (dict(CHAT, chosen=[USER, BAD, USER, GOOD]), "single-turn"),
+            (dict(CHAT, prompt=[USER]), "single-turn"),
+            (dict(CHAT, messages=[USER, GOOD]), "chosen/rejected"),
+            (dict(CHAT, problem="a different problem"), "disagrees"),
+            (dict(CHAT, chosen=[USER, dict(GOOD, tool_calls=[])]), "role=assistant"),
+            (dict(CHAT, chosen=[dict(USER, role="system"), GOOD]), "role=user"),
+            (dict(CHAT, rejected=[USER, dict(BAD, content=[])]), "role=assistant"),
+            (dict(CHAT, chosen=[USER, dict(GOOD, content="")]), "role=assistant"),
+            (dict(CHAT, rejected=[USER, GOOD]), "Identical"),
+            (dict(CHAT, split="dev"), "only training"),
+            (dict(CHAT, kind="repair"), "kind"),
+            (dict(CHAT, feedback="failed"), "first-answer"),
+            (dict(CHAT, tools=[{}]), "first-answer"),
+        ):
+            with self.subTest(error=error):
+                self.invoke(
+                    self.write([CHAT, row]), extras=["--chat", "--assume-train"], error=error
+                )
+                self.assertFalse(self.out.exists())
+        self.invoke(self.write([CHAT]), error="problem")
+        self.invoke(
+            self.write([CHAT]),
+            extras=["--chat"],
+            mapping={"problem": "text"},
+            error="known training",
+        )
+        self.assertFalse(self.out.exists())
 
     def test_csv_nested_solutions_roundtrip_and_drop_unused_fields(self):
         path = self.root / "custom.csv"

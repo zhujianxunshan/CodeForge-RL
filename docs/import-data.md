@@ -45,13 +45,41 @@ This validates both files and [tokenizes every stage](training.md#check-token-le
 ### Training columns
 
 - Supply JSON arrays, JSONL, CSV or Parquet. Repeat `--input` for shards. Mapping keys are the column names below. Values are source paths such as `response.chosen`. Unmapped names default to themselves. Other fields are dropped.
-- Supply a `problem` statement and a `target` containing a raw Python program or one complete Python code block. DPO also needs a different `rejected` program. CodeForge adds its own prompt. Do not supply a complete chat transcript. If your only solution field is named `code`, map `target` to `code`.
+- Supply a `problem` statement and a `target` containing a raw Python program or one complete Python code block. DPO also needs a different `rejected` program. CodeForge adds its own prompt. For message arrays, use the [chat importer](#import-single-turn-chats). If your only solution field is named `code`, map `target` to `code`.
 - Each `split` must be `train`. For an already isolated training file with no split column, explicitly pass `--assume-train`. It cannot override an existing dev or test label. Supply a stable string or integer `id` to match your catalog. If the field is absent, the importer derives an ID from the exact statement text.
 - Use `kind: first` for direct solutions or `kind: repair` for corrections. Repairs require the failed `code` and nonempty, **public** `feedback`. When `kind` is absent the importer infers a repair from nonempty feedback. Review feedback for hidden material before sharing records with a trainer.
 - `--tasks study/tasks.jsonl` checks the training identity and attaches the test fingerprint. `catalog_checked` records this join. `execution_verified` stays false until you separately verify programs. With no tests, CodeForge cannot verify correctness, split provenance or public feedback.
 - The importer counts exact duplicate normalized records once, rejects contradictory DPO labels for the same task and checks for identical answers after removing fences. It keeps each output private and refuses to overwrite a file. The experiment [coverage summary](experiments.md#check-what-supervision-each-stage-adds) flags exact same-task targets used as rejections across stages. Review differences in whitespace, task identity and test coverage separately.
 
 We converted the [cross-model training inputs](../recipes/codeforge-coder-3b/results/generic/README.md) to each supported source format with nested field names and fenced target programs. Importing with the original task catalog restored all 61 SFT rows and 27 preference pairs byte for byte in each format.
+
+### Import single-turn chats
+
+Use `--chat` for a user problem with an assistant solution or for a pair of comparable assistant answers. The [chat example](../examples/import-data/chat-pairs.json) expresses the [same two problems](../examples/import-data/preferences.json) with an explicit prompt in one row and a shared user message in the other. From the source checkout, use a new `chat-fit` directory for the outputs.
+
+```bash
+codeforge init chat-fit --prepared
+for method in sft dpo; do
+    codeforge import-training --chat --method "$method" \
+        --input examples/import-data/chat-pairs.json \
+        --out "chat-fit/private/$method.jsonl"
+done
+```
+
+Both files should contain two first-answer records. After placing your local model under `chat-fit/models/base`, run `codeforge experiment --config chat-fit/experiment.json --dry-run --until train`. On your own dataset, choose a supported layout.
+
+| Fields | Message roles in order | Methods |
+| --- | --- | --- |
+| `messages` | user, assistant | SFT |
+| `prompt` and `completion` | user in the prompt, assistant in the completion | SFT |
+| `prompt`, `chosen` and `rejected` | user in the prompt, one assistant per answer | SFT or DPO |
+| `chosen` and `rejected` | user, assistant on both sides, with identical user text | SFT or DPO |
+
+Every field in this table holds an array, even for a single message. Each message must have only `role` and a nonempty text `content`. In CSV encode the arrays as JSON. Map nonstandard column names with `--mapping`, for instance `{"id":"task_id","messages":"data.dialogue"}`. Omit the default flat mapping from `init --prepared` when using these layouts.
+
+SFT keeps the chosen side of a pair. The importer treats the complete user text as the problem statement and expects raw Python or one fenced Python block from the assistant. Training and inference rebuild prompts using the model profile. System messages, tool calls, multimodal content and multi-turn histories cannot be represented here. For feedback-based repairs use the explicit `code` and `feedback` columns above. The same training split and optional catalog checks apply.
+
+We encoded 61 first-answer SFT rows and 27 preference pairs as the four layouts above. Importing JSON, JSONL, CSV and Parquet with the task catalog reproduced the original training files byte for byte in all 16 checks.
 
 ## Check overlap before training
 

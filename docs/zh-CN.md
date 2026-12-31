@@ -27,6 +27,8 @@ for method in sft dpo; do
 done
 ```
 
+如果原始数据是单轮对话，可用 [`import-training --chat`](import-data.md#import-single-turn-chats) 导入 `messages`、`prompt` 与 `completion`，或带有 `chosen` 和 `rejected` 的对话偏好对。每条用户消息只放题面，助手消息放程序。两侧各自带题面时必须逐字相同。训练会按所选模型的格式重建提示。多轮修复数据请单独提供错误代码与公开报错。
+
 已有 CodeForge 格式的 `sft.jsonl` 和 `dpo.jsonl` 时，运行初始化命令后直接将文件放到 `fit/private/`。将本地基座放到 `fit/models/base`。默认配置使用 CUDA 和模型的对话模板。无对话模板时，将 `fit/experiment.json` 中的 `profile` 改为 `plain`。用小模型在 CPU 上试跑时，将 `device` 改为 `cpu`。
 
 ```bash
