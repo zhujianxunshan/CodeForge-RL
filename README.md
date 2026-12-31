@@ -42,6 +42,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | Problems with supplied Python solutions | [Judge training solutions alongside model attempts](docs/import-data.md#use-solutions-already-in-the-dataset) |
 | Labeled solutions or chosen/rejected columns | `codeforge init fit --prepared` creates an [SFT and DPO project](docs/import-data.md#import-labeled-sft-or-preference-data) with a field map and optional token checks |
 | Single-turn chat solutions or preference pairs | [Import message arrays](docs/import-data.md#import-single-turn-chats) and check that both answers address the same problem |
+| Successful repairs and independently sampled solutions | [Match correct programs for the same task](docs/solution-sources.md) and train three SFT → RPO variants |
 | Existing SFT, DPO or GRPO files | [Recheck training labels against executable tests](docs/verify-data.md) |
 | A GPU for generation and a private test catalog | [Batch questions and retry only public failures](docs/batch-inference.md) |
 | A GPU trainer and a separate private judge | [Exchange GRPO batches and binary rewards](docs/separate-judge.md) without copying tests to the GPU |

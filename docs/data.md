@@ -90,7 +90,7 @@ Inspect `audit.json` before training. It counts the training trials considered, 
 
 To compare the three pools with the default profile, train a separate adapter from the **same base** for each. Keep evaluation prompts, failure inputs, decoding budgets and judge settings fixed. Report example counts and optimizer steps. A larger mixed pool may give the model more updates. Match training budgets across variants before attributing a difference to the choice of prompt types. The historical `coder-3b` SFT runs used repair records. The profile also accepts genuine first-answer SFT examples in full optimizer batches.
 
-A [matched-target experiment](../recipes/codeforge-coder-3b/results/targets/protocol.md) asks a more specific question. When the problem-only prompt is identical, does it help to use an answer actually written on the first try? The design fixes the problem, row position and number of updates, then compares a verified correction with a verified first answer.
+A [matched-target experiment](../recipes/codeforge-coder-3b/results/targets/protocol.md) asks a more specific question. When the problem-only prompt is identical, does it help to use an answer actually written on the first try? The design fixes the problem, row position and number of updates, then compares a verified correction with a verified first answer. [Build the three aligned pools and run SFT followed by RPO](solution-sources.md).
 
 ## How selection works
 

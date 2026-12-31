@@ -141,6 +141,12 @@ python examples/matched_sft.py --model models/base --data runs/repairs/sft.jsonl
     --batch 8 --seeds 17 29 43 --out runs/prompts --dry-run
 ```
 
+### 首答训练该用什么样的正确代码
+
+把一次成功修复当成标准答案时，去掉错误程序和反馈后，它仍然是一份看过错误才写出的代码。为了检验答案来源的影响，可以固定每一行的题目，在相同的题面提示下，分别监督原来的修复答案和一份独立生成、通过同一套测试的首答。保留纯修复组作参照。
+
+[数据构建和训练脚本](solution-sources.md)会按题目和 Python 语法树去重，排除已用于训练的程序，按代码长度配对，先做 SFT，再使用同一份偏好数据做 RPO。在 3B 实验里，1,824 条样本中有 682 条匹配成功，涉及 339 道题。替换前后两组输入均为 888,916 个 token，答案总量只差 14 个 token。单条答案仍有长短差异，详见[样本核验](../recipes/codeforge-coder-3b/results/targets/data-audit.json)。
+
 ### 读懂评测与选型
 
 每个候选模型先独立解题，只在公开样例明确失败时重试一次。开启 `fixed_repairs: true` 后，还会单独给每个候选模型同一批基座错误程序和公开反馈，便于区分首答变化和修复能力变化。只有隐藏测试失败、输出无效的程序都不获得重试。

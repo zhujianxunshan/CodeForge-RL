@@ -1,0 +1,69 @@
+{
+  "builder": "1abe0efa1f9d7562a16f4428dc9cea5d464f4352512b7abb284aa4fdafa4f753",
+  "conflicts_after_overlap": 0,
+  "digests": {
+    "fresh": "ec2e3e362ed61746fd845bd3502e25c18fa293a049159232592c9b5f037f4ed7",
+    "relabel": "0d686d987a10c8cee50347c9cf3b26a821cf40d27b546752a37b52d404f37272",
+    "repair": "253f30f556110487638a56db9f2d5606fc331059c73c9d18101868e191a740e7"
+  },
+  "distinct_parsed_passes": 1073,
+  "eligible_solutions": 1030,
+  "excluded_overlap": 43,
+  "first_attempts": 7112,
+  "first_passes": 1107,
+  "fresh_lexical_tokens": 65622,
+  "matched_exact_sources": {
+    "adapter_only": 217,
+    "base_only": 459,
+    "both": 6
+  },
+  "matched_rows": 682,
+  "matched_tasks": 339,
+  "matched_token_change": {
+    "absolute_mean": 26.964809384164223,
+    "maximum": 141,
+    "median": 1.0,
+    "minimum": -185,
+    "net": 14
+  },
+  "max_ratio": 1.4,
+  "model_tokens": {
+    "fresh": {
+      "first": 682,
+      "first_targets": 84479,
+      "input": 888916,
+      "longest": 2076,
+      "prompt_sha256": "4980ba8ed48f422c9aa3ffbf995a7d34f3bfb4452556765b57e0db52d3e4ee93",
+      "repair": 1142,
+      "target": 240943,
+      "target_sha256": "8393f4e2d3574deaa55a9c2a40259ec081842f284b57871251c525022a61cded"
+    },
+    "relabel": {
+      "first": 682,
+      "first_targets": 84465,
+      "input": 888916,
+      "longest": 2076,
+      "prompt_sha256": "4980ba8ed48f422c9aa3ffbf995a7d34f3bfb4452556765b57e0db52d3e4ee93",
+      "repair": 1142,
+      "target": 240929,
+      "target_sha256": "ca7c748fd4509d784cef6bb7138b1f786b9929d5e63fb0547363ccbcadeca539"
+    },
+    "repair": {
+      "first": 0,
+      "first_targets": 0,
+      "input": 1008117,
+      "longest": 2076,
+      "prompt_sha256": "26b5f5b6dcaa81e6bc888740d20dabe40799c9f2e9a7c3ea148aac93ea2b8e68",
+      "repair": 1824,
+      "target": 240929,
+      "target_sha256": "ca7c748fd4509d784cef6bb7138b1f786b9929d5e63fb0547363ccbcadeca539"
+    }
+  },
+  "preference_rows": 1840,
+  "preference_sha256": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+  "protocol": "f7564f6c7b84ca9ec5c101f5be6cc156fd8c8a5714c55ee654960d0afd3d5e71",
+  "public_builder": "06adbdb1f2a768be4f4e8eb19e62f07bb81bf12936f1ea66d66b83d129ca39a8",
+  "replaced_lexical_tokens": 65175,
+  "rows": 1824,
+  "tasks": 465
+}
