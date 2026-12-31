@@ -1,16 +1,22 @@
 """Single-device PEFT training on the same prompts used for sampling."""
 
 import difflib
+import hashlib
 import inspect
 import json
 import random
 import sys
+from collections import Counter
+from importlib.metadata import version
 
 import torch
 from peft import LoraConfig, PeftModel, get_peft_model
 from torch.nn import functional as F
-from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+from transformers import GenerationConfig
 
+from codeforge import __version__
+from codeforge.generation import load_local
+from codeforge.io import case_digest, digest, dump
 from codeforge.prompts import prompt, extract
 
 
@@ -21,12 +27,7 @@ def load(args):
         raise RuntimeError("CUDA is unavailable")
     dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float32
     torch.manual_seed(args.seed)
-    tok = AutoTokenizer.from_pretrained(args.model, local_files_only=True)
-    if not tok.chat_template or tok.eos_token_id is None:
-        raise ValueError("Provide a chat tokenizer with a template and EOS token")
-    base = AutoModelForCausalLM.from_pretrained(
-        args.model, local_files_only=True, torch_dtype=dtype, use_safetensors=True
-    ).to(device)
+    tok, base = load_local(args.model, device, dtype)
     if args.adapter:
         if not (args.adapter / "adapter_model.safetensors").is_file():
             raise ValueError("Expected a local PEFT adapter in safetensors format")
@@ -155,10 +156,11 @@ def rollout(model, tok, judge, tasks, row, args):
     responses = sample(model, tok, row["prefix"], args)
     rewards = [reward(tok, judge, tasks[row["id"]], answer) for answer in responses]
     if min(rewards) == max(rewards):
-        return []
+        return [], sum(rewards)
     values = torch.tensor(rewards, dtype=torch.float32)
     advantages = (values - values.mean()) / values.std(unbiased=False)
-    return [(row["prefix"], answer, adv) for answer, adv in zip(responses, advantages.tolist())]
+    samples = [(row["prefix"], answer, adv) for answer, adv in zip(responses, advantages.tolist())]
+    return samples, sum(rewards)
 
 
 def step(model, optimizer):
@@ -181,6 +183,36 @@ def grpo_batch(model, optimizer, samples, args):
         step(model, optimizer)
 
 
+def _file_hash(path):
+    value = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(block)
+    return value.hexdigest()
+
+
+def _manifest(args, rows, tasks, model, judge):
+    """Record settings and input identities without writing prompts or local paths."""
+    keys = ["seed", "epochs", "batch", "lr", "max_length"]
+    keys += {"sft": ["edit_weight", "copy_penalty"], "dpo": ["beta"],
+             "grpo": ["samples", "max_new_tokens", "temperature", "timeout"]}[args.method]
+    options = {k: getattr(args, k) for k in keys}
+    options["rank"] = model.peft_config["default"].r
+    record = {
+        "version": __version__, "method": args.method, "options": options,
+        "device": str(model.device), "dtype": str(model.dtype), "model_type": model.config.model_type,
+        "dependencies": {name: version(name) for name in ("torch", "peft", "transformers")},
+        "normalized_rows_sha256": digest(rows), "kinds": dict(Counter(r["kind"] for r in rows)),
+        "parent_adapter_sha256": _file_hash(args.adapter / "adapter_model.safetensors") if args.adapter else None,
+    }
+    if tasks:
+        ids = sorted({r["id"] for r in rows})
+        record["training_cases_sha256"] = digest([(name, case_digest(tasks[name])) for name in ids])
+    if judge is not None:
+        record["image_id"] = str(judge.image)
+    return record
+
+
 def run(args, rows, tasks):
     from codeforge.judge import DockerJudge
 
@@ -191,6 +223,7 @@ def run(args, rows, tasks):
     context = getattr(model.config, "max_position_embeddings", None)
     if context:
         args.max_length = min(args.max_length, context)
+    manifest = _manifest(args, rows, tasks, model, judge)
     data = [encode(tok, row, args) for row in rows]
     if args.method == "dpo":
         # Score before any updates, including when continuing an existing adapter.
@@ -202,18 +235,24 @@ def run(args, rows, tasks):
     optimizer = torch.optim.AdamW(params, lr=args.lr, weight_decay=0.0)
     rng = random.Random(args.seed)
     steps = 0
+    totals = Counter()
     for epoch in range(args.epochs):
         rng.shuffle(data)
         for start in range(0, len(data), args.batch):
             batch = data[start:start + args.batch]
             if args.method == "grpo":
                 samples = []
+                successes = 0
                 for row in batch:
-                    samples.extend(rollout(model, tok, judge, tasks, row, args))
+                    group, passed = rollout(model, tok, judge, tasks, row, args)
+                    samples.extend(group)
+                    successes += passed
                 if samples:
                     grpo_batch(model, optimizer, samples, args)
                     steps += 2
-                stats = {"mixed_groups": len(samples) // args.samples}
+                stats = {"mixed_groups": len(samples) // args.samples, "groups": len(batch),
+                         "passes": successes, "rollouts": len(batch) * args.samples}
+                totals.update(stats)
             else:
                 total = 0.0
                 for row in batch:
@@ -230,11 +269,14 @@ def run(args, rows, tasks):
             print(json.dumps(dict(epoch=epoch + 1, steps=steps, **stats)), file=sys.stderr, flush=True)
 
     if not steps:
-        raise ValueError("No mixed-reward groups. GRPO performed no updates")
+        raise ValueError(f"No mixed-reward groups. {totals['passes']}/{totals['rollouts']} rollouts "
+                         "passed. GRPO performed no updates")
     if any(not torch.isfinite(p).all() for p in params):
         raise FloatingPointError("Non-finite adapter parameters")
-    args.out.mkdir(parents=True, exist_ok=False)
+    args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
     model.save_pretrained(args.out, safe_serialization=True)
     result = {"method": args.method, "rows": len(data), "steps": steps,
-              "trainable": sum(p.numel() for p in params), "out": str(args.out)}
-    return result
+              "trainable": sum(p.numel() for p in params), **totals}
+    manifest.update(result, adapter_sha256=_file_hash(args.out / "adapter_model.safetensors"))
+    dump(args.out / "training.json", manifest)
+    return dict(result, out=str(args.out))

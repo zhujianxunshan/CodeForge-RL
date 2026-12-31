@@ -51,6 +51,8 @@ Use one JSON object per line. Each task has a stable ID, a split (`train`, `dev`
 {"id":"double","split":"train","problem":"Read an integer n and print twice its value.","public":[{"input":"2\n","output":"4\n"}],"hidden":[{"input":"-7\n","output":"-14\n"}]}
 ```
 
+Already have a local CodeContests export? [Import it](docs/collection.md#import-a-local-codecontests-export) with `codeforge import-codecontests --train train.jsonl --dev valid.jsonl --out tasks.jsonl`. The importer reads test cases and descriptions and leaves out contestant submissions.
+
 You can supply your own programs, or use a local Hugging Face chat model. For the latter, install the training extra and prepare a [dedicated Docker judge](docs/judge.md). The example below assumes a local model, enough memory for one device and a pre-pulled Python image. Increase the sample count when you need more successes or failures per problem.
 
 ```bash

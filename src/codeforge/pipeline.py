@@ -166,15 +166,22 @@ def run_stage(args):
     if args.command in ("judge", "run"):
         judge = DockerJudge(image=args.image, timeout=args.timeout)
         judge.preflight()
-    if args.command != "judge":
-        if not math.isfinite(args.temperature) or args.temperature < 0 or args.max_new_tokens < 1:
-            raise ValueError("Invalid generation limits")
+    if args.command != "judge" and (
+            not math.isfinite(args.temperature) or args.temperature < 0 or args.max_new_tokens < 1):
+        raise ValueError("Invalid generation limits")
     directory = _checkpoint(args, tasks, jobs, judge)
     if args.command != "judge" and any(
             not (directory / f"{i}.json").exists() and (
                 args.command != "repair" or eligible(job["first"])) for i, job in enumerate(jobs)):
         from .generation import load_generator
-        generate = load_generator(args)
+        try:
+            generate = load_generator(args)
+        except (ValueError, RuntimeError, OSError, ImportError):
+            # No trial has started. Leave a previous run's journal untouched.
+            if not args.resume:
+                (directory / "run.json").unlink()
+                directory.rmdir()
+            raise
 
     def work(index):
         job = jobs[index]

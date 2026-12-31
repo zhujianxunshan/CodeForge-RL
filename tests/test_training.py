@@ -92,10 +92,19 @@ class TrainerSmoke(unittest.TestCase):
 
         args = arguments(self.root, "sft", [FIRST, dict(REPAIR, target="print(2)"), FIRST])
         self.assertEqual(train(args)["steps"], 2)
+        record = json.loads((args.out / "training.json").read_text())
+        self.assertEqual(record["kinds"], {"first": 2, "repair": 1})
+        self.assertEqual(record["options"]["rank"], 2)
+        self.assertIsNone(record["parent_adapter_sha256"])
+        self.assertNotIn(str(self.root), json.dumps(record))
+        self.assertNotIn("print(3)", json.dumps(record))
         sft = load_file(str(args.out / "adapter_model.safetensors"))
         self.assertTrue(any(t.any() for name, t in sft.items() if "lora_B" in name))
         args = arguments(self.root, "dpo", [PAIR], "--adapter", str(args.out))
         self.assertEqual(train(args)["steps"], 1)
+        new = json.loads((args.out / "training.json").read_text())
+        self.assertEqual(new["parent_adapter_sha256"], record["adapter_sha256"])
+        self.assertNotEqual(new["adapter_sha256"], record["adapter_sha256"])
         dpo = load_file(str(args.out / "adapter_model.safetensors"))
         self.assertTrue(any(not torch.equal(sft[name], dpo[name]) for name in sft))
 
@@ -117,7 +126,12 @@ class TrainerSmoke(unittest.TestCase):
                 train(args)
             self.assertFalse(args.out.exists())
             mock.return_value.side_effect = [{"status": "pass"}, {"status": "wrong_answer"}]
-            self.assertEqual(train(args)["steps"], 2)
+            result = train(args)
+            self.assertEqual(result["steps"], 2)
+            self.assertEqual(result["rollouts"], 2)
+            self.assertEqual(result["passes"], 1)
+            self.assertEqual(result["mixed_groups"], 1)
+            self.assertEqual(result["groups"], 1)
             state = load_file(str(args.out / "adapter_model.safetensors"))
             self.assertTrue(any(t.any() for name, t in state.items() if "lora_B" in name))
 

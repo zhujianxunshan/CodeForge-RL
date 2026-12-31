@@ -5,8 +5,7 @@ import re
 from pathlib import Path
 
 
-def read_jsonl(path):
-    records = []
+def iter_jsonl(path):
     with Path(path).open(encoding="utf-8") as stream:
         for line_no, line in enumerate(stream, 1):
             if not line.strip():
@@ -17,8 +16,11 @@ def read_jsonl(path):
                 raise ValueError(f"Invalid JSON at {path}:{line_no}") from exc
             if not isinstance(row, dict):
                 raise ValueError(f"Expected object at {path}:{line_no}")
-            records.append(row)
-    return records
+            yield row
+
+
+def read_jsonl(path):
+    return list(iter_jsonl(path))
 
 
 def dump(path, data, *, lines=False):
@@ -29,8 +31,10 @@ def dump(path, data, *, lines=False):
 
 
 def digest(data):
-    encoded = json.dumps(data, ensure_ascii=False, sort_keys=True, default=str).encode()
-    return hashlib.sha256(encoded).hexdigest()
+    fingerprint = hashlib.sha256()
+    for piece in json.JSONEncoder(ensure_ascii=False, sort_keys=True, default=str).iterencode(data):
+        fingerprint.update(piece.encode())
+    return fingerprint.hexdigest()
 
 
 def case_digest(task):

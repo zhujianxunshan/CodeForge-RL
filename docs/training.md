@@ -32,6 +32,8 @@ codeforge train --method dpo --model "$MODEL" --adapter adapters/sft \
 
 Both stages accept a local starting adapter. Omitting `--adapter` creates fresh LoRA weights at rank 16 and alpha 32. Changing `--rank` sets alpha to twice that value for fresh adapters. Each run starts a new AdamW optimizer. The output directory contains a PEFT adapter that requires the same base model and tokenizer for inference. PEFT metadata can include local model paths, so inspect it before publication.
 
+Each adapter includes a `training.json` manifest with effective settings, dependency versions, example counts, normalized training-row digest and SHA-256 hashes for the input and saved adapter weights. Providing `--tasks` adds a digest of the cases used by those training tasks. GRPO records the judge image ID, total completions, passes, groups and groups with varied rewards. This manifest omits prompts and local paths. Keep a separate record of the exact base model revision.
+
 GRPO samples new programs during training. Prepare the [Docker judge](judge.md) and a trusted local image first. The following command creates a separate branch from SFT so you can compare its performance to the DPO branch with the same evaluation settings.
 
 ```bash

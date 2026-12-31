@@ -105,6 +105,14 @@ class StageTests(unittest.TestCase):
         self.assertEqual(load.call_count, 1)
 
     @patch("codeforge.generation.load_generator")
+    def test_startup_error_does_not_reserve_the_output(self, load):
+        load.side_effect = RuntimeError("missing training dependencies")
+        with self.assertRaisesRegex(RuntimeError, "missing training"):
+            self.stage("generate")
+        self.assertFalse(self.partial.exists())
+        self.assertFalse(self.out.exists())
+
+    @patch("codeforge.generation.load_generator")
     def test_interruption_resume_and_seed_guard(self, load):
         load.return_value.side_effect = ["print(0)", RuntimeError("interrupted"), "print(1)"]
         with self.assertRaisesRegex(RuntimeError, "interrupted"):

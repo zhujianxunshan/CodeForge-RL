@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import __version__, training
 from .build import build
+from .catalog import import_contests
 from .io import dump, load_tasks, read_jsonl
 from .metrics import markdown, report
 from .pipeline import run_stage
@@ -56,6 +57,12 @@ def configure():
     example.add_argument("--out", type=Path, default=Path("runs/demo"), help="New demo directory")
     check = commands.add_parser("validate", help="Validate a problem catalog and show split sizes")
     check.add_argument("--tasks", type=Path, required=True)
+    convert = commands.add_parser("import-codecontests", help="Convert local CodeContests JSONL exports")
+    for split in ("train", "dev", "test"):
+        convert.add_argument(f"--{split}", type=Path, help=f"Local source JSONL for the {split} split")
+    convert.add_argument("--include-generated", action="store_true", help="Also use generated tests")
+    convert.add_argument("--limit", type=int, help="Take at most this many usable tasks per split")
+    convert.add_argument("--out", type=Path, required=True, help="New task catalog JSONL")
     for name, description in (
         ("generate", "Generate independent first answers from a local model"),
         ("judge", "Score Python submissions in Docker"),
@@ -113,6 +120,9 @@ def dispatch(args):
     if args.command == "validate":
         tasks = load_tasks(args.tasks)
         return {s: sum(t["split"] == s for t in tasks) for s in ("train", "dev", "test")}
+    if args.command == "import-codecontests":
+        sources = {s: getattr(args, s) for s in ("train", "dev", "test") if getattr(args, s)}
+        return import_contests(sources, args.out, args.include_generated, args.limit)
     if args.command == "build-data":
         return write_data(read_jsonl(args.input), args.out, args.max_ratio, args.per_task)
     if args.command == "evaluate":

@@ -49,6 +49,13 @@ cat runs/demo/evaluation/report.md
 {"id":"double","split":"train","problem":"读入整数 n，输出它的两倍。","public":[{"input":"2\n","output":"4\n"}],"hidden":[{"input":"-7\n","output":"-14\n"}]}
 ```
 
+如果已有获授权的 CodeContests 本地 JSONL 文件，可用下面的命令按数据划分导入。示例每个划分最多取 20 道可用题，移除 `--limit` 可读取全部。导入器默认使用公开和私有用例，不导入参赛者提交。需要先排除交互题、多解题或依赖特殊判题器的题目。详见[导入格式](collection.md#import-a-local-codecontests-export)。
+
+```bash
+codeforge import-codecontests --train train.jsonl --dev valid.jsonl --test test.jsonl \
+    --limit 20 --out runs/catalog.jsonl
+```
+
 如果已有模型生成的程序，按下面的格式写入 `candidates.jsonl`。同题的 `trial` 不得重复。程序字段直接写 Python 源码。
 
 ```json
@@ -97,6 +104,8 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
 - GRPO 对每个输入重新生成一组程序，在训练题上判题，以是否完全通过作为奖励。全组奖励相同则跳过。整次训练没有有效更新时不会保存适配器。
 
 采集被中断时可以用同一命令追加 `--resume`。训练在最后一个 epoch 后保存，尚不支持恢复优化器状态。三种训练方式可以分开使用，先检查 `counts.json` 中对应样本是否充足。
+
+每个适配器目录包含 `training.json`，记录超参数、依赖版本、训练数据指纹和适配器权重校验值。GRPO 还记录执行通过数和有效分组数。正式实验应另行记录基座模型的准确版本。分享适配器前请检查 PEFT 自动生成的模型卡和配置文件，其中可能含有本地路径。
 
 ## 怎么判断有没有进步
 

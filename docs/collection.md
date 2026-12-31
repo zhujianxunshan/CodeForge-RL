@@ -35,6 +35,24 @@ Each object in `tasks.jsonl` needs the following fields.
 
 Run `codeforge validate --tasks tasks.jsonl`. The validator rejects duplicate IDs, repeated inputs within one task, conflicting expectations, oversized cases and equal problem text across splits after whitespace normalization. Review near-duplicates, translations and validity of the checker separately.
 
+## Import a local CodeContests export
+
+For a [CodeContests](https://github.com/google-deepmind/code_contests) dataset you are allowed to use, export each split to local JSONL. The command below takes up to 20 usable problems per supplied split. Omit `--limit` to process each full file. Review problems for deterministic stdin/stdout scoring first. A problem that permits many correct outputs or requires interactive judging needs a different checker.
+
+```bash
+codeforge import-codecontests --train train.jsonl --dev valid.jsonl --test test.jsonl \
+    --limit 20 --out runs/catalog.jsonl
+codeforge validate --tasks runs/catalog.jsonl
+```
+
+The command streams the input. It reads `name`, `description`, `public_tests` and `private_tests`. Pass `--include-generated` to add `generated_tests` as hidden cases. Each test group can contain parallel input/output arrays or a list of input/output objects. A minimal synthetic source line follows.
+
+```json
+{"name":"double","description":"Read an integer n and print twice its value.","public_tests":{"input":["2\n"],"output":["4\n"]},"private_tests":{"input":["-7\n"],"output":["-14\n"]}}
+```
+
+The public copy of a repeated input takes precedence. Conflicting outputs, cases beyond the judge limits, or missing distinct public and hidden cases cause the whole problem to be skipped. The summary counts each reason. Malformed records, duplicate IDs or matching descriptions across selected splits stop the import before the output appears. Review these checks and near-duplicates before training. The importer omits all solution fields. It does not download, redistribute or license any dataset.
+
 ## Use your own generation backend
 
 Save one candidate per line. A trial is a nonnegative integer unique within a task. Optional `problem` and `split` fields must match the catalog. Supply raw Python strings with no Markdown fences. Omit `repair` or use JSON `null` for an attempt without a retry.

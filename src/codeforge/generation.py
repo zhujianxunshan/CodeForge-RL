@@ -2,6 +2,21 @@
 import math
 
 
+def load_local(path, device, dtype):
+    """Share the tokenizer, weight format and Transformers API across stages."""
+    from transformers import AutoModelForCausalLM, AutoTokenizer, __version__
+
+    tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=False)
+    if not tokenizer.chat_template or tokenizer.eos_token_id is None:
+        raise ValueError("Use a tokenizer with a chat template and EOS token")
+    # Transformers 4.56 renamed torch_dtype to dtype.
+    param = "dtype" if tuple(map(int, __version__.split(".")[:2])) >= (4, 56) else "torch_dtype"
+    model = AutoModelForCausalLM.from_pretrained(
+        path, local_files_only=True, use_safetensors=True, trust_remote_code=False, **{param: dtype}
+    ).to(device)
+    return tokenizer, model
+
+
 def load_generator(args):
     if not args.model.is_dir() or (args.adapter and not args.adapter.is_dir()):
         raise ValueError("Use local model and adapter directories")
@@ -11,7 +26,7 @@ def load_generator(args):
         raise ValueError("Invalid generation limits")
     try:
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig
+        from transformers import GenerationConfig
         if args.adapter:
             from peft import PeftModel
     except ImportError as exc:
@@ -30,12 +45,7 @@ def load_generator(args):
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     elif device == "mps":
         dtype = torch.float16
-    tok = AutoTokenizer.from_pretrained(args.model, local_files_only=True)
-    if not tok.chat_template or tok.eos_token_id is None:
-        raise ValueError("Use a tokenizer with a chat template and EOS token")
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model, local_files_only=True, use_safetensors=True, torch_dtype=dtype
-    ).to(device)
+    tok, model = load_local(args.model, device, dtype)
     if args.adapter:
         model = PeftModel.from_pretrained(model, str(args.adapter), local_files_only=True)
     model.eval()
