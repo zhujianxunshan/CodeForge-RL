@@ -98,6 +98,10 @@ This full comparison assumes both models have observable failures. For a perfect
 
 `compare.py` rejects missing trials, modified first verdicts in the fixed arm and incomplete retry masks. It exports numeric counts grouped by contest. A paired bootstrap samples whole contests with replacement 10,000 times with seed 17. Repeated attempts stay together. Each question contributes equally to the mean. The fixed repair metric uses only questions with at least one observable error. Intervals describe the selected problems and frozen checkpoints. They omit retraining variance.
 
+## How to check the training math
+
+Run the [CPU cross-check](../../docs/training.md#cross-check-the-research-implementation) against a pinned checkout of the original project. It compares losses, gradients and updates on synthetic inputs. Separately, the archived inputs were checked across all three stages, including the labels and token weights for 8,192 repairs, 384 rollout prompts and 4,096 DPO completions. See the [preparation guide](data.md) for details.
+
 ## Where the adapter came from
 
 Early repair training reduced copying. Independent solving still lagged on some external subsets. The last stage used first attempts already collected during repair data generation. A passing program and a comparably long wrong answer for the same problem formed a preference pair. The model saw only the problem statement in that stage.

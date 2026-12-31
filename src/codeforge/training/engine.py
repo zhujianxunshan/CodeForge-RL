@@ -158,6 +158,11 @@ def pair_margin(model, row):
     return good - bad
 
 
+def dpo_loss(model, row, beta):
+    """Score the chosen/rejected margin relative to the frozen starting policy."""
+    return F.softplus(-beta * (pair_margin(model, row) - row["reference"]))
+
+
 @torch.no_grad()
 def sample(model, tok, prefix, args):
     profile = args.profile == "coder-3b"
@@ -373,8 +378,7 @@ def _fit(args, rows, tasks, tok, model, judge):
                         scale = len(batch) * sum(row["weights"]) / total_weight if profile else 1.0
                         loss = sft_loss(model, row, args.copy_penalty, ce_scale=scale)
                     else:
-                        margin = pair_margin(model, row) - row["reference"]
-                        loss = F.softplus(-args.beta * margin)
+                        loss = dpo_loss(model, row, args.beta)
                     (loss / len(batch)).backward()
                     total += loss.item()
                 step(model, optimizer)

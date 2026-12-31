@@ -50,6 +50,18 @@ The optional `--profile coder-3b` applies to `train`, `generate`, `repair` and `
 
 The profile uses AdamW with betas (0.9, 0.95), rank 16, alpha 32 and one epoch of full batches. SFT normalizes cross-entropy across weighted answer tokens in the whole batch. The additional copy penalty stays per example. SFT has 7% warmup with a minimum of two steps and cosine decay to 15% of peak. GRPO keeps the supplied order and rolls out repairs. DPO compares first answers with a frozen reference. The [3B recipe](../recipes/codeforge-coder-3b/README.md) gives stage commands, provenance checks and the differences from the original implementation.
 
+### Cross-check the research implementation
+
+The optional [CPU comparison](../examples/check_objectives.py) imports training functions from a trusted checkout of the original project. Use the training dependencies and run from this repository's root. No model weights, Docker or third-party training rows are needed.
+
+```bash
+git clone https://github.com/zhujianxunshan/CodeRepair-PostTraining.git runs/reference
+git -C runs/reference checkout --detach 79b9125b8303e6d227aaa9b8bce4b823e4f9b890
+python examples/check_objectives.py --reference runs/reference
+```
+
+The two implementations receive matching tiny networks and synthetic sequences over 12 seeds. The script compares SFT and DPO losses and gradients, then checks the parameters after both GRPO updates. It fixes the sampled responses and reward labels and uses a large SGD step to exercise clipping. The tolerance is 1e-5 relative and 1e-6 absolute in FP32. Real training uses AdamW, and full-scale results also depend on sampling, mixed precision and the judge.
+
 ## What each method optimizes
 
 The following settings describe the default profile.
@@ -70,6 +82,6 @@ The following settings describe the default profile.
 
 - Every data row must have `split=train`. Supplying `--tasks` checks the task ID, exact problem text and training split. GRPO requires this file. Additional cases on training tasks supply rewards. Keep evaluation tasks separate and check for near-duplicates before collecting data.
 - `--device auto` selects CUDA if available and CPU otherwise. CUDA uses BF16 when supported. CPU uses FP32. The full model, one training example or DPO pair, and the generated group for a GRPO prompt must fit on one device. Reduce `--samples` or the rollout length for GRPO memory pressure. Container startup time can dominate small tasks.
-- `--batch` counts training rows. Gradients accumulate one row at a time. The last partial batch is retained. The global gradient norm is clipped at 1. The learning rate stays constant.
-- `--max-length` defaults to 4,096 tokens including prompt and answer, capped by the model context. Overlong examples fail validation. GRPO reserves the entire `--max-new-tokens` budget before sampling.
-- Each epoch shuffles the data using `--seed` (default 17). Training progress goes to stderr. Record data versions, model revisions, hardware, image digest and arguments alongside the adapter to compare runs. The trainer saves only after the final epoch and has no mid-run optimizer recovery.
+- `--batch` counts training rows. Gradients accumulate one row at a time. The default profile keeps the last partial batch and uses a constant learning rate. The 3B profile requires full batches and schedules the SFT learning rate. The global gradient norm is clipped at 1.
+- `--max-length` defaults to 4,096 tokens (3,650 for `coder-3b`) including prompt and answer, capped by the model context. Overlong examples fail validation. GRPO reserves the entire `--max-new-tokens` budget before sampling.
+- Each epoch shuffles the data using `--seed` (default 17) except that 3B GRPO retains input order and 3B DPO defaults to seed 43. Training progress goes to stderr. Record data versions, model revisions, hardware, image digest and arguments alongside the adapter to compare runs. The trainer saves only after the final epoch and has no mid-run optimizer recovery.
