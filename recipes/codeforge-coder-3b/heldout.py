@@ -1,6 +1,7 @@
 """Replay an independent comparison with all seeds retained in paired contest draws."""
 
 import argparse
+import hashlib
 import json
 import random
 import re
@@ -15,6 +16,101 @@ CONTROLS = ("base", "grpo", "released")
 FAMILIES = ("p1", "p2", "p3", "p4")
 METRICS = ("first", "final", "first_timeouts", "fixed", "fixed_copies", "fixed_timeouts")
 TRANSFER = ("apps", "taco")
+
+
+STUDIES = {
+    "p1": ("preferences", ("dpo", "rpo", "simpo")),
+    "p2": ("conditioning", ("dpo", "mixed", "public")),
+    "p3": ("anchor", ("solver", "mixed", "anchor")),
+    "p4": ("expansion", ("replay", "copy", "observed")),
+}
+
+
+def _projection(data, names, *, first_only=False):
+    """Sort common contest projections together. Row order depends on all columns."""
+    indexes = [data["cells"].index(k) for k in names]
+    stop = 6 if first_only else len(matrix.FIELDS)
+    return sorted([[block[i][:stop] for i in indexes] for block in data["contests"]])
+
+
+def select_development(studies):
+    """Derive all families, tie breaks and the single demo from dev counts alone."""
+    if set(studies) != set(STUDIES):
+        raise ValueError("Expected all four development studies")
+    ranks, winners, examples = {}, {}, {}
+    common = None
+    for study, (_, arms) in STUDIES.items():
+        data = studies[study]
+        counts = matrix.totals(data)
+        if study == "p4" and len(counts) == 2 * len(SEEDS):
+            arms = ("replay",)
+        expected = {
+            solver + "/" + name
+            for a in arms
+            for name in [a + str(seed) for seed in SEEDS]
+            for solver in (name, "base")
+        }
+        if data["split"] != "dev" or set(counts) != expected:
+            raise ValueError(f"{study} requires the full development grid")
+        fixed = _projection(data, ["base/" + arms[0] + str(SEEDS[0])], first_only=True)
+        if common is None:
+            common = fixed
+        elif common != fixed:
+            raise ValueError("Development contests or frozen first counts changed")
+
+        def key(row):
+            return [-row["final"], -row["first"], row["first_timeouts"]]
+
+        scores = {
+            model: key(counts[f"{model}/{model}"])
+            for arm in arms
+            for model in [arm + str(seed) for seed in SEEDS]
+        }
+        totals = {
+            arm: list(map(sum, zip(*(scores[arm + str(seed)] for seed in SEEDS)))) for arm in arms
+        }
+        # min is stable. The declared arm order and ascending seeds resolve exact ties.
+        winner = min(arms, key=totals.__getitem__)
+        ranks[study] = totals[winner]
+        names = [winner + str(seed) for seed in SEEDS]
+        prefix = study if study in ("p3", "p4") else ""
+        winners[study] = [prefix + name for name in names]
+        examples[study] = prefix + min(names, key=scores.__getitem__)
+    shared = sorted(
+        s + "/" + name for name in ["dpo" + str(seed) for seed in SEEDS] for s in (name, "base")
+    )
+    if _projection(studies["p1"], shared) != _projection(studies["p2"], shared):
+        raise ValueError("P1 and P2 must reuse the same DPO contest counts")
+    main = min(("p3", "p4"), key=ranks.__getitem__)
+    return dict(families=winners, main=main, demo=examples[main], rank=ranks)
+
+
+def verify_development(root, plan):
+    """Check the numeric selection and protocol bytes before opening the test matrix."""
+    root = Path(root)
+    studies = {
+        study: json.loads(
+            (root / "results" / directory / "matrix.json").read_text(encoding="utf-8")
+        )
+        for study, (directory, _) in STUDIES.items()
+    }
+    choice = select_development(studies)
+    if any(plan.get(k) != v for k, v in choice.items()):
+        raise ValueError("Locked decision differs from recomputed development selection")
+    documents = [k for k, _ in STUDIES.values()] + ["heldout", "stability-plan"]
+    fingerprints = {
+        name: hashlib.sha256((root / "protocols" / (name + ".md")).read_bytes()).hexdigest()
+        for name in documents
+    }
+    if plan.get("protocols") != fingerprints:
+        raise ValueError("Protocol digest mismatch")
+    for data in studies.values():
+        reference = matrix.totals(data)[
+            "base/" + next(k.split("/")[1] for k in data["cells"] if k.startswith("base/"))
+        ]
+        if (reference["tasks"], reference["eligible"], len(data["contests"])) != (176, 149, 144):
+            raise ValueError("Expected 176 dev tasks, 149 public failures and 144 contests")
+    return choice
 
 
 def _groups(plan):
@@ -309,6 +405,12 @@ def display(summary, secondary=None):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "--verify-dev",
+        type=Path,
+        metavar="RECIPE_DIR",
+        help="Check the frozen selection against all four dev grids and the original protocol files",
+    )
     p.add_argument("--counts", type=Path, required=True)
     p.add_argument("--selection", type=Path, required=True)
     p.add_argument("--transfer", type=Path)
@@ -321,6 +423,8 @@ def main():
         return json.loads(path.read_text(encoding="utf-8"))
 
     plan = read(opt.selection)
+    if opt.verify_dev:
+        verify_development(opt.verify_dev, plan)
     result = summarize(read(opt.counts), plan, opt.draws, opt.seed)
     secondary = transfer(read(opt.transfer), plan, opt.draws, opt.seed) if opt.transfer else None
     if opt.json:

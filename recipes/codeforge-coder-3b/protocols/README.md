@@ -25,6 +25,10 @@ The [execution recheck](stability-plan.md) was added after observing disagreemen
 
 To check all six original files from this directory, run `shasum -a 256 -c SHA256SUMS` or `sha256sum -c SHA256SUMS`.
 
+### Recomputing the decisions
+
+When the development matrices and the independent counts are present, pass `--verify-dev` and the 3B recipe directory to [heldout.py](../heldout.py). It recomputes all four family choices, the primary comparator and the demonstration seed before it loads test counts. It also compares the DPO control across the two studies and checks the six protocol digests. These aggregate checks cannot recover trial identities or validate model weights. Those checks require the original private files.
+
 ## 中文导读
 
 先比较三种偏好损失，再固定答案、改变错误反馈的比例。复判历史程序发现标签分歧后，重新筛选训练对，研究只给题面的正确答案监督能否减少首答退步，最后比较两种负例。一个是直接复制错误程序，另一个是模型确实修改过、但依旧未通过测试的程序。

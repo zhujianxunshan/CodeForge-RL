@@ -138,6 +138,64 @@ class MatchedPromptTests(unittest.TestCase):
                 contexts.summarize(data, 100)
 
 
+class DevelopmentChoiceTests(unittest.TestCase):
+    def setUp(self):
+        self.grids = {}
+        for code, (_, arms) in heldout.STUDIES.items():
+            names = [a + str(seed) for a in arms for seed in heldout.SEEDS]
+            labels = [s + "/" + m for m in names for s in (m, "base")]
+            blocks = [[[n, 1, n - 1, 0, 1, 0, 1, 0, 0] for _ in labels] for n in (4, 6)]
+            self.grids[code] = dict(
+                cells=labels, contests=blocks, fields=matrix.FIELDS, version=1, split="dev"
+            )
+
+    def test_stable_ties_and_all_seeds(self):
+        before = heldout.select_development(self.grids)
+        self.assertEqual(before["demo"], "p3solver17")
+        self.assertEqual(before["families"]["p2"], before["families"]["p1"])
+        self.assertEqual(before["rank"]["p3"], [-12, -6, 6])
+        self.grids["p4"]["contests"][0][8][6] += 1
+        after = heldout.select_development(self.grids)
+        self.assertEqual(after["families"]["p4"], ["p4copy17", "p4copy29", "p4copy43"])
+        self.assertEqual(after["demo"], "p4copy29")
+        self.assertEqual(after["main"], "p4")
+
+    def test_precedence_of_first_then_timeouts_then_arm_order(self):
+        # Keep final solves tied. One more first solve takes priority over timeouts.
+        row = self.grids["p3"]["contests"][0][12]
+        row[1], row[2], row[6] = 2, 2, 0
+        self.grids["p3"]["contests"][0][6][4] = 0
+        self.assertEqual(heldout.select_development(self.grids)["demo"], "p3anchor17")
+        row[1], row[2], row[6] = 1, 3, 1
+        self.assertEqual(heldout.select_development(self.grids)["demo"], "p3mixed17")
+
+    def test_anonymous_order_and_single_expansion_arm(self):
+        grid = self.grids["p4"]
+        grid["cells"] = grid["cells"][:6]
+        grid["contests"] = [row[:6] for row in grid["contests"]]
+        plan = heldout.select_development(self.grids)
+        self.grids["p2"]["contests"].reverse()
+        self.assertEqual(heldout.select_development(self.grids), plan)
+        self.assertEqual(plan["families"]["p4"][0], "p4replay17")
+
+    def test_wrong_split_missing_arm_or_modified_common_control(self):
+        for variant in ("test", "missing", "changed", "base"):
+            data = copy.deepcopy(self.grids)
+            if variant == "test":
+                data["p1"]["split"] = "test"
+            if variant == "missing":
+                data["p3"]["cells"].pop()
+                for row in data["p3"]["contests"]:
+                    row.pop()
+            if variant == "changed":
+                data["p2"]["contests"][0][0][6] = 0
+            if variant == "base":
+                for row in data["p4"]["contests"][0][1::2]:
+                    row[4] = 0
+            with self.assertRaises(ValueError):
+                heldout.select_development(data)
+
+
 class HeldoutTests(unittest.TestCase):
     def setUp(self):
         names = {"p1": "dpo", "p2": "dpo", "p3": "p3mixed", "p4": "p4replay"}
