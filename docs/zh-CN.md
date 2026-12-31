@@ -12,6 +12,8 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 
 ## 拿自己的数据开始
 
+如果手头已有 SFT 和 DPO 文件，可以直接用[通用配置](../examples/experiments/generic.json)。在配置所在目录准备 `models/base`、`private/sft.jsonl` 和 `private/dpo.jsonl`，运行 `codeforge experiment --config generic.json --until train`。已有 3B 和 7B 的[实测记录](../recipes/codeforge-coder-3b/results/generic/README.md)。分阶段训练后建议在独立开发集上同时检查首答、一次重试和固定错题修复。
+
 训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。
 
 - **混合监督。** `kind: first` 用题面和正确程序训练独立解题，`kind: repair` 额外使用错误程序和公开反馈。SFT 可以混合这两种来源。仅修复样本会计算改动位置权重与复制惩罚。
@@ -54,7 +56,9 @@ codeforge experiment --config "$cfg" --resume
 
 配置中的相对路径以配置文件所在目录为准。预检会读取题库和本地权重文件，核对参数、输入和阶段顺序，不加载模型或启动 Docker。新目录下只运行一次不带 `--until` 的命令即可执行全流程。分阶段运行时，先看各类样本数量。没有同题的正确和错误首答，就没有可用于 DPO 的偏好对。
 
-恢复时，工具会检查模型、配置、输入和已完成阶段的文件摘要。采集中断可以复用已完成的尝试。训练中断会从上一个完整适配器重新开始当前阶段，优化器状态不会恢复。修改数据或超参数后应使用新的输出目录。
+恢复时，工具会检查模型、配置、输入和已完成阶段的文件摘要。采集中断可以复用已完成的尝试。默认从被中断阶段的起始权重重新训练。修改数据或超参数后应使用新的输出目录。
+
+在首次启动前，可以给实验配置中的 SFT、DPO、RPO 或 SimPO 阶段加上 `"checkpoint_every": 25`。这样每 25 次全局参数更新保存一次，最后一次更新也会保存。中断后给原命令加上 `--resume`，即可从最近一次成功写入的快照继续。程序校验数据、模型、配置和快照摘要，恢复 LoRA、AdamW 状态和各进程的随机数状态。DPO 和 RPO 会先用原始父模型重算参考分数。更换硬件可能引入数值差异。快照保存在本地运行目录，完成该阶段后清除。[配置示例与存储开销](experiments.md#resume-inside-a-training-stage)
 
 ### 固定正确代码，只改变训练提示
 
@@ -235,7 +239,7 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
 - DPO 对比同题的独立正确首答和错误首答。用训练前的模型预先计算参考分数，节省一份模型驻留内存。
 - GRPO 对每个输入重新生成一组程序，在训练题上判题，以是否完全通过作为奖励。全组奖励相同则跳过。整次训练没有有效更新时不会保存适配器。
 
-采集被中断时可以用同一命令追加 `--resume`。训练在最后一个 epoch 后保存，尚不支持恢复优化器状态。三种训练方式可以分开使用，先检查 `counts.json` 中对应样本是否充足。
+采集被中断时可以用同一命令追加 `--resume`。单独调用 `train` 时，在最后一个 epoch 后保存适配器。需要阶段内恢复时，请使用带 `checkpoint_every` 的 `experiment` 配置。三种训练方式可以分开使用，先检查 `counts.json` 中对应样本是否充足。
 
 要排查模型是否偏向修复，可以用同一份判题记录，分别指定 `build-data --sft-source first`、`repair` 和 `mixed`，输出到三个目录。它只改变 SFT 选择，另外三份文件保持一致。查看 `audit.json`，核对入选的首答、修复、两者覆盖的题数和缺失测试指纹的记录数。混合模式不会强行凑成一比一。对照训练时还应控制更新步数和训练预算。[完整示例](data.md#compare-first-answer-repair-only-and-mixed-sft)可直接在自编样例上运行。
 

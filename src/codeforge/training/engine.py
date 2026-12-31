@@ -527,13 +527,27 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
 
     optimizer = torch.optim.AdamW(params, lr=args.lr, **optimizer_options(args))
     rng = random.Random(args.seed)
-    steps = 0
     history = []
+    checkpoint = None
+    batches = math.ceil(len(data) / args.batch)
+    if getattr(args, "checkpoint_every", None):
+        from .checkpoint import Checkpoint
+
+        # Reference margins must use the original parent, never the resumed LoRA.
+        manifest["options"]["checkpoint_every"] = args.checkpoint_every
+        checkpoint = Checkpoint(args, model, optimizer, manifest, replicas, batches)
+        history = checkpoint.restore()
+        if history and (not replicas or replicas.rank == 0):
+            print(f"Restored optimizer after {len(history)} updates", file=sys.stderr, flush=True)
+    steps = completed = len(history)
     totals = Counter()
     for epoch in range(args.epochs):
         if not (profile and args.method == "grpo"):
             rng.shuffle(data)
         for start in range(0, len(data), args.batch):
+            # Reproduce each epoch shuffle, including the completed prefix.
+            if epoch * batches + start // args.batch < completed:
+                continue
             batch = data[start : start + args.batch]
             if args.method == "grpo":
                 if profile:
@@ -596,6 +610,8 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
                     stats["extra_forwards"] = extra_forwards
             event = dict(epoch=epoch + 1, steps=steps, **stats)
             history.append(dict(event, batch=len(history) + 1, lr=optimizer.param_groups[0]["lr"]))
+            if checkpoint:
+                checkpoint.save(history)
             if not replicas or replicas.rank == 0:
                 print(json.dumps(event), file=sys.stderr, flush=True)
 

@@ -123,7 +123,22 @@ The default metric is `final_rate`. Other choices are `first_rate`, `coverage` a
 | `report/report.html` | Self-contained, script-free report with outcome distributions, regressions and training curves |
 | `report/report.md`, `report/report.json` | Text review and machine-readable details, including task IDs gained or lost |
 
-Keep one writer per output directory. `--resume` checks input fingerprints and completed stage files. An interrupted collection continues from saved trials. An interrupted training stage restarts from the last complete adapter and a fresh optimizer. The runner does not restore a partially completed optimizer step. Keep the original model, inputs, config and output directory together during recovery. Copy the final adapter or start a new config for use on another machine.
+Keep one writer per output directory. `--resume` checks input fingerprints and completed stage files. Collection continues from saved trials. By default, an interrupted training stage restarts from its original parent and a fresh optimizer. Keep the original model, inputs, config and output directory together during recovery.
+
+### Resume inside a training stage
+
+Add `checkpoint_every` to each SFT or preference stage **before** starting a live experiment. Set it to a positive number of global optimizer updates. For example, these two stages save at steps 25, 50 and so on, plus the final update.
+
+```json
+[
+  {"method": "sft", "batch": 8, "checkpoint_every": 25},
+  {"method": "dpo", "batch": 8, "preference_loss": "rpo", "checkpoint_every": 25}
+]
+```
+
+After interruption, repeat the command with `--resume`. The runner restores the latest completed snapshot, reshuffles from the original seed and skips the updates already recorded. DPO and RPO recompute frozen reference margins from the original parent before restoring the trained weights. Progress since the last snapshot is repeated. If interruption occurs before the first snapshot, the stage starts over.
+
+Each running stage keeps one private `.train-NAME.safetensors` file in the run directory with the trainable weights, AdamW state, worker RNG states and numeric history. A new file replaces it only after a successful write. Allow space for two such files during replacement. The runner verifies the checksum and stage identity before loading, then removes the recovery file after committing the adapter. Use the same device count, software and inputs. Changes in hardware, kernels or reduction order can still change numerical results. GRPO and the standalone `train` command save at stage boundaries only.
 
 The HTML report omits source programs, statements, feedback and test cases by default. `evaluation.include_code: true` enables up to three bounded repair diffs per candidate. The teaching config enables it only for hand-written fixtures. Treat the full run directory as private. Check your labels and any code snippets before sharing a report.
 
@@ -134,11 +149,11 @@ Unknown keys, duplicate fields, invalid numbers and YAML aliases are rejected. U
 | Section | Keys |
 | --- | --- |
 | Common | `version: 1`, `mode`, `output`, `evaluation` |
-| Live | `model`, `device` (`auto`, `cpu` or `cuda`), `profile`, `tasks`, `baseline_adapter`, `checkpoints`, `collect`, `stages`, `judge`, `select` |
+| Live | `model`, `device` (`auto`, `cpu` or `cuda`), `profile`, `tasks`, `baseline_adapter`, `starting_adapter`, `checkpoints`, `collect`, `stages`, `judge`, `select` |
 | Replay | `baseline`, `checkpoints`, optional `records`, `training`, `fixed` and `select` |
-| `collect` | `samples` (4), `temperature` (0.75), `max_new_tokens` (768), `seed` (17), `per_task` (6), `max_ratio` (1.4), `sft_source` (`mixed`, `first` or `repair`) |
+| `collect` | `samples` (4), `temperature` (0.75), `max_new_tokens` (768), `seed` (17), `per_task` (6), `max_ratio` (1.4), `sft_source` (`mixed`, `first` or `repair`), `dpo_context` |
 | `stages[]` | `name`, `method`, `data`, `epochs`, `lr`, `batch`, `seed`, `max_length`, `rank` on the first stage only |
-| Method-specific | SFT uses `edit_weight`, `copy_penalty` and optional `sft_context`. DPO uses `beta`. GRPO uses `samples`, `temperature` and `max_new_tokens` |
+| Method-specific | SFT uses `edit_weight`, `copy_penalty` and optional `sft_context`. SFT and preference stages accept `devices`, `micro_batch_tokens` and `checkpoint_every`. DPO uses `beta`, `preference_loss` and the applicable `rpo_alpha`, `rpo_anchor` or `simpo_gamma`. GRPO uses `samples`, `temperature` and `max_new_tokens` |
 | `judge` | `image` (`python:3.12-alpine`), `timeout` (3 seconds per case) |
 | `evaluation` | `bootstrap` (0 or 100–10,000), `seed` (17), `include_code` (false), plus `split`, `strict` and optional `pass_at` outside demo |
 | Live evaluation | `samples` (1), `temperature` (0.75), `max_new_tokens` (768), `strategy`, `fixed_repairs` (false) |

@@ -306,7 +306,7 @@ def _args(command, **options):
 
 
 def _train_args(config, stage, data, adapter, out):
-    options = {k: v for k, v in stage.items() if k not in ("name", "data")}
+    options = {k: v for k, v in stage.items() if k not in ("name", "data", "checkpoint_every")}
     return _args(
         "train",
         model=config["model"],
@@ -396,11 +396,25 @@ def _fit(run, config, stage, adapter):
             f"No {stage['method']} examples. Inspect data/counts.json and increase collection diversity"
         )
 
+    key = "train-" + stage["name"]
+    snapshot = run.root / ("." + key + ".safetensors")
+    trained = False
+
     def execute(folder):
-        training.train(_train_args(config, stage, data, adapter, folder / "adapter"))
+        nonlocal trained
+        args = _train_args(config, stage, data, adapter, folder / "adapter")
+        if "checkpoint_every" in stage:
+            args.checkpoint_every = stage["checkpoint_every"]
+            args.checkpoint_path = snapshot
+            args.checkpoint_id = digest([run.fingerprint, key])
+        training.train(args)
+        trained = True
         gc.collect()
 
-    result = run.step("train-" + stage["name"], execute) / "adapter"
+    result = run.step(key, execute) / "adapter"
+    # Keep the recovery point until the entire stage has committed successfully.
+    if trained and "checkpoint_every" in stage:
+        snapshot.unlink(missing_ok=True)
     return result, json.loads((result / "training.json").read_text(encoding="utf-8"))
 
 

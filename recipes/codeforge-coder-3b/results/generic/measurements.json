@@ -1,0 +1,40 @@
+{
+  "3B": {
+    "dpo": {
+      "loss": 0.69471,
+      "parameters": 3686400,
+      "rows": 27,
+      "steps": 4,
+      "tensors": 144
+    },
+    "resume_seconds": 14.58,
+    "sft": {
+      "loss": 0.113447,
+      "parameters": 3686400,
+      "rows": 61,
+      "steps": 8,
+      "tensors": 144
+    },
+    "total_seconds": 82,
+    "training_seconds": 44.99
+  },
+  "7B": {
+    "dpo": {
+      "loss": 0.693926,
+      "parameters": 5046272,
+      "rows": 27,
+      "steps": 4,
+      "tensors": 112
+    },
+    "resume_seconds": 36.25,
+    "sft": {
+      "loss": 0.190002,
+      "parameters": 5046272,
+      "rows": 61,
+      "steps": 8,
+      "tensors": 112
+    },
+    "total_seconds": 176,
+    "training_seconds": 90.66
+  }
+}

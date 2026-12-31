@@ -14,9 +14,17 @@ _SCHEMA = 1
 _MAX_BYTES = 256 * 1024
 _DECODING = {"samples", "temperature", "max_new_tokens", "seed"}
 _METHOD_FIELDS = {
-    "sft": {"devices", "micro_batch_tokens", "edit_weight", "copy_penalty", "sft_context"},
+    "sft": {
+        "checkpoint_every",
+        "devices",
+        "micro_batch_tokens",
+        "edit_weight",
+        "copy_penalty",
+        "sft_context",
+    },
     "dpo": {
         "devices",
+        "checkpoint_every",
         "micro_batch_tokens",
         "beta",
         "preference_loss",
@@ -103,6 +111,7 @@ def _numbers(values):
             "batch",
             "max_length",
             "micro_batch_tokens",
+            "checkpoint_every",
             "devices",
             "rank",
             "per_task",

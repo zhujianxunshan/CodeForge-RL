@@ -196,6 +196,151 @@ class TrainerSmoke(unittest.TestCase):
         )
         Qwen2ForCausalLM(cfg).save_pretrained(self.root)
 
+    def test_resume_mid_epoch_replays_identical_sft_and_pair_updates(self):
+        from codeforge.experiment import experiment
+        from codeforge.io import dump
+        from codeforge.training.checkpoint import Checkpoint
+
+        work = self.root / "study"
+        work.mkdir()
+        for method, row in (("sft", REPAIR), ("dpo", PAIR)):
+            rows = [dict(row, target=f"print({i})") for i in [2, 4, 5, 8, 11]]
+            dump(work / (method + ".jsonl"), rows, lines=True)
+        options = dict(batch=2, epochs=2, checkpoint_every=2, micro_batch_tokens=1600)
+        stages = [
+            dict(options, method="sft", data="sft.jsonl", rank=2),
+            dict(options, method="dpo", data="dpo.jsonl", preference_loss="rpo"),
+        ]
+        config = dict(version=1, mode="live", device="cpu", model="..", stages=stages)
+        reference = work / "reference.json"
+        run = work / "run.json"
+        dump(reference, dict(config, output="full"))
+        dump(run, dict(config, output="partial"))
+        experiment(reference, until="train")
+        original = Checkpoint.save
+
+        def interrupt(state, history):
+            original(state, history)
+            if len(history) == 4:
+                raise InterruptedError("preempted")
+
+        for i, method in enumerate(("sft", "dpo")):
+            with patch.object(Checkpoint, "save", interrupt), self.assertRaises(InterruptedError):
+                experiment(run, until="train", resume=bool(i))
+            path = work / "partial" / f".train-{method}.safetensors"
+            raw = path.read_bytes()
+            self.assertNotIn(b"Print two", raw)
+            self.assertFalse((work / "partial" / f"train-{method}").exists())
+            path.write_bytes(raw[:-1] + bytes([raw[-1] ^ 1]))
+            with self.assertRaisesRegex(ValueError, "checkpoint"):
+                experiment(run, until="train", resume=True)
+            path.write_bytes(raw)
+            if not i:
+                wrong = raw
+            else:
+                path.write_bytes(wrong)
+                with self.assertRaisesRegex(ValueError, "does not match"):
+                    experiment(run, until="train", resume=True)
+                path.write_bytes(raw)
+        experiment(run, until="train", resume=True)
+        self.assertFalse(list((work / "partial").glob("*.safetensors")))
+        for method in ("sft", "dpo"):
+            folder = f"train-{method}/adapter"
+            saved = [
+                json.loads((work / key / folder / "training.json").read_text())
+                for key in ("full", "partial")
+            ]
+            self.assertEqual(saved[0]["steps"], 6)
+            self.assertEqual(saved[0]["history"], saved[1]["history"])
+            self.assertEqual(saved[0]["adapter_sha256"], saved[1]["adapter_sha256"])
+
+    def test_failed_snapshot_write_preserves_previous_file(self):
+        from codeforge.experiment import experiment
+        from codeforge.io import dump
+        from codeforge.training import checkpoint
+
+        work = self.root / "study"
+        work.mkdir()
+        dump(work / "sft.jsonl", [FIRST, dict(REPAIR, target="print(2)"), FIRST], lines=True)
+        config = work / "experiment.json"
+        dump(
+            config,
+            dict(
+                version=1,
+                mode="live",
+                device="cpu",
+                model="..",
+                output="fit",
+                stages=[dict(method="sft", data="sft.jsonl", checkpoint_every=1)],
+            ),
+        )
+        path = work / "fit/.train-sft.safetensors"
+        original = checkpoint.save_file
+        committed = []
+
+        def fail(tensors, target, metadata):
+            if path.exists():
+                committed.append(path.read_bytes())
+                Path(target).write_bytes(b"incomplete")
+                raise OSError("disk interrupted")
+            original(tensors, target, metadata=metadata)
+
+        with patch.object(checkpoint, "save_file", fail), self.assertRaises(OSError):
+            experiment(config, until="train")
+        self.assertEqual(path.read_bytes(), committed[0])
+        experiment(config, until="train", resume=True)
+        self.assertFalse(path.exists())
+
+    @unittest.skipUnless(
+        os.getenv("CODEFORGE_DISTRIBUTED_TESTS") == "1", "opt in to two local Gloo workers"
+    )
+    def test_two_workers_recover_after_last_update_before_publication(self):
+        from codeforge.experiment import experiment
+        from codeforge.io import dump
+
+        work = self.root / "study"
+        work.mkdir()
+        dump(work / "dpo.jsonl", [PAIR, PAIR, PAIR], lines=True)
+        config = work / "experiment.json"
+        dump(
+            config,
+            dict(
+                version=1,
+                mode="live",
+                device="cpu",
+                model="..",
+                output="run",
+                stages=[
+                    dict(
+                        method="dpo",
+                        data="dpo.jsonl",
+                        checkpoint_every=2,
+                        devices=2,
+                        batch=2,
+                        rank=2,
+                    )
+                ],
+            ),
+        )
+        actual = []
+
+        def stop_after_training(args):
+            train(args)
+            actual.append(json.loads((args.out / "training.json").read_text()))
+            raise InterruptedError("lost before publishing")
+
+        with (
+            patch("codeforge.training.train", stop_after_training),
+            self.assertRaises(InterruptedError),
+        ):
+            experiment(config, until="train")
+        path = work / "run/.train-dpo.safetensors"
+        self.assertTrue(path.is_file())
+        experiment(config, until="train", resume=True)
+        info = json.loads((work / "run/train-dpo/adapter/training.json").read_text())
+        self.assertEqual(info, actual[0])
+        self.assertFalse(path.exists())
+
     def test_context_arms_share_all_targets_and_supervision_budgets(self):
         rows = [dict(REPAIR, target=f"print({n})") for n in (1, 2)]
         logs = []

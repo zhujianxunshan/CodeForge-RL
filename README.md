@@ -16,7 +16,7 @@ Problems ──► first answers ──► Docker tests ──► one repair on 
                 SFT · DPO · GRPO                     first · final · fixed repairs
 ```
 
-For local data, use the [JSON, JSONL, CSV and Parquet importer](docs/import-data.md). Choose a chat or plain base model and train LoRA adapters with SFT, DPO, RPO, SimPO or GRPO. SFT and preference training also support [multiple GPUs on one node](docs/training.md#use-more-than-one-gpu-on-a-node). The framework targets Python programs with standard input and output.
+For local data, use the [JSON, JSONL, CSV and Parquet importer](docs/import-data.md). Choose a chat or plain base model and train LoRA adapters with SFT, DPO, RPO, SimPO or GRPO. SFT and preference training also support [multiple GPUs on one node](docs/training.md#use-more-than-one-gpu-on-a-node). On a shared machine, [save optimizer state at regular intervals](docs/experiments.md#resume-inside-a-training-stage) and resume interrupted training. The framework targets Python programs with standard input and output.
 
 ## Open your first report
 
@@ -39,7 +39,8 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | JSON, JSONL, CSV or Parquet problems | [Import and validate the catalog](docs/import-data.md) |
 | Existing SFT, DPO or GRPO files | [Recheck training labels against executable tests](docs/verify-data.md) |
 | A local model and problems | [Collect attempts, train adapters and compare stages](docs/experiments.md#start-from-a-task-catalog) |
-| Prepared training files on a GPU host | [Train SFT and DPO without sending tests to the GPU](examples/experiments/prepared.json) with `--until train` |
+| Prepared SFT and DPO files for your own chat model | [Generic configuration](examples/experiments/generic.json) with [3B and 7B checks](recipes/codeforge-coder-3b/results/generic/README.md) |
+| Prepared files using the original 3B profile | [Train SFT and DPO without sending tests to the GPU](examples/experiments/prepared.json) with `--until train` |
 | A local base and a downloaded adapter | [Evaluate both on your development set](examples/experiments/adapter.json) |
 | A solver and a different repair adapter | [Switch LoRAs on one base](docs/collection.md#use-a-different-adapter-for-retries) or [compare both controls](examples/experiments/two-stage.json) |
 | Judged runs from another machine | [Replay offline](docs/experiments.md#replay-existing-runs) with optional training curves |
