@@ -19,6 +19,27 @@ TASK = {
 
 
 class VerdictTests(unittest.TestCase):
+    @patch.object(judge, "_run_case", return_value=("completed", b"wrong"))
+    def test_sealed_evaluation_never_offers_feedback_or_a_retry(self, run):
+        from codeforge.io import validate_tasks
+        from codeforge.pipeline import eligible
+
+        client = judge.DockerJudge()
+        for split in ("dev", "test"):
+            task = dict(TASK, split=split, public=[])
+            validate_tasks([task])
+            for source in ("print(0)", "x" * (128 * 1024 + 1)):
+                result = client(task, source)
+                self.assertFalse(eligible(result))
+                self.assertTrue(result["public_ok"])
+                self.assertFalse(result["feedback"])
+                self.assertNotEqual(result["status"], "pass")
+            with self.assertRaises(ValueError):
+                client(dict(task, hidden=[]), "print(0)")
+            with self.assertRaises(ValueError):
+                validate_tasks([dict(task, hidden=[])])
+        self.assertEqual(run.call_count, 2)
+
     @patch.object(judge, "_run_case", return_value=("completed", b"Yes\n"))
     def test_optional_catalog_comparison_and_limits(self, run):
         client = judge.DockerJudge()

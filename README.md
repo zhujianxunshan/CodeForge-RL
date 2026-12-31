@@ -2,7 +2,7 @@
 
 **Post-train Python code models with execution feedback. Track what changes on the first attempt, after a retry, and on the same set of mistakes.**
 
-[中文指南](docs/zh-CN.md) · [Collect attempts](docs/collection.md) · [Build datasets](docs/data.md) · [Train](docs/training.md) · [Read a report](docs/evaluation.md) · [Docker judge](docs/judge.md)
+[中文指南](docs/zh-CN.md) · [Run an experiment](docs/experiments.md) · [Collect attempts](docs/collection.md) · [Build datasets](docs/data.md) · [Train](docs/training.md) · [Read a report](docs/evaluation.md) · [Docker judge](docs/judge.md)
 
 A repair model gets a broken program and a test failure. A solver gets just the problem. In the [original Qwen2.5-Coder experiments](https://github.com/zhujianxunshan/CodeRepair-PostTraining), repair training helped the former while first answers slipped on two external subsets. CodeForge makes it possible to collect both kinds of examples and check that trade-off when training your own adapters.
 
@@ -15,6 +15,38 @@ Problems ──► first answers ──► Docker tests ──► one repair on 
                        train                                   dev / test
                 SFT · DPO · GRPO                     first · final · fixed repairs
 ```
+
+For local data, use the [JSON, JSONL, CSV and Parquet importer](docs/import-data.md). Choose a chat or plain base model and train LoRA adapters with SFT, DPO, RPO, SimPO or GRPO. SFT and preference training also support [multiple GPUs on one node](docs/training.md#use-more-than-one-gpu-on-a-node). The framework targets Python programs with standard input and output.
+
+## Open your first report
+
+The core package runs on Python 3.9+ with no runtime dependencies. On macOS or Linux, install it from source or use a matching wheel from [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases). The commands below follow this branch.
+
+```bash
+git clone https://github.com/zhujianxunshan/CodeForge-RL.git
+cd CodeForge-RL
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+codeforge init demo
+codeforge experiment --config demo/experiment.json
+```
+
+Open **`demo/runs/first/report/report.html`** in a browser. The offline example compares a repeated mistake with a recorded correction on the same failed submission. It uses hand-written programs and requires no GPU, Docker, model download or network connection after installation.
+
+| Starting point | What to run |
+| --- | --- |
+| JSON, JSONL, CSV or Parquet problems | [Import and validate the catalog](docs/import-data.md) |
+| Existing SFT, DPO or GRPO files | [Recheck training labels against executable tests](docs/verify-data.md) |
+| A local model and problems | [Collect attempts, train adapters and compare stages](docs/experiments.md#start-from-a-task-catalog) |
+| Prepared training files on a GPU host | [Train SFT and DPO without sending tests to the GPU](examples/experiments/prepared.json) with `--until train` |
+| A local base and a downloaded adapter | [Evaluate both on your development set](examples/experiments/adapter.json) |
+| A solver and a different repair adapter | [Switch LoRAs on one base](docs/collection.md#use-a-different-adapter-for-retries) or [compare both controls](examples/experiments/two-stage.json) |
+| Judged runs from another machine | [Replay offline](docs/experiments.md#replay-existing-runs) with optional training curves |
+
+The [experiment guide](docs/experiments.md) covers JSON and YAML, dry runs, recovery, fixed failures and selecting a checkpoint without using test results.
+
+For a controlled study, [compare verified training pairs](docs/preference-experiments.md). Keep the chosen programs fixed while changing the prompt or substituting a real failed retry. Check [execution stability](docs/evaluation.md#estimate-how-much-a-rerun-could-change-the-result) before interpreting small differences.
 
 ## Use a real 3B adapter
 
@@ -33,16 +65,23 @@ R=recipes/codeforge-coder-3b
 python3 "$R/summarize.py" "$R/results/contest-counts.json"
 ```
 
-## Try it offline
+### When the best solver and repairer differ
 
-The core package needs Python 3.9+ and has no runtime dependencies. For an offline install, download the wheel from [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) and run `python -m pip install --no-index codeforge_rl-0.2.1-py3-none-any.whl` in its directory. To install from source, use Git and Python as follows.
+In a separate [176-problem development study](recipes/codeforge-coder-3b/results/dev/README.md), GRPO solved 24 problems and fixed one more. The released DPO adapter fixed 11 of the same 146 failures, taking the two-stage system to 35/176. The study also follows a fresh SFT → DPO training run, three retry prompts and a check of all first-answer timeouts. Recalculate the paired comparison with `python3 "$R/matrix.py" --counts "$R/results/dev/dev-matrix.json" --compare grpo/dpo grpo/grpo`.
+
+### Which change mattered?
+
+| Question | Measured result |
+| --- | --- |
+| Can we teach independent solving just by hiding the incorrect code? | On 176 development tasks, converting half of the repair examples to problem-only prompts [reduced first-pass accuracy by 2.46 points](recipes/codeforge-coder-3b/results/contexts/README.md). |
+| Does a better repairer always raise the final score? | A [second DPO model](recipes/codeforge-coder-3b/results/extension/README.md) fixed 23 of 854 frozen mistakes. Both DPO models passed 90 of their own 981 trajectories. |
+| Can I change the loss or group short sequences? | [DPO, RPO and SimPO](docs/baseline-notes.md) share a pair trainer. [Short A100 benchmarks](recipes/codeforge-coder-3b/results/batching/README.md) compare serial and grouped fits. |
+
+## Inspect the demo datasets
+
+To see all five hand-written problems and their individual attempts, run the lower-level demo.
 
 ```bash
-git clone https://github.com/zhujianxunshan/CodeForge-RL.git
-cd CodeForge-RL
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
 codeforge demo --out runs/demo
 cat runs/demo/evaluation/report.md
 ```
@@ -56,9 +95,12 @@ The demo replays **10 hand-written attempts on 5 original problems** with verdic
 | `train/dpo.jsonl` | 2 passing / wrong first-answer pairs from the same problem, matched by length |
 | `train/grpo.jsonl` | 2 failed programs with public feedback for fresh rollouts |
 | `train/review.jsonl` | 1 problem without a usable solution |
-| `evaluation/report.{md,json}` | Per-split results for humans and scripts |
+| `train/audit.json` | How many first answers and repairs were selected, how many tasks contributed both and how many test fingerprints were missing |
+| `evaluation/report.{html,md,json}` | Per-split results for browsers, code reviews and scripts |
 
 Commands refuse to overwrite existing outputs. Choose a fresh path for each run.
+
+To compare training data sources, [build first-answer, repair-only and mixed SFT files](docs/data.md#compare-first-answer-repair-only-and-mixed-sft) from the same scored attempts. Changing `--sft-source` leaves DPO pairs and GRPO states unchanged. To isolate the prompt, [hold the target programs fixed](docs/training.md#hold-the-target-programs-fixed) and change only `--sft-context`.
 
 ## Work with your own problems
 
@@ -87,14 +129,16 @@ A public failure can trigger **one** retry. A hidden-only failure gets no retry 
 
 ## Check whether the model improved
 
-Keep the task set and decoding budget fixed. To study independent solving, run both models from scratch. To isolate repair, reuse the exact same first programs and public feedback with `repair --replace-repairs`. A third comparison asks whether feedback helps more than an extra sample. Use `--strategy resample` to give the second attempt just the problem. See the [evaluation guide](docs/evaluation.md).
+Keep the task set and decoding budget fixed. To study independent solving, run both models from scratch. To isolate repair, reuse the same first programs and public feedback. Try `--strategy rewrite` to withhold the failed program or `--strategy resample` to give the model just the original problem. The [evaluation guide](docs/evaluation.md) shows how to freeze the first verdicts.
 
 ```bash
 codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl \
-    --bootstrap 2000 --out runs/comparison
+    --strict --bootstrap 2000 --out runs/comparison
 ```
 
 The report flags first-answer regressions, lists tasks gained and lost, and shows a paired repair change only when first answers, verdicts, feedback and retry masks agree. Optional 95% bootstrap intervals resample whole tasks so that repeated trials stay together.
+
+With multiple sampled answers per task, add [`--pass-at 1 2 4`](docs/evaluation.md#sampled-first-answers) to see how often at least one of k first attempts succeeds. The report excludes greedy trials and repairs. Use [`codeforge recheck`](docs/evaluation.md#review-first-answer-timeouts) to rerun distinct passing and timed-out programs one at a time while preserving the original verdicts.
 
 ## Verify the implementation
 
@@ -103,9 +147,12 @@ python -m unittest discover -s tests -v
 # Optional, with Docker, a local python:3.12-alpine image and the train extra
 CODEFORGE_DOCKER_TESTS=1 python -m unittest discover -s tests -v
 sh examples/check_cpu.sh
+sh examples/check_experiment.sh
 ```
 
 The [CPU check](examples/check_cpu.sh) builds a tiny Qwen2 model from scratch, teaches it two programs for a toy problem, runs live generation and Docker judging, then verifies SFT → DPO → GRPO adapter updates and a fixed-input comparison. It downloads no model weights. It tests integration using a memorized training task.
+
+The [experiment check](examples/check_experiment.sh) also exercises staged recovery, adapter export, reloading, and switching adapters on the same base.
 
 ## Scope and safety
 

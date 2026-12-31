@@ -21,6 +21,13 @@
     },
     "first_timeout_rate": 0.1111111111111111,
     "hidden_only_failures": 79,
+    "hidden_only_statuses": {
+      "runtime_error": 13,
+      "timeout": 48,
+      "wrong_answer": 18
+    },
+    "hidden_timeouts": 48,
+    "public_timeouts": 61,
     "repair_passes": 11,
     "repair_rate": 0.01338199513381995,
     "repair_statuses": {
@@ -63,6 +70,13 @@
     },
     "first_timeout_rate": 0.03669724770642202,
     "hidden_only_failures": 69,
+    "hidden_only_statuses": {
+      "runtime_error": 5,
+      "timeout": 15,
+      "wrong_answer": 49
+    },
+    "hidden_timeouts": 15,
+    "public_timeouts": 21,
     "repair_passes": 12,
     "repair_rate": 0.01405152224824356,
     "repair_statuses": {
@@ -105,6 +119,13 @@
     },
     "first_timeout_rate": 0.03669724770642202,
     "hidden_only_failures": 69,
+    "hidden_only_statuses": {
+      "runtime_error": 5,
+      "timeout": 15,
+      "wrong_answer": 49
+    },
+    "hidden_timeouts": 15,
+    "public_timeouts": 21,
     "repair_passes": 0,
     "repair_rate": 0.0,
     "repair_statuses": {

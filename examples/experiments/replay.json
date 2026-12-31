@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "mode": "replay",
+  "output": "runs/replayed",
+  "baseline": "runs/repair/base/rows.jsonl",
+  "checkpoints": {
+    "sft": "runs/repair/eval-sft/rows.jsonl",
+    "dpo": "runs/repair/eval-dpo/rows.jsonl"
+  },
+  "fixed": {
+    "sft": "runs/repair/fixed-sft/rows.jsonl",
+    "dpo": "runs/repair/fixed-dpo/rows.jsonl"
+  },
+  "training": {
+    "sft": "runs/repair/train-sft/adapter/training.json",
+    "dpo": "runs/repair/train-dpo/adapter/training.json"
+  },
+  "evaluation": {"split": "dev", "strict": true, "bootstrap": 2000, "seed": 17},
+  "select": {
+    "metric": "final_rate",
+    "max_first_drop_pp": 0,
+    "max_timeout_increase_pp": 0,
+    "min_gain_pp": 0.5
+  }
+}

@@ -4,10 +4,22 @@ import argparse
 import hashlib
 import itertools
 import json
+import math
+import re
 from pathlib import Path
 
-from codeforge.io import case_digest, check_trials, digest, dump, load_tasks, read_jsonl, validate
+from codeforge.io import (
+    RETRY_STRATEGIES,
+    case_digest,
+    check_trials,
+    digest,
+    dump,
+    load_tasks,
+    read_jsonl,
+    validate,
+)
 from codeforge.pipeline import eligible
+from codeforge.protocol import feedback_fingerprint, manifest, sidecar
 
 
 def problems(catalog):
@@ -109,7 +121,117 @@ def combine(directory, inputs, stage):
         result.extend(
             {k: r[k] for k in ("id", "trial", stage, "tokens_out", "stop")} for r in records
         )
+    if "strategy" in config:
+        if stage != "repair" or config["strategy"] not in RETRY_STRATEGIES:
+            raise ValueError("Unexpected batched retry strategy")
+        for row in result:
+            row["retry_strategy"] = config["strategy"]
     return result
+
+
+def decoding_protocol(config, inputs):
+    """Recover effective settings for new batched runs. Older exports remain unverified."""
+    if "codeforge_version" not in config:
+        return None
+    required = {
+        "stage",
+        "trials",
+        "temperature",
+        "schedule",
+        "effective_seed",
+        "seed",
+        "batch",
+        "budget",
+        "token_budget",
+        "device",
+        "dtype",
+        "base_files_sha256",
+        "dependencies",
+    }
+    if (
+        not required.issubset(config)
+        or not isinstance(config["dependencies"], dict)
+        or not {"torch", "transformers"}.issubset(config["dependencies"])
+        or config["stage"] not in ("first", "repair")
+        or type(config["seed"]) is not int
+        or type(config["effective_seed"]) is not int
+        or type(config["temperature"]) not in (float, int)
+    ):
+        raise ValueError("Incomplete batched prediction settings")
+    first = config["stage"] == "first"
+    greedy = not first or config["trials"] == 1
+    paired = "strategy" in config or "plan_sha256" in config
+    if paired:
+        if (
+            first
+            or config.get("strategy") not in RETRY_STRATEGIES
+            or not isinstance(config.get("plan_sha256"), str)
+            or not re.fullmatch("[a-f0-9]{64}", config["plan_sha256"])
+            or not 0 <= config["temperature"] < 1e100
+            or not math.isfinite(config["temperature"])
+            or config["schedule"] != ("sample" if config["temperature"] else "greedy")
+            or config["effective_seed"] != config["seed"]
+        ):
+            raise ValueError("Unexpected controlled retry schedule")
+    elif (
+        config.get("temperature") != (0.0 if greedy else 0.75)
+        or config.get("schedule") != ("greedy" if greedy else "greedy-then-sample")
+        or config.get("effective_seed") != (config.get("seed") if first else 95171)
+    ):
+        raise ValueError("Unexpected batched decoding schedule")
+    batch = {
+        k: config[k]
+        for k in (
+            "trials",
+            "batch",
+            "token_budget",
+            "device",
+            "dtype",
+            "base_files_sha256",
+            "schedule",
+        )
+    }
+    batch.update({k: config["dependencies"][k] for k in ("torch", "transformers")})
+    if paired:
+        batch["plan_sha256"] = config["plan_sha256"]
+    if "teacher" in config:
+        if (
+            config["teacher"] != "coder-7b-teacher"
+            or not first
+            or config.get("adapter_sha256") is not None
+        ):
+            raise ValueError("Invalid teacher prediction settings")
+        from predict import check_teacher_requests
+
+        check_teacher_requests(inputs, False, False)
+    decode = dict(
+        profile=config.get("teacher", "coder-3b"),
+        temperature=config["temperature"],
+        seed=config["effective_seed"],
+        max_new_tokens=config["budget"],
+        version=config["codeforge_version"],
+        batch=batch,
+    )
+    # An explicit null denotes the bare base. Preserve unknown identity on older inputs.
+    fields = ("adapter_config_sha256", "adapter_sha256")
+    if any(k in config for k in fields):
+        if not all(k in config for k in fields):
+            raise ValueError("Incomplete batched adapter fingerprints")
+        hashes = dict(config=config[fields[0]], weights=config[fields[1]])
+        if all(v is None for v in hashes.values()):
+            decode["lora"] = None
+        elif all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) for v in hashes.values()):
+            decode["lora"] = hashes
+        else:
+            raise ValueError("Invalid batched adapter fingerprints")
+    return dict(
+        first_decode=decode if first else None,
+        first_judge=None,
+        retry_decode=None if first else decode,
+        retry_judge=None,
+        strategy="none" if first else config.get("strategy", "repair"),
+        conditioned_on=None if first else feedback_fingerprint(inputs),
+    )
 
 
 def main():
@@ -128,14 +250,22 @@ def main():
                 p.add_argument("--first", type=Path, nargs="+", required=True)
                 p.add_argument("--trials", type=int, default=9)
     args = parser.parse_args()
+    protocol = None
     if args.action == "problems":
         rows = problems(load_tasks(args.tasks))
     elif args.action == "failures":
         records = list(itertools.chain.from_iterable(read_jsonl(f) for f in args.first))
         rows = failures(load_tasks(args.tasks), records, args.trials)
     else:
-        rows = combine(args.predictions, read_jsonl(args.inputs), args.stage)
+        inputs = read_jsonl(args.inputs)
+        rows = combine(args.predictions, inputs, args.stage)
+        config = json.loads((args.predictions / "run.json").read_text(encoding="utf-8"))
+        protocol = decoding_protocol(config, inputs)
+        if sidecar(args.out).exists():
+            raise FileExistsError(sidecar(args.out))
     dump(args.out, rows, lines=True)
+    if protocol:
+        dump(sidecar(args.out), manifest(args.out, protocol))
     print(json.dumps({"rows": len(rows), "input_digest": digest(rows)}))
 
 

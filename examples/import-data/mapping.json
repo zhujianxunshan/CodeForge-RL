@@ -1,0 +1,10 @@
+{
+  "id": "meta.number",
+  "split": "meta.partition",
+  "split_values": {"validation": "dev"},
+  "problem": "question",
+  "public": "checks.examples",
+  "hidden": "checks.private",
+  "input": "stdin",
+  "output": "stdout"
+}

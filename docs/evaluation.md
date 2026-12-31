@@ -53,9 +53,15 @@ codeforge evaluate --baseline runs/base-frozen.jsonl --input runs/tuned-frozen.j
 
 Run the example in Bash. `--first-verdicts` accepts the full output of `repair` or a sparse file containing exactly one `id`, `trial` and raw `repair` string per observable failure. Use an empty string for an invalid retry. Missing, duplicate, surplus, or mismatched records fail validation. The CLI checks case fingerprints and task identity. It trusts the original statuses and does not authenticate external verdict files. Preserve those files with your experiment logs.
 
-## 3. Compare repair with another independent draw
+## 3. Compare three ways to retry
 
-Use the same model and original failures for both policies. The baseline from step 1 already contains feedback-conditioned retries. For the other arm, give the model only the original problem on the same retry positions.
+Use the same model, original failures, token limit and temperature. The baseline from step 1 already contains feedback-conditioned retries. For a policy comparison use the following inputs.
+
+| Strategy | User message on the second attempt |
+| --- | --- |
+| `repair` | Problem, failed program and its public feedback |
+| `rewrite` | Problem and public feedback, with instructions to start over |
+| `resample` | Original problem alone |
 
 ```bash
 codeforge repair --model "$MODEL" --tasks "$TASKS" --input runs/base.jsonl \
@@ -65,9 +71,62 @@ codeforge evaluate --baseline runs/base.jsonl --input runs/resample.jsonl \
     --bootstrap 2000 --seed 17 --out runs/strategies
 ```
 
-Each retry uses a different random seed from the first attempt. The same trial uses the same retry seed across strategies. Choose a nonzero temperature for resampling. Both policies have the same number of opportunities and maximum completion length. They can use different prompt lengths and actual token counts. A positive final change here favors resampling.
+Replace `resample` with `rewrite` in the command and output paths for the feedback-only variant. Each retry uses a different seed from the first attempt. The same trial uses the same retry seed across strategies. Choose a nonzero temperature for an independent draw. Greedy decoding of the same prompt often returns the same program. Prompt lengths and actual token counts may differ. A positive final change in the example favors resampling.
 
-The second program stays in the `repair` field for file compatibility. A separate `retry_strategy` field determines how it is counted. `fixed_inputs` checks the shared failures and mask. `fixed_repairs` additionally requires both runs to use feedback. The report labels independent draws separately.
+The second program stays in the `repair` field for file compatibility. A separate `retry_strategy` field determines how it is counted. `fixed_inputs` checks the shared failures and mask. `fixed_repairs` additionally requires both runs to use `repair`. A rewrite or independent draw counts as a retry and never enters the repair training pool. For the [3B policy study](../recipes/codeforge-coder-3b/retries.md), the GPU runner keeps batch assignments and per-batch seeds fixed across all three strategies.
+
+## Review first-answer timeouts
+
+Check where the timeout occurred. A public timeout can trigger a retry. A timeout after passing every public case is hidden from the model. To test whether concurrent judging could affect the observed failures, run the diagnostic on an isolated judge with the original image already present.
+
+```bash
+codeforge recheck --tasks "$TASKS" --run base=runs/base.jsonl \
+    --first-only --status timeout --out runs/timeouts
+cat runs/timeouts/summary.json
+```
+
+This example reruns first answers originally classified as timeouts. The counts separate original timeouts on public cases from those after all public cases passed. Use `--resume` for an interrupted recheck.
+
+To check both **passes and timeouts**, including retries, supply one or more named runs. Preview the number of distinct programs without executing them. Then repeat the command without `--dry-run`.
+
+```bash
+codeforge recheck --tasks "$TASKS" --run base=runs/base.jsonl \
+    --run tuned=runs/tuned.jsonl --out runs/stability --dry-run
+```
+
+The command needs a matching catalog and original judge metadata. All selected stages must use the same pinned image and per-case timeout. It runs a single Docker worker. The raw programs, scored reruns and input manifest stay in a separate private directory. No additional model calls are made.
+
+- `groups` in `summary.json` counts distinct programs by task, case fingerprint and exact source. If the same program originally both passed and timed out, it runs once in the pass group. `pass_timeout_overlap` counts such conflicts.
+- `policies` maps the new verdict back to every original observation, so repeated trials still count. `confirmed_final_passes` counts only originally successful trials whose passing program passed again. A timed-out program that now passes never replaces an original verdict or changes retry eligibility.
+- Changes can reflect load or nondeterminism. A subset recheck does not measure the success rate of a full new run. See the [development study](../recipes/codeforge-coder-3b/results/dev/README.md) for an example.
+
+### Estimate how much a rerun could change the result
+
+Use `--sensitivity` with the default pair of statuses. For a completed run, add `--resume` with exactly the same inputs to use the saved reruns without new executions.
+
+```bash
+codeforge recheck --tasks "$TASKS" --run base=runs/base.jsonl \
+    --run tuned=runs/tuned.jsonl --out runs/stability --sensitivity --resume
+```
+
+`sensitivity.json` reports **trial counts**. The original score stays fixed. `first_confirmed` and `final_confirmed` require the same program to pass both times. They count the original calls. A second diagnostic substitutes the serial verdicts only for originally passing or timed-out programs. It holds the other outcomes fixed.
+
+If the first answer now passes, no repair is needed. If it fails only on hidden cases, it cannot be repaired. A new public failure or changed error message has no corresponding generated reply. `final_replay_lower` counts those cases as failures and `final_replay_upper` counts them as successes. The difference is `unknown_retries`. These bounds describe missing replies under the recorded rerun, without statistical coverage guarantees. `retry_replay_on_original_inputs` scores the recorded retries while keeping the original inputs. A first-only run reports first-answer counts only.
+
+## Sampled first answers
+
+Use `--pass-at` when each problem has several independently sampled first answers. For example, after running each model with `--samples 8 --temperature 0.75`, use the following command.
+
+```bash
+codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl \
+    --pass-at 1 2 4 8 --strict --bootstrap 2000 --out runs/budgets
+```
+
+For each task, `pass@k` estimates the chance that at least one of k first answers passes all tests. With n samples and c passes, the estimate is `1 − choose(n − c, k) / choose(n, k)`, averaged equally over tasks ([Chen et al., 2021, Eq. 1](https://arxiv.org/abs/2107.03374)). For example, one pass among four samples gives 25% at k = 1 and 50% at k = 2. This metric assumes an evaluator can recognize a correct answer. It does not measure whether the model can choose one unaided.
+
+- Ordinary `run` and `generate` commands sample every trial at positive temperature. The [batched 3B recipe](../recipes/codeforge-coder-3b/README.md) starts with a greedy trial at index zero. Its schedule tells CodeForge to exclude that trial. Neither mode uses retries, and an invalid sampled answer counts as a failure.
+- Keep each `.meta.json` file. Missing decoding settings, greedy-only generation, incomplete trial grids and budgets above the number of samples are rejected. Recorded settings cannot establish that an external producer actually used independent random draws.
+- Results appear in HTML and Markdown and under `splits.SPLIT.sampled_first` in JSON. Paired intervals resample whole tasks. The 3B recipe also provides a separate [contest-level estimator](../recipes/codeforge-coder-3b/summarize.py) for the anonymous contest counts.
 
 ## Denominators
 
@@ -82,10 +141,14 @@ A trial contains one first answer and at most one repair. A pass always requires
 | `first_timeout_rate` | First programs timing out on any case divided by all trials |
 | `repair_rate` | Successful repairs divided by attempted repairs |
 | `repair_task_macro` | Compute the repair rate within each retried task, then average those rates equally |
-| `retry_rate`, `retry_task_macro` | The same pooled and task-averaged rates including retries from either strategy |
+| `retry_rate`, `retry_task_macro` | The same pooled and task-averaged rates including retries from all three strategies |
 | `copy_rate` | Retries identical to their failed first program after trimming surrounding whitespace, divided by attempted retries |
 | `visible_failures` | Number of non-invalid first programs failing public tests |
 | `hidden_only_failures` | Number passing all public tests but failing a hidden test |
+| `public_timeouts`, `hidden_timeouts` | First-attempt timeout counts before and after passing the public cases |
+| `hidden_only_statuses` | Counts by verdict among the first attempts that failed only on hidden cases |
+
+Every evaluation writes `report.html`, `report.md` and `report.json`. The offline HTML omits programs unless you pass `--include-code`. That option adds a bounded preview of changed repair programs. A diff can contain sensitive text. Review it before sharing. The JSON lists gained and lost task IDs, paired trial transitions and the errors associated with first-answer gains and losses.
 
 For example, suppose task A has one successful repair out of one, and task B has no successful repairs out of three. The pooled repair rate is 1/4 (25%). The task average is (1 + 0)/2 (50%). The JSON stores rates as fractions, changes as percentage points and undefined rates as null. The Markdown renders a dash for undefined rates.
 
@@ -99,11 +162,13 @@ The report omits intervals with fewer than two eligible tasks. Estimates from ve
 
 Keep each generated file with its `.meta.json` companion. The companion binds the JSONL bytes to decoding settings, the judge image ID, timeout and worker count. A stale companion is an error. The hashes catch accidental edits and do not authenticate the producer. Files from earlier versions remain readable.
 
+New generation records identify the adapter weights and configuration for each stage. An explicit null marks a bare base. When a solver and repairer differ, the report labels the run as a two-stage policy. This works for a single `run` command and for separately generated retries. Adapter changes between models are allowed in controlled comparisons. Older files may lack both identities, so check the original logs before selecting a checkpoint.
+
 Use `evaluate --strict --baseline ...` for controlled comparisons. The `comparison.comparability` field reports one of three outcomes.
 
 | Status | Meaning |
 | --- | --- |
-| `matched` | Recorded settings and retry opportunities agree. A repair vs. resampling contrast is labeled separately. |
+| `matched` | Recorded budgets and retry opportunities agree. Differences in retry strategy are labeled separately. |
 | `unverified` | Test fingerprints or collection settings are unavailable on both or either side. |
 | `mismatch` | A recorded setting changed, one run received an extra chance, or a run skipped some eligible failures. |
 

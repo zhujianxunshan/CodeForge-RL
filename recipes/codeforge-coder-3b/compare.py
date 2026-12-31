@@ -30,39 +30,44 @@ def _check(row):
 def validate_counts(groups):
     if not isinstance(groups, list) or not groups:
         raise ValueError("Expected a nonempty list of contests")
-    n = None
+    n = layout = None
     for block in groups:
         if not isinstance(block, list) or not block:
             raise ValueError("Empty or malformed contest block")
         for row in block:
-            if not isinstance(row, dict) or set(row) != {
-                "base",
-                "adapter",
-                "adapter_fixed",
-                "adapter_fixed_copies",
-            }:
+            own = {"base", "adapter"}
+            if not isinstance(row, dict) or set(row) not in (
+                own,
+                own | {"adapter_fixed", "adapter_fixed_copies"},
+            ):
                 raise ValueError("Unexpected count fields")
+            if layout is None:
+                layout = set(row)
+            if set(row) != layout:
+                raise ValueError("Cannot mix comparisons with and without frozen failures")
             for name in ("base", "adapter"):
                 _check(row[name])
                 if n is None:
                     n = row[name]["attempts"]
                 if row[name]["attempts"] != n:
                     raise ValueError("Unequal sampling budgets")
-            if any(
+            if "adapter_fixed" in row and any(
                 type(row[k]) is not int or not 0 <= row[k] <= row["base"]["eligible"]
                 for k in ("adapter_fixed", "adapter_fixed_copies")
             ):
                 raise ValueError("Invalid fixed-repair counts")
 
 
-def _group(rows, trials):
+def _group(rows, trials, split):
     from codeforge.io import validate
     from codeforge.pipeline import eligible
 
     tasks = defaultdict(dict)
     for r in validate(rows):
-        if r["split"] != "test" or not r.get("cases_sha256"):
-            raise ValueError("Expected held-out test records with case hashes")
+        if split not in ("dev", "test") or r["split"] != split or not r.get("cases_sha256"):
+            raise ValueError(
+                "Expected records from one specified evaluation split with case hashes"
+            )
         if (
             eligible(r["first"]) != (r.get("repair") is not None)
             or r.get("retry_strategy", "repair") != "repair"
@@ -95,34 +100,31 @@ def _counts(rows):
     }
 
 
-def paired(base, candidate, fixed, trials):
+def paired(base, candidate, fixed, trials, split="test"):
     """Return only anonymous counts. Never include an ID, source program or test in exports."""
     from codeforge.metrics import report
 
-    a, b, c = (_group(rows, trials) for rows in (base, candidate, fixed))
-    own = report(candidate, base)["splits"]["test"]
-    same = report(fixed, base)["splits"]["test"]
-    if not same["comparison"]["fixed_repairs"]:
-        raise ValueError("The fixed comparison requires identical first verdicts and retry masks")
+    a, b = (_group(rows, trials, split) for rows in (base, candidate))
+    own = report(candidate, base)["splits"][split]
+    results = {"base": own["baseline"], "adapter": own["current"]}
+    if fixed is not None:
+        c = _group(fixed, trials, split)
+        same = report(fixed, base)["splits"][split]
+        if not same["comparison"]["fixed_repairs"]:
+            raise ValueError(
+                "The fixed comparison requires identical first verdicts and retry masks"
+            )
+        results["adapter_on_base"] = same["current"]
     contests = defaultdict(list)
     for key in sorted(a):
         match = re.fullmatch(r"cf/([0-9]+)/[^/]+", key)
         if not match:
             raise ValueError("Expected Codeforces task IDs of the form cf/contest/problem")
-        counts = [_counts(rows[key]) for rows in (a, b, c)]
-        contests[match.group(1)].append(
-            {
-                "base": counts[0],
-                "adapter": counts[1],
-                "adapter_fixed": counts[2]["fixed"],
-                "adapter_fixed_copies": counts[2]["copies"],
-            }
-        )
-    results = {
-        "base": own["baseline"],
-        "adapter": own["current"],
-        "adapter_on_base": same["current"],
-    }
+        counts = {"base": _counts(a[key]), "adapter": _counts(b[key])}
+        if fixed is not None:
+            repairs = _counts(c[key])
+            counts.update(adapter_fixed=repairs["fixed"], adapter_fixed_copies=repairs["copies"])
+        contests[match.group(1)].append(counts)
     for summary in results.values():
         # This recipe only allows feedback-conditioned retries.
         summary["repair_statuses"] = summary.pop("retry_statuses")
@@ -149,7 +151,7 @@ def _block(rows):
         final_coverage += bool(b["first"] + b["fixed"]) - bool(a["first"] + a["fixed"])
         greedy += b["greedy"] - a["greedy"]
         timeout += (b["timeouts"] - a["timeouts"]) / n
-        if a["eligible"]:
+        if "adapter_fixed" in row and a["eligible"]:
             fixed += (row["adapter_fixed"] - a["fixed"]) / a["eligible"]
             copies += (row["adapter_fixed_copies"] - a["copies"]) / a["eligible"]
             count += 1
@@ -205,24 +207,52 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--base", type=Path)
     p.add_argument("--adapter", type=Path)
-    p.add_argument(
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
         "--fixed", type=Path, help="Adapter repairs of the base model's frozen first answers"
+    )
+    mode.add_argument(
+        "--own-only",
+        action="store_true",
+        help="Compare independent runs without a fixed repair arm",
     )
     p.add_argument("--counts", type=Path, help="Recompute intervals from exported contest counts")
     p.add_argument("--trials", type=int, default=9)
+    p.add_argument("--split", choices=("dev", "test"), default="test")
+    p.add_argument(
+        "--strict", action="store_true", help="Check collection protocols before exporting counts"
+    )
     p.add_argument("--out", type=Path)
     args = p.parse_args()
     sources = (args.base, args.adapter, args.fixed)
     if args.counts:
-        if any(sources) or args.out:
+        if any(sources) or args.own_only or args.out or args.strict:
             p.error("--counts takes no trial files or output directory")
         counts = json.loads(args.counts.read_text(encoding="utf-8"))
     else:
-        if not all(sources) or not args.out or args.trials < 1:
-            p.error("Supply --base, --adapter, --fixed, --out and a positive number of trials")
+        if (
+            not args.base
+            or not args.adapter
+            or not (args.own_only or args.fixed)
+            or not args.out
+            or args.trials < 1
+        ):
+            p.error(
+                "Supply --base, --adapter, either --fixed or --own-only, --out and a positive number of trials"
+            )
         from codeforge.io import dump, read_jsonl
 
-        counts, metrics = paired(*(read_jsonl(f) for f in sources), args.trials)
+        rows = [read_jsonl(f) if f else None for f in sources]
+        if args.strict:
+            from codeforge.metrics import report
+            from codeforge.protocol import check_fixed_adapters, read_protocol
+
+            info = [read_protocol(f) for f in sources if f]
+            if args.fixed:
+                check_fixed_adapters(*info)
+            for i in range(1, len(info)):
+                report(rows[i], rows[0], strict=True, protocols=(info[i], info[0]))
+        counts, metrics = paired(*rows, args.trials, split=args.split)
         args.out.mkdir(parents=True, exist_ok=False)
         dump(args.out / "contest-counts.json", counts)
         dump(args.out / "summary.json", metrics)

@@ -1,7 +1,10 @@
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from codeforge.build import build
+from codeforge.build import build, describe_pools, write_pools
+from codeforge.pairs import contextual_pairs
 
 
 def attempt(code, status="pass", public=None):
@@ -27,6 +30,160 @@ def trial(number, first, repair=None, task="a", split="train"):
 
 
 class BuildTests(unittest.TestCase):
+    def test_observed_negatives_match_counterfactual_copies(self):
+        a = attempt("print(0)", "wrong_answer")
+        retry = attempt("print(1+2)", "wrong_answer", public=True)
+        rows = [trial(7, a, retry), trial(2, attempt("print(4)"))]
+        copied = build(rows, dpo_context="copy", max_ratio=2)["dpo"][0]
+        actual = build(rows[::-1], dpo_context="observed", max_ratio=2)["dpo"][0]
+        for pair in (copied, actual):
+            self.assertEqual(pair["code"], a["code"])
+            self.assertEqual(pair["feedback"], a["feedback"])
+            self.assertEqual(pair["kind"], "repair")
+            self.assertEqual(pair["target"], "print(4)")
+            self.assertEqual(pair["rejected_trial"], 7)
+        self.assertEqual(copied["rejected"], a["code"])
+        self.assertEqual(actual["rejected"], retry["code"])
+        self.assertEqual(actual["rejected_turn"], "repair")
+        self.assertGreater(actual["rejected_tokens"], copied["rejected_tokens"])
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "data"
+            write_pools(rows, out, dpo_context="observed", max_ratio=2)
+            audit = json.loads((out / "audit.json").read_text())
+            self.assertEqual(audit["hidden_only_negatives"], 1)
+        for setting in ("copy", "observed"):
+            self.assertEqual(
+                build(rows, dpo_context=setting, max_ratio=1)["dpo"][0]["kind"], "first"
+            )
+
+    def test_retries_exclude_unmatched_strategies_and_conflicting_outcomes(self):
+        original = attempt("print(0)", "wrong_answer")
+        changed = attempt("print(2)", "wrong_answer")
+        positive = trial(1, attempt("print(1)"))
+        for retry in [
+            None,
+            attempt("print(0) # unchanged", "wrong_answer"),
+            attempt("print(2)"),
+            attempt("print(2)", "runtime_error"),
+        ]:
+            rows = [positive, trial(0, original, retry)]
+            for context in ("copy", "observed"):
+                self.assertEqual(build(rows, dpo_context=context)["dpo"], build(rows)["dpo"])
+        for trials in (
+            [dict(trial(0, original, changed), retry_strategy="resample")],
+            [trial(0, original, changed), trial(3, attempt("print(2)"))],
+            [trial(0, original, changed), trial(3, attempt("print(2)", "timeout"))],
+            [
+                trial(0, original, changed),
+                trial(3, attempt("print(0)", "wrong_answer", public=True)),
+            ],
+        ):
+            rows = [positive, *trials]
+            self.assertEqual(build(rows, dpo_context="observed")["dpo"], build(rows)["dpo"])
+
+    def test_repair_preferences_retain_pairs_and_only_show_public_failures(self):
+        rows = [trial(i, attempt(f"print({i})")) for i in range(4)] + [
+            trial(i, attempt(f"print({i})", "wrong_answer", public=i == 7)) for i in range(4, 8)
+        ]
+        plain = build(rows)
+        public = build(rows, dpo_context="public")
+        mixed = build(reversed(rows), dpo_context="mixed")
+        for name in ("grpo", "sft", "review"):
+            self.assertEqual(plain[name], mixed[name])
+            self.assertEqual(plain[name], public[name])
+        self.assertEqual(len(plain["dpo"]), 4)
+        for result, count in ((mixed, 1), (public, 3)):
+            self.assertEqual(sum(p["kind"] == "repair" for p in result["dpo"]), count)
+            for before, pair in zip(plain["dpo"], result["dpo"]):
+                for k, v in before.items():
+                    if k != "kind":
+                        self.assertEqual(pair[k], v)
+                first = rows[before["rejected_trial"]]["first"]
+                if first["public_ok"]:
+                    self.assertEqual(pair, before)
+                if pair["kind"] == "repair":
+                    self.assertFalse(first["public_ok"])
+                    self.assertEqual(pair["code"], pair["rejected"])
+                    self.assertEqual(pair["feedback"], first["feedback"])
+        with self.assertRaisesRegex(ValueError, "dpo_context"):
+            build(rows, dpo_context="all")
+
+    def test_mixed_preference_assignment_is_task_balanced(self):
+        rows = [
+            trial(i, attempt(f"print({i})", "pass" if i < n else "wrong_answer"), task=task)
+            for task, n in [("a", 1), ("b", 3), ("c", 5)]
+            for i in range(2 * n)
+        ]
+        pairs = build(rows)["dpo"]
+        mixed = contextual_pairs(pairs, rows, "mixed")
+        self.assertEqual(sum(r["kind"] == "repair" for r in mixed), 4)
+        self.assertEqual(contextual_pairs(pairs[::-1], rows[::-1], "mixed"), mixed[::-1])
+        for task in ("a", "b", "c"):
+            group = [r for r in mixed if r["id"] == task]
+            self.assertLessEqual(abs(sum(1 if r["kind"] == "first" else -1 for r in group)), 1)
+
+    def test_rejected_program_and_evidence_must_match(self):
+        first = trial(0, attempt("print(9)", "wrong_answer"))
+        second = trial(1, attempt("print(9)", "wrong_answer", public=True))
+        pair = build([first, trial(2, attempt("print(3)"))])["dpo"]
+        self.assertEqual(contextual_pairs(pair, [first, second], "public"), pair)
+        with self.assertRaisesRegex(ValueError, "Missing first verdict"):
+            contextual_pairs(pair, [trial(5, attempt("print(4)"))], "public")
+        with self.assertRaisesRegex(ValueError, "first-answer training"):
+            contextual_pairs([dict(pair[0], split="dev")], [first], "public")
+        with self.assertRaisesRegex(ValueError, "identity"):
+            contextual_pairs(pair, [dict(first, problem="A different prompt")], "public")
+        with self.assertRaisesRegex(ValueError, "public failures"):
+            bad = dict(second, first=dict(second["first"], feedback="private"))
+            contextual_pairs(pair, [bad], "public")
+
+    def test_first_and_repair_pools_are_filtered_before_the_cap(self):
+        rows = [
+            trial(0, attempt("print(2)")),
+            trial(1, attempt("print(3)", "wrong_answer"), attempt("print(2)")),
+            trial(2, attempt("print(1+1)")),
+            trial(3, attempt("print(8)", "wrong_answer"), attempt("print(1+1)")),
+        ]
+        default = build(rows, per_task=2)
+        for source, trials in (("mixed", [0, 1]), ("first", [0, 2]), ("repair", [1, 3])):
+            pools = build(reversed(rows), per_task=2, sft_source=source)
+            self.assertEqual([r["trial"] for r in pools["sft"]], trials)
+            for k in ("dpo", "grpo", "review"):
+                self.assertEqual(pools[k], default[k])
+        with self.assertRaisesRegex(ValueError, "sft_source"):
+            build(rows, sft_source="random")
+
+    def test_saved_audit_separates_input_counts_from_selected_examples(self):
+        rows = [
+            trial(0, attempt("print(2)")),
+            trial(1, attempt("print(3)", "wrong_answer"), attempt("print(2)")),
+            trial(2, attempt("print(5)", "wrong_answer", public=True)),
+            trial(3, attempt("print(4)", "wrong_answer"), attempt("print(2)")),
+            trial(0, attempt("print(4)"), task="excluded-name", split="test"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "training"
+            counts = write_pools(rows, path, per_task=1, sft_source="repair")
+            raw = (path / "audit.json").read_text()
+            audit = json.loads(raw)
+            self.assertEqual(counts, audit["rows"])
+            self.assertEqual(audit["sft"]["first"], 0)
+            self.assertEqual(audit["sft"]["repair"], 1)
+            self.assertEqual(audit["sft"]["both_tasks"], 0)
+            self.assertEqual(audit["hidden_only_negatives"], 1)
+            self.assertEqual(audit["input"]["train_trials"], 4)
+            self.assertEqual(audit["input"]["excluded_trials"], 1)
+            self.assertEqual(audit["input"]["passing_repairs"], 2)
+            self.assertEqual(audit["input"]["missing_case_hashes"], 4)
+            self.assertIn("repairs only", " ".join(describe_pools(audit)))
+            for token in ("print(", "excluded-name", "Problem a", "Wrong answer"):
+                self.assertNotIn(token, raw)
+            with self.assertRaises(FileExistsError):
+                write_pools(rows, path)
+            empty = path / "no-eligible-sft"
+            self.assertEqual(write_pools(rows[:1], empty, sft_source="repair")["sft"], 0)
+            self.assertEqual((empty / "sft.jsonl").read_bytes(), b"")
+
     def test_mixed_samples_and_cap(self):
         rows = [
             trial(0, attempt("print(2)")),

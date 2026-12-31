@@ -1,0 +1,130 @@
+{
+  "dpo": {
+    "batch": 16,
+    "budget": 2560,
+    "device": "NVIDIA A100-PCIE-40GB",
+    "max_abs_weight_change": [
+      0.0004083524108864367,
+      0.0004083524108864367
+    ],
+    "median_seconds": {
+      "grouped": 29.97540127899265,
+      "serial": 55.47776147001423
+    },
+    "seed": 17,
+    "settings": {
+      "dependencies": {
+        "peft": "0.18.1",
+        "torch": "2.10.0",
+        "transformers": "4.57.6"
+      },
+      "dtype": "torch.bfloat16",
+      "method": "dpo",
+      "rows": 128,
+      "steps": 8
+    },
+    "speedup": 1.8507762733069444,
+    "trials": [
+      {
+        "arm": "serial",
+        "groups": 128,
+        "iteration": 0,
+        "mean_loss": 0.6874360158108175,
+        "peak_allocated_bytes": 18216205312,
+        "seconds": 55.76590302202385,
+        "steps": 8
+      },
+      {
+        "arm": "grouped",
+        "groups": 69,
+        "iteration": 0,
+        "mean_loss": 0.6859762445092201,
+        "peak_allocated_bytes": 18216205312,
+        "seconds": 29.934366544010118,
+        "steps": 8
+      },
+      {
+        "arm": "grouped",
+        "groups": 69,
+        "iteration": 1,
+        "mean_loss": 0.6859762445092201,
+        "peak_allocated_bytes": 18216205312,
+        "seconds": 30.01643601397518,
+        "steps": 8
+      },
+      {
+        "arm": "serial",
+        "groups": 128,
+        "iteration": 1,
+        "mean_loss": 0.6874360158108175,
+        "peak_allocated_bytes": 18216205312,
+        "seconds": 55.18961991800461,
+        "steps": 8
+      }
+    ]
+  },
+  "sft": {
+    "batch": 16,
+    "budget": 2560,
+    "device": "NVIDIA A100-PCIE-40GB",
+    "max_abs_weight_change": [
+      0.0005942815914750099,
+      0.0005468736635521054
+    ],
+    "median_seconds": {
+      "grouped": 14.82468814146705,
+      "serial": 24.481004736036994
+    },
+    "seed": 17,
+    "settings": {
+      "dependencies": {
+        "peft": "0.18.1",
+        "torch": "2.10.0",
+        "transformers": "4.57.6"
+      },
+      "dtype": "torch.bfloat16",
+      "method": "sft",
+      "rows": 128,
+      "steps": 8
+    },
+    "speedup": 1.6513672667123205,
+    "trials": [
+      {
+        "arm": "serial",
+        "groups": 128,
+        "iteration": 0,
+        "mean_loss": 0.18995837406328064,
+        "peak_allocated_bytes": 15335246848,
+        "seconds": 24.533924850053154,
+        "steps": 8
+      },
+      {
+        "arm": "grouped",
+        "groups": 46,
+        "iteration": 0,
+        "mean_loss": 0.18994821305386722,
+        "peak_allocated_bytes": 17422641152,
+        "seconds": 14.721850230940618,
+        "steps": 8
+      },
+      {
+        "arm": "grouped",
+        "groups": 46,
+        "iteration": 1,
+        "mean_loss": 0.1899909982457757,
+        "peak_allocated_bytes": 17422641152,
+        "seconds": 14.927526051993482,
+        "steps": 8
+      },
+      {
+        "arm": "serial",
+        "groups": 128,
+        "iteration": 1,
+        "mean_loss": 0.18997723651773413,
+        "peak_allocated_bytes": 15335246848,
+        "seconds": 24.428084622020833,
+        "steps": 8
+      }
+    ]
+  }
+}

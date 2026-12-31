@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from . import __version__
-from .io import digest
+from .io import RETRY_STRATEGIES, digest
 
 
 def file_hash(path):
@@ -23,7 +23,57 @@ def sidecar(path):
 
 
 def _number(value):
-    return type(value) in (float, int) and math.isfinite(value)
+    return type(value) in (float, int) and abs(value) < 1e100 and math.isfinite(value)
+
+
+def _adapter(path):
+    if path is None:
+        return None
+    return {
+        "config": file_hash(path / "adapter_config.json"),
+        "weights": file_hash(path / "adapter_model.safetensors"),
+    }
+
+
+def _adapter_hashes(value):
+    return value is None or (
+        isinstance(value, dict)
+        and set(value) == {"config", "weights"}
+        and all(isinstance(v, str) and re.fullmatch("[a-f0-9]{64}", v) for v in value.values())
+    )
+
+
+def _batch(value):
+    return (
+        isinstance(value, dict)
+        and set(value) - {"plan_sha256"}
+        == {
+            "schedule",
+            "trials",
+            "batch",
+            "token_budget",
+            "device",
+            "dtype",
+            "base_files_sha256",
+            "transformers",
+            "torch",
+        }
+        and value["schedule"] in ("greedy", "greedy-then-sample", "sample")
+        and (
+            "plan_sha256" not in value
+            or (
+                isinstance(value["plan_sha256"], str)
+                and re.fullmatch("[a-f0-9]{64}", value["plan_sha256"])
+            )
+        )
+        and all(type(value[k]) is int and value[k] > 0 for k in ("trials", "batch", "token_budget"))
+        and value["device"] in ("cpu", "cuda")
+        and all(
+            isinstance(value[k], str) and value[k]
+            for k in ("dtype", "base_files_sha256", "transformers", "torch")
+        )
+        and re.fullmatch("[a-f0-9]{64}", value["base_files_sha256"])
+    )
 
 
 def _validate(protocol):
@@ -36,7 +86,7 @@ def _validate(protocol):
         "conditioned_on",
     }:
         raise ValueError("Invalid collection protocol")
-    if protocol["strategy"] not in (None, "none", "repair", "resample"):
+    if protocol["strategy"] not in (None, "none", *RETRY_STRATEGIES):
         raise ValueError("Invalid collection strategy")
     marker = protocol["conditioned_on"]
     if marker is not None and (
@@ -47,8 +97,11 @@ def _validate(protocol):
         decode, judge = protocol[phase + "_decode"], protocol[phase + "_judge"]
         if decode is not None and (
             not isinstance(decode, dict)
-            or set(decode) != {"profile", "temperature", "max_new_tokens", "seed", "version"}
-            or decode["profile"] not in ("default", "coder-3b")
+            or set(decode) - {"batch", "lora"}
+            != {"profile", "temperature", "max_new_tokens", "seed", "version"}
+            or ("batch" in decode and not _batch(decode["batch"]))
+            or not _adapter_hashes(decode.get("lora"))
+            or decode["profile"] not in ("default", "plain", "coder-3b", "coder-7b-teacher")
             or not _number(decode["temperature"])
             or decode["temperature"] < 0
             or type(decode["max_new_tokens"]) is not int
@@ -103,6 +156,15 @@ def first_fingerprint(rows):
     return digest(sorted((r["id"], r["trial"], r["first"]) for r in rows))
 
 
+def feedback_fingerprint(rows):
+    """Allowlisted prompt fields shared with a separate batched generation host."""
+    return digest(
+        sorted(
+            (r["id"], r["trial"], r["problem"], r["split"], r["code"], r["feedback"]) for r in rows
+        )
+    )
+
+
 def stage_protocol(args, judge, jobs):
     """Preserve first-pass settings through split generation, judgment and repair."""
     source = read_protocol(args.input) if getattr(args, "input", None) else {}
@@ -127,6 +189,7 @@ def stage_protocol(args, judge, jobs):
             max_new_tokens=args.max_new_tokens,
             seed=args.seed,
             version=__version__,
+            lora=_adapter(getattr(args, "adapter", None)),
         )
     )
     retry = args.command in ("repair", "run")
@@ -138,20 +201,54 @@ def stage_protocol(args, judge, jobs):
     conditioned = (
         first_fingerprint(jobs) if args.command == "repair" else source.get("conditioned_on")
     )
+    if (source.get("retry_decode") or {}).get("batch"):
+        if not frozen or not conditioned:
+            raise ValueError(
+                "Batched repairs need --first-verdicts and a public feedback fingerprint"
+            )
+        queries = [
+            dict(r, code=r["first"]["code"], feedback=r["first"]["feedback"])
+            for r in jobs
+            if r.get("repair") is not None
+        ]
+        if feedback_fingerprint(queries) != conditioned:
+            raise ValueError("Batched repair inputs differ from frozen public feedback")
+        conditioned = first_fingerprint(jobs)
     if frozen and conditioned and first_fingerprint(jobs) != conditioned:
         raise ValueError("Retries were conditioned on different first judgments or public feedback")
+    second = decoding if retry else source.get("retry_decode")
+    if args.command == "run" and getattr(args, "retry_adapter", None):
+        second = dict(second, lora=_adapter(args.retry_adapter))
     return _validate(
         dict(
             first_decode=decoding
             if args.command in ("generate", "run")
             else first.get("first_decode"),
             first_judge=first.get("first_judge") if frozen or args.command == "repair" else judging,
-            retry_decode=decoding if retry else source.get("retry_decode"),
+            retry_decode=second,
             retry_judge=judging if strategy != "none" else None,
             strategy=strategy,
             conditioned_on=conditioned,
         )
     )
+
+
+def separate_retry_adapter(info):
+    """Detect a recorded change of LoRA between the two generation stages."""
+    first = info.get("first_decode") or {}
+    retry = info.get("retry_decode") or {}
+    return "lora" in first and "lora" in retry and retry["lora"] != first["lora"]
+
+
+def check_fixed_adapters(baseline, candidate, fixed):
+    """Verify known identities when a label joins two separately recorded stages."""
+    for key, expected in (("first_decode", baseline), ("retry_decode", candidate)):
+        left = expected.get(key) or {}
+        right = fixed.get(key) or {}
+        # Old sidecars may omit this field. An explicit null identifies the bare base.
+        if "lora" in left and "lora" in right and left["lora"] != right["lora"]:
+            stage = "baseline solver" if key == "first_decode" else "candidate repairer"
+            raise ValueError(f"Fixed replay uses different LoRA files from the {stage}")
 
 
 def checks(rows, current, before, protocols):
@@ -164,11 +261,19 @@ def checks(rows, current, before, protocols):
         if protocol:
             _validate(protocol)
     for label, stats, info in (("Current", current, a), ("Baseline", before, b)):
+        if separate_retry_adapter(info):
+            notes.append(f"{label} uses a separate retry adapter. This measures a two-stage policy")
+        elif info.get("retry_decode") and (
+            ("lora" in (info.get("first_decode") or {})) != ("lora" in info["retry_decode"])
+        ):
+            notes.append(f"{label} has adapter identity for only one stage")
         n, possible = stats["retries_attempted"], stats["visible_failures"]
         policy = info.get("strategy")
+        if not policy:
+            missing.append(f"{label} retry policy is missing")
         if n and (policy == "none" or (policy and policy != stats["retry_strategy"])):
             mismatches.append(f"{label} retries disagree with the recorded strategy")
-        if n != possible and (n or policy in ("repair", "resample")):
+        if n != possible and (n or policy in RETRY_STRATEGIES):
             mismatches.append(f"{label} retried only {n}/{possible} observable failures")
     both_possible = current["visible_failures"] and before["visible_failures"]
     if (
@@ -181,13 +286,16 @@ def checks(rows, current, before, protocols):
         mismatches.append(
             "Unequal retry opportunities. Final success includes an extra chance for one run"
         )
-    if current["retries_attempted"] and before["retries_attempted"]:
-        if current["retry_strategy"] != before["retry_strategy"]:
-            notes.append("Retry strategies differ. This measures a policy change")
-        if "mixed" in (current["retry_strategy"], before["retry_strategy"]):
-            mismatches.append("Mixed retry strategies within a run")
+    policies = {
+        a.get("strategy") or current["retry_strategy"],
+        b.get("strategy") or before["retry_strategy"],
+    }
+    if len(policies) > 1 and policies.issubset(RETRY_STRATEGIES):
+        notes.append("Retry strategies differ. This measures a policy change")
+    if "mixed" in (current["retry_strategy"], before["retry_strategy"]):
+        mismatches.append("Mixed retry strategies within a run")
     phases = ["first"]
-    if current["retries_attempted"] and before["retries_attempted"]:
+    if current["retries_attempted"] or before["retries_attempted"]:
         phases.append("retry")
     for phase in phases:
         for field, name in (("decode", "decoding"), ("judge", "judge")):
@@ -197,8 +305,12 @@ def checks(rows, current, before, protocols):
             if not x or not y:
                 missing.append(title + " settings are missing")
             elif x != y:
-                fields = ", ".join(k for k in sorted(x) if x[k] != y[k])
-                mismatches.append(f"{title} settings differ ({fields})")
+                # Different adapters are the treatment. Decoding budgets must still match.
+                fields = ", ".join(
+                    k for k in sorted((set(x) | set(y)) - {"lora"}) if x.get(k) != y.get(k)
+                )
+                if fields:
+                    mismatches.append(f"{title} settings differ ({fields})")
     return {
         "status": "mismatch" if mismatches else ("unverified" if missing else "matched"),
         "warnings": mismatches + missing,

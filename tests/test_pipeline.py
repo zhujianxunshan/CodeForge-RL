@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from codeforge.cli import configure
 from codeforge.io import case_digest, dump, load_tasks, read_jsonl
 from codeforge.pipeline import collect, frozen_jobs, run_stage
 from codeforge.prompts import extract
+from codeforge.protocol import sidecar
 
 TASK = {
     "id": "a",
@@ -96,6 +98,24 @@ class CollectionTests(unittest.TestCase):
         judged = collect(TASK, raw, judge=Mock(side_effect=[BAD, BAD]))
         self.assertEqual(judged["retry_strategy"], "resample")
 
+    def test_rewrite_excludes_the_failed_submission(self):
+        for profile in ("default", "coder-3b"):
+            generate = Mock(side_effect=["print(32347)", "print(2)"])
+            result = collect(
+                TASK,
+                {"trial": 0},
+                Mock(side_effect=[BAD, GOOD]),
+                generate,
+                profile=profile,
+                strategy="rewrite",
+            )
+            second = generate.call_args_list[-1].args[0]
+            self.assertIn(TASK["problem"], second)
+            self.assertIn(BAD["feedback"], second)
+            self.assertNotIn("print(32347)", second)
+            self.assertNotIn("never show", second)
+            self.assertEqual(result["retry_strategy"], "rewrite")
+
     def test_extraction(self):
         self.assertEqual(extract("```py\nprint(2)\n```"), "print(2)")
         for body in (
@@ -162,6 +182,37 @@ class StageTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.stage("generate")
         self.assertEqual(load.call_count, 1)
+
+    @patch("codeforge.generation.load_generator")
+    def test_resume_only_reclaims_its_own_metadata_link(self, load):
+        load.return_value.return_value = "print(2)"
+        link = os.link
+
+        def stop(source, target):
+            if target == self.out:
+                raise KeyboardInterrupt
+            link(source, target)
+
+        with (
+            patch("codeforge.pipeline.os.link", side_effect=stop),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            self.stage("generate")
+        meta = sidecar(self.out)
+        self.assertTrue(meta.samefile(self.partial / "complete.meta.json"))
+        with self.assertRaisesRegex(ValueError, "matching input"):
+            self.stage("generate", "--resume", "--seed", "4")
+        self.assertTrue(meta.exists())
+        meta.unlink()
+        meta.write_text("different run")
+        with self.assertRaisesRegex(ValueError, "Unrecognized metadata"):
+            self.stage("generate", "--resume")
+        self.assertEqual(meta.read_text(), "different run")
+        meta.unlink()
+        link(self.partial / "complete.meta.json", meta)
+        self.stage("generate", "--resume")
+        self.assertEqual(load.return_value.call_count, 2)
+        self.assertFalse(self.partial.exists())
 
     @patch("codeforge.generation.load_generator")
     def test_startup_error_does_not_reserve_the_output(self, load):

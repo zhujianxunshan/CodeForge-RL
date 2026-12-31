@@ -130,7 +130,7 @@ def fence_stop(tok, width, count, device):
 
 
 @contextmanager
-def evaluation_precision(model, *, allow_grad=False):
+def evaluation_precision(model, *, allow_grad=False, adapter="default"):
     """Round the delta before residual addition as in training.model.Adapt."""
     import peft
     import torch
@@ -143,17 +143,17 @@ def evaluation_precision(model, *, allow_grad=False):
             continue
         if (
             not name.endswith((".self_attn.q_proj", ".self_attn.v_proj"))
-            or list(layer.active_adapters) != ["default"]
+            or list(layer.active_adapters) != [adapter]
             or layer.merged
             or layer.disable_adapters
             or layer.base_layer.weight.dtype != torch.bfloat16
-            or layer.scaling["default"] != 2.0
-            or layer.r["default"] != 16
-            or layer.lora_A["default"].weight.dtype != torch.float32
-            or layer.lora_B["default"].weight.dtype != torch.float32
+            or layer.scaling[adapter] != 2.0
+            or layer.r[adapter] != 16
+            or layer.lora_A[adapter].weight.dtype != torch.float32
+            or layer.lora_B[adapter].weight.dtype != torch.float32
         ):
             raise ValueError(f"Unexpected LoRA structure in {name}")
-        branches.append(layer.lora_B["default"])
+        branches.append(layer.lora_B[adapter])
     if len(branches) != 72:
         raise ValueError("Expected q/v LoRA in all 36 layers")
 

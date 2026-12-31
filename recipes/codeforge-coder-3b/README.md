@@ -6,12 +6,21 @@ Use this recipe to try a real adapter, collect comparable solutions and repairs,
 
 ## Inspect the results first
 
+For a controlled SFT comparison, [train on identical corrected programs](contexts.md) with the original repair prompt, the problem alone or an even split. The recipe checks all target token digests and reports each seed separately.
+
+The [development study](results/dev/README.md) compares intermediate checkpoints, two new 3B training runs, separate solvers and repairers, and six retry settings. The [anonymous matrix](results/dev/dev-matrix.json) supports paired comparisons without access to the original submissions.
+
+To evaluate an existing adapter on your own problems, copy the [evaluation configuration](../../examples/experiments/adapter.json), adjust its local paths and run `codeforge experiment --config adapter.json`. Use [matched retry batches](retries.md) to isolate the effect of the second prompt at a fixed temperature.
+
 The [109-task report](results/README.md) separates first answers, one allowed retry and repairs of identical failures. Run this offline at the repository root with Python 3.9+ to verify the published rates and intervals.
 
 ```bash
 R=recipes/codeforge-coder-3b
 python3 "$R/summarize.py" "$R/results/contest-counts.json"
+python3 "$R/summarize.py" "$R/results/contest-counts.json" --pass-at 1 2 4 8
 ```
+
+The optional `--pass-at` table measures sampled first answers. Use it only when trial zero is greedy and all later attempts are independent samples from the same decoding settings. With `c` successes in `n` samples, the fraction of size-`k` subsets containing a pass is `1 − C(n − c, k) / C(n, k)`. We average over tasks and resample paired contests for the interval, following [Chen et al., equation 1](https://arxiv.org/abs/2107.03374) for the estimator. Greedy answers and retries have separate metrics. Anonymous counts cannot verify the sampling schedule.
 
 ## Start with the released weights
 
@@ -86,17 +95,32 @@ for name in base adapter fixed; do
         --out "$D/$name-judged.jsonl"
 done
 codeforge evaluate --baseline "$D/base-judged.jsonl" --input "$D/adapter-judged.jsonl" \
-    --out "$D/end-to-end"
+    --strict --out "$D/end-to-end"
 codeforge evaluate --baseline "$D/base-judged.jsonl" --input "$D/fixed-judged.jsonl" \
-    --out "$D/fixed-repair"
+    --strict --out "$D/fixed-repair"
 python "$R/compare.py" --base "$D/base-judged.jsonl" --adapter "$D/adapter-judged.jsonl" \
-    --fixed "$D/fixed-judged.jsonl" --out "$D/aggregate"
+    --fixed "$D/fixed-judged.jsonl" --strict --out "$D/aggregate"
 python "$R/summarize.py" "$D/aggregate/contest-counts.json"
 ```
 
 This full comparison assumes both models have observable failures. For a perfect run or one with only hidden failures, report first answers using `codeforge evaluate`. A fixed repair estimate requires eligible observations. For other problem ID schemes, use the standard [task-level paired report](../../docs/evaluation.md).
 
+Keep the original JSONL files with their `.meta.json` sidecars. The current batched runner records the generation schedule, temperature, seed, token limits, batching, device, dtype, software versions and base-file digest. The adapter weight and configuration digests follow both stages through scoring. When judging a retry, the toolkit also verifies the exact public feedback used by the generation host. The older 109-task archive predates these sidecars. Replay it descriptively without `--strict`. For development data pass `--split dev` to `compare.py` and set `--trials` to the actual number of first attempts per task.
+
 `compare.py` rejects missing trials, modified first verdicts in the fixed arm and incomplete retry masks. It exports numeric counts grouped by contest. A paired bootstrap samples whole contests with replacement 10,000 times with seed 17. Repeated attempts stay together. Each question contributes equally to the mean. The fixed repair metric uses only questions with at least one observable error. Intervals describe the selected problems and frozen checkpoints. They omit retraining variance.
+
+For two independent runs without a fixed-failure experiment, replace `--fixed PATH` with `--own-only`. This still compares first passes, final passes, coverage and first timeouts. It omits the paired repair comparison.
+
+## Try two adapters on one base
+
+The single-device [retry adapter option](../../docs/collection.md#use-a-different-adapter-for-retries) handles only public failures. Use two standard q/v adapters trained against the same base. The following check compares raw generated tokens against loading each checkpoint separately. It uses three hand-written examples, alternates solving and repairing, and never runs the generated programs. Omit `--solver` to check bare-base solving.
+
+```bash
+python "$R/check_switch.py" --model "$BASE" --solver adapters/repair-grpo --repairer "$LORA"
+python "$R/check_switch.py" --model "$BASE" --repairer "$LORA"
+```
+
+On an A100 the original GRPO solver plus the released DPO repairer matched all 262 generated tokens. The base plus the same repairer matched all 219. This checks implementation equivalence on six calls per pair. The [development results](results/dev/README.md) used separate batched prediction runs and frozen verdicts.
 
 ## How to check the training math
 

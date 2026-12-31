@@ -1,0 +1,77 @@
+{
+  "balanced17": {
+    "input_tokens": 923488,
+    "prompt_kinds": {
+      "first": 992,
+      "repair": 992
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  },
+  "balanced29": {
+    "input_tokens": 923488,
+    "prompt_kinds": {
+      "first": 992,
+      "repair": 992
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  },
+  "balanced43": {
+    "input_tokens": 923488,
+    "prompt_kinds": {
+      "first": 992,
+      "repair": 992
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  },
+  "problem17": {
+    "input_tokens": 738782,
+    "prompt_kinds": {
+      "first": 1984
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  },
+  "problem29": {
+    "input_tokens": 738782,
+    "prompt_kinds": {
+      "first": 1984
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  },
+  "problem43": {
+    "input_tokens": 738782,
+    "prompt_kinds": {
+      "first": 1984
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  },
+  "repair17": {
+    "input_tokens": 1110544,
+    "prompt_kinds": {
+      "repair": 1984
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  },
+  "repair29": {
+    "input_tokens": 1110544,
+    "prompt_kinds": {
+      "repair": 1984
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  },
+  "repair43": {
+    "input_tokens": 1110544,
+    "prompt_kinds": {
+      "repair": 1984
+    },
+    "steps": 62,
+    "supervised_tokens": 267031
+  }
+}

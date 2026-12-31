@@ -3,6 +3,13 @@
 import re
 
 
+def plain_prefix(tokenizer, message):
+    """Use one explicit BOS when provided, with no chat roles or trailing EOS."""
+    ids = tokenizer.encode(message.rstrip() + "\n\n", add_special_tokens=False)
+    bos = tokenizer.bos_token_id
+    return ids if bos is None else [bos, *ids]
+
+
 def prompt(row):
     common = (
         "Write a complete Python 3 program. Read standard input and write "
@@ -12,8 +19,16 @@ def prompt(row):
     kind = row.get("kind", "repair")
     if kind == "first":
         return "Solve this programming problem. " + common + row["problem"]
+    if kind == "rewrite":
+        return (
+            "Solve this programming problem again from scratch. "
+            + common
+            + row["problem"]
+            + "\n\nPublic execution feedback\n"
+            + row["feedback"]
+        )
     if kind != "repair":
-        raise ValueError("Expected a first or repair prompt")
+        raise ValueError("Expected a first, repair or rewrite prompt")
     return (
         "Fix this failed submission. "
         + common

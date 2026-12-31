@@ -1,0 +1,150 @@
+# Run a post-training experiment
+
+[Home](../README.md) · [中文操作指南](zh-CN.md) · [Example configurations](../examples/experiments/) · [Reading metrics](evaluation.md)
+
+An experiment records one baseline, named checkpoints and a common evaluation budget. It asks how many first answers passed, how many failures a retry corrected, and which previously passing attempts were lost. Training and selection are optional.
+
+## Pick the smallest workflow that fits
+
+| Mode | Inputs | What runs |
+| --- | --- | --- |
+| `demo` | The packaged fixtures | Build three training pools, replay a teaching comparison and write a report |
+| `replay` | Scored JSONL files and optional training logs | Check paired trials, recompute metrics, optionally select on dev and write a report |
+| `live` | A local base, a task catalog and optional adapter or training files | Collect predictions, train, judge and compare the requested checkpoints |
+
+The runner supports Linux and macOS. Install the core package with `python -m pip install .` at the repository root. It needs only Python 3.9+ for JSON experiments. For YAML use `python -m pip install '.[config]'`. For live training and inference use `python -m pip install '.[train,config]'` with a compatible PyTorch environment. Prepare [a dedicated Docker judge](judge.md) for any step that runs programs, including online GRPO. A run that only replays scores or trains on prepared SFT and DPO rows does not execute submissions.
+
+```bash
+codeforge init demo
+codeforge experiment --config demo/experiment.json --dry-run
+codeforge experiment --config demo/experiment.json
+```
+
+Open `demo/runs/first/report/report.html` locally. The demo builds data from three training tasks. Its two dev attempts illustrate a control that repeats a wrong program and a recorded retry that fixes it. The bundled test task stays out of this comparison. The separate `codeforge demo` command exports all five tasks for inspection.
+
+## Choose the initial weights
+
+The default training run starts a new LoRA on the local base. Set `starting_adapter` to a compatible local LoRA directory to collect training attempts with those weights and continue training from them. Omit `rank` when loading an adapter. A new optimizer starts at each stage. The evaluation baseline still uses the plain base unless you set `baseline_adapter`. Set both keys to the same directory to measure the incremental effect of continued training.
+
+The [model profiles](training.md#choose-a-model-profile) support both chat tokenizers and plain base LMs. Use `collect.dpo_context` to choose the [preference prompt](data.md#use-public-errors-in-preference-pairs). Inside a DPO stage, `preference_loss` selects `dpo`, `rpo` or `simpo`. The [training guide](training.md) explains their scales. Each SFT or preference stage can opt into `micro_batch_tokens`. Keep that setting fixed across comparisons.
+
+## Start from a task catalog
+
+Use `codeforge init study --live --format yaml` for an editable one-stage template or copy [live.yaml](../examples/experiments/live.yaml) to an empty project. All relative paths are resolved against the configuration file. The template does not download weights or create your catalog.
+
+1. Put local safetensors weights and the matching tokenizer under `study/models/base`. Set `profile: plain` if there is no chat template.
+2. Prepare `study/tasks.jsonl` with disjoint `train` and `dev` entries in the [task format](collection.md). Keep evaluation cases off the generation host when machines are separate.
+3. Review the plan before committing GPU time.
+
+```bash
+cfg=study/experiment.yaml
+codeforge experiment --config "$cfg" --dry-run
+codeforge experiment --config "$cfg" --until collect
+cat study/runs/first/data/counts.json
+codeforge experiment --config "$cfg" --resume --until train
+codeforge experiment --config "$cfg" --resume
+```
+
+The paths above follow `init --live`. The checked-in two-stage example uses `runs/repair`. A single `codeforge experiment --config "$cfg"` on a new output runs through the report. Use fresh directories for changed settings.
+
+**Dry runs** parse and validate the requested plan, load the catalog and prepared rows, and hash local inputs, including model weights. Hashing large weights can take time. A dry run does not create outputs, allocate GPU memory, tokenize every sequence, start Docker or predict how many training rows will pass. Check context length, model compatibility and available memory on the execution host.
+
+**Collection** draws `collect.samples` first answers per training task, with at most one public-feedback repair each. Only an observable failure triggers a second attempt. The builder filters and deduplicates supervision into `data/sft.jsonl`, `data/dpo.jsonl`, `data/grpo.jsonl` and `data/review.jsonl`. A pool can be empty. DPO needs passing and wrong first answers for the same task. Check `data/counts.json` and start a new run with more diverse collection if needed.
+
+**Training** follows the listed order. Each stage starts from the preceding adapter, with a new optimizer. A stage without an explicit `name` uses the method as its name. A repeated method needs a unique name. The first stage starts from the base. Entries in `checkpoints` are separate evaluation candidates and do not initialize the training chain. Use [individual train commands](training.md) to branch or start with an existing adapter.
+
+**Evaluation** runs the base and every candidate on a single common split. The default strategy is `repair`. The alternatives are `rewrite` for public feedback without the failed program and `resample` for the original problem alone. Each candidate normally retries its own observable failures. Setting `fixed_repairs: true` also gives each candidate exactly the baseline's failed programs and feedback. The frozen verdicts avoid rerunning the first answers. A baseline with no eligible failures has no fixed-repair estimate.
+
+### Use one checkpoint to solve and a second to repair
+
+The fixed comparison also measures a practical two-stage policy. The baseline solves every problem. When its program fails a public test, a second adapter sees the failed code and public feedback. No action depends on a hidden verdict.
+
+For a base solver and a trained repair adapter, start with [adapter.json](../examples/experiments/adapter.json). For an existing solver adapter, set `baseline_adapter` as in [two-stage.json](../examples/experiments/two-stage.json). This option only sets the evaluation control. Training still begins with the base model, and collection stays unchanged. All adapters must match the same base.
+
+Read the results under `fixed.NAME` for the two-stage policy. The `current.final_rate` there uses the baseline's original first passes plus the second adapter's successful repairs, divided by all trials. The corresponding `baseline` uses the solver for both stages. The regular `comparisons.NAME` instead measures the candidate on its own first answers. Only regular comparisons enter automatic selection. Check retry timeouts and the cost of loading a second adapter when comparing options.
+
+## Start from prepared files or an adapter
+
+- [prepared.json](../examples/experiments/prepared.json) shows a separate GPU host running `--until train`. Use the [3B data schemas](../recipes/codeforge-coder-3b/data.md) for the two input files. This route needs neither a case catalog nor Docker. It checks the training split and record identity. Without a catalog it cannot verify held-out separation or test provenance on your behalf.
+- [adapter.json](../examples/experiments/adapter.json) compares a local copy of the released 3B LoRA against the matching Qwen base. Download the adapter, base and tokenizer separately. Both inference and Docker judging take place locally in this workflow. Use the [batched recipe](../recipes/codeforge-coder-3b/README.md) for split GPU and judge hosts.
+
+```bash
+codeforge experiment --config prepared.json --dry-run --until train
+codeforge experiment --config prepared.json --until train
+```
+
+All stages must use prepared files together or share a newly collected pool. The `coder-3b` training profile requires prepared files, one epoch, rank 16 and complete batches. It accepts first answers, repairs or both for SFT. Its GRPO inputs are repair states. Prebuilt GRPO still requires training cases and an isolated judge. The default profile accepts both first-answer and repair supervision.
+
+## Replay existing runs
+
+Bring each scored JSONL together with its matching `.meta.json`. The [full replay example](../examples/experiments/replay.json) reads the outputs from [live.yaml](../examples/experiments/live.yaml) when both configs are in the same directory. Remove `fixed` if the baseline had no eligible failures. Save the following minimal configuration as `replay.json`.
+
+```json
+{
+  "version": 1,
+  "mode": "replay",
+  "output": "runs/review",
+  "baseline": "judged/base.jsonl",
+  "checkpoints": {"tuned": "judged/tuned.jsonl"},
+  "evaluation": {"split": "dev", "strict": true, "bootstrap": 2000, "seed": 17},
+  "select": {"metric": "final_rate", "max_first_drop_pp": 0, "max_timeout_increase_pp": 0}
+}
+```
+
+```bash
+codeforge experiment --config replay.json --dry-run
+codeforge experiment --config replay.json
+```
+
+A replay never loads weights, generates new answers or runs the supplied programs. Use `records` to build train-only pools from separate judged training trajectories. Map checkpoint names under `fixed` to additional scored files with the baseline's exact first verdicts, eligible rows and feedback. Map training stage names under `training` to `training.json` files. Only the method, step count and numeric per-batch loss or rollout counts enter the imported curves. The names are labels supplied by the operator. Verify independently that a log belongs to the checkpoint in question.
+
+When working with older records, omit `select` and use `strict: false` for a descriptive comparison. Missing evidence is reported. A stale sidecar, shifted task or altered test fingerprint is an error. Keep unknown settings unknown.
+
+A fixed replay also checks known adapter fingerprints. The solver must match the baseline's first stage and the repairer must match the named candidate's retry stage. An explicit `null` means the bare base. Older files may omit identity fields. Their model labels still require independent verification.
+
+## Choose a checkpoint without tuning on test
+
+The optional `select` section requires `split: dev`, `strict: true` and matching retry strategies with one checkpoint per run. Runs collected with a separate [retry adapter](collection.md#use-a-different-adapter-for-retries) are suitable for policy comparisons. Live training always evaluates on dev. To measure a frozen adapter on test, use a separate evaluation-only config with `evaluation.split` set to `test` and no `select`, `collect` or `stages`.
+
+All thresholds are **percentage points relative to the same baseline**. The candidate must improve `metric` by a positive amount meeting `min_gain_pp`. Its first-pass rate may fall by at most `max_first_drop_pp`, and its first-attempt timeout rate may rise by at most `max_timeout_increase_pp`. The three limits default to zero. If none qualify the baseline stays selected. Ties favor higher first-pass rate, then fewer timeouts, then lexicographic name order.
+
+The default metric is `final_rate`. Other choices are `first_rate`, `coverage` and `final_coverage`. The decision uses observed point estimates. Use the paired intervals and lost tasks to assess uncertainty. This policy does not test significance or account for searching many candidates. It writes a recommendation and never deploys, deletes or replaces weights.
+
+## Recovery and outputs
+
+| Artifact inside `output` | Purpose |
+| --- | --- |
+| `run.json` | Initial plan, input fingerprint and package version |
+| `collection/rows.jsonl`, `data/` | Scored training attempts and the generated supervision pools |
+| `data/audit.json` | Source and retained counts, SFT composition, task overlap and missing case fingerprints |
+| `train-NAME/adapter/` | PEFT files and `training.json` with step history and adapter hashes |
+| `base/`, `eval-NAME/` | First answers and each run's own retries |
+| `frozen/`, `retry-NAME/`, `fixed-NAME/` | Baseline first verdicts, raw retries and scored fixed-failure results |
+| `report/report.html` | Self-contained, script-free report with outcome distributions, regressions and training curves |
+| `report/report.md`, `report/report.json` | Text review and machine-readable details, including task IDs gained or lost |
+
+Keep one writer per output directory. `--resume` checks input fingerprints and completed stage files. An interrupted collection continues from saved trials. An interrupted training stage restarts from the last complete adapter and a fresh optimizer. The runner does not restore a partially completed optimizer step. Keep the original model, inputs, config and output directory together during recovery. Copy the final adapter or start a new config for use on another machine.
+
+The HTML report omits source programs, statements, feedback and test cases by default. `evaluation.include_code: true` enables up to three bounded repair diffs per candidate. The teaching config enables it only for hand-written fixtures. Treat the full run directory as private. Check your labels and any code snippets before sharing a report.
+
+## Version 1 settings
+
+Unknown keys, duplicate fields, invalid numbers and YAML aliases are rejected. Use plain JSON or safe YAML up to 256 KiB. Use paths to local files, with no shell substitutions. Stage and checkpoint names start with a lowercase letter and contain up to 48 lowercase letters, digits, hyphens or underscores. The names `base`, `baseline` and `current` are reserved.
+
+| Section | Keys |
+| --- | --- |
+| Common | `version: 1`, `mode`, `output`, `evaluation` |
+| Live | `model`, `device` (`auto`, `cpu` or `cuda`), `profile`, `tasks`, `baseline_adapter`, `checkpoints`, `collect`, `stages`, `judge`, `select` |
+| Replay | `baseline`, `checkpoints`, optional `records`, `training`, `fixed` and `select` |
+| `collect` | `samples` (4), `temperature` (0.75), `max_new_tokens` (768), `seed` (17), `per_task` (6), `max_ratio` (1.4), `sft_source` (`mixed`, `first` or `repair`) |
+| `stages[]` | `name`, `method`, `data`, `epochs`, `lr`, `batch`, `seed`, `max_length`, `rank` on the first stage only |
+| Method-specific | SFT uses `edit_weight`, `copy_penalty` and optional `sft_context`. DPO uses `beta`. GRPO uses `samples`, `temperature` and `max_new_tokens` |
+| `judge` | `image` (`python:3.12-alpine`), `timeout` (3 seconds per case) |
+| `evaluation` | `bootstrap` (0 or 100–10,000), `seed` (17), `include_code` (false), plus `split`, `strict` and optional `pass_at` outside demo |
+| Live evaluation | `samples` (1), `temperature` (0.75), `max_new_tokens` (768), `strategy`, `fixed_repairs` (false) |
+
+Use `{"method": "sft", "data": "repairs.jsonl", "sft_context": "balanced"}` for one arm of a [matched prompt experiment](training.md#hold-the-target-programs-fixed). Other arms use `repair` and `problem`. Start three separate runs from the same base. Listing them as three stages would train one adapter sequentially. With live collection, omit `data` and set `collect.sft_source` to `repair`. Reusing a single prepared file keeps the targets identical across runs.
+
+Set `"pass_at": [1, 2, 4]` under `evaluation` to include [sampled first-answer budgets](evaluation.md#sampled-first-answers) in the report. For live runs this example requires `"samples": 4` or more and a positive temperature. Replays require the original decoding metadata. This optional diagnostic does not affect checkpoint selection.
+
+For a complete local integration check, install the training extra and prepare an isolated judge. Run `sh examples/check_experiment.sh` from the repository root. It creates a tiny CPU-only model, exercises collection and resume, runs SFT → DPO → GRPO, and checks the adapter lineage and report. The toy model has memorized two programs for one exercise. Its scores have no research significance.

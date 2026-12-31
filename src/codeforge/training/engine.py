@@ -1,4 +1,4 @@
-"""Single-device PEFT training on the same prompts used for sampling."""
+"""Local PEFT training on the same prompts used for sampling."""
 
 import difflib
 import hashlib
@@ -19,7 +19,9 @@ from transformers import GenerationConfig
 from codeforge import __version__, coder
 from codeforge.generation import load_local
 from codeforge.io import case_digest, digest, dump
-from codeforge.prompts import extract, prompt
+from codeforge.prompts import extract, plain_prefix, prompt
+
+from . import batching
 
 
 def load(args):
@@ -32,7 +34,7 @@ def load(args):
         raise RuntimeError("CUDA is unavailable")
     dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float32
     torch.manual_seed(args.seed)
-    tok, base = load_local(args.model, device, dtype)
+    tok, base = load_local(args.model, device, dtype, plain=args.profile == "plain")
     if args.profile == "coder-3b":
         coder.check_model(tok, base)
         if device == "cuda" and dtype != torch.bfloat16:
@@ -44,11 +46,21 @@ def load(args):
             base, str(args.adapter), is_trainable=True, local_files_only=True
         )
     else:
+        from codeforge.export import attention_targets
+
+        targets = attention_targets(base, args.profile)
+        from transformers.pytorch_utils import Conv1D
+
+        transposed = targets == ["c_attn"] and any(
+            name.endswith(".c_attn") and isinstance(module, Conv1D)
+            for name, module in base.named_modules()
+        )
         cfg = LoraConfig(
+            fan_in_fan_out=transposed,
             task_type="CAUSAL_LM",
             r=args.rank,
             lora_alpha=2 * args.rank,
-            target_modules=["q_proj", "v_proj"],
+            target_modules=targets,
             lora_dropout=0.0,
         )
         model = get_peft_model(base, cfg)
@@ -66,16 +78,23 @@ def load(args):
     return tok, model
 
 
-def encode(tok, row, args):
-    profile = args.profile == "coder-3b"
-    if profile:
+def _prefix(tok, row, args):
+    if args.profile == "coder-3b":
         prefix = tok.encode(coder.template(tok, row), add_special_tokens=False)
+    elif args.profile == "plain":
+        prefix = plain_prefix(tok, prompt(row))
     else:
         prefix = tok.apply_chat_template(
             [{"role": "user", "content": prompt(row)}], tokenize=True, add_generation_prompt=True
         )
     if not prefix:
         raise ValueError("Empty prompt")
+    return prefix
+
+
+def encode(tok, row, args):
+    profile = args.profile == "coder-3b"
+    prefix = _prefix(tok, row, args)
     item = {"prefix": prefix, "id": row["id"]}
     if args.method == "grpo":
         if len(prefix) + args.max_new_tokens > args.max_length:
@@ -93,6 +112,11 @@ def encode(tok, row, args):
     if len(prefix) + len(target) > args.max_length or (profile and len(target) > 769):
         raise ValueError(f"Target exceeds --max-length for {row['id']}")
     if args.method == "dpo":
+        if getattr(args, "rpo_anchor", None) == "problem" and row["kind"] == "repair":
+            request = {"kind": "first", "problem": row["problem"]}
+            item["anchor_prefix"] = _prefix(tok, request, args)
+            if len(item["anchor_prefix"]) + len(target) > args.max_length:
+                raise ValueError(f"Problem-only prompt exceeds --max-length for {row['id']}")
         item["rejected"] = answer(row["rejected"])
         if (
             item["rejected"] == target
@@ -133,12 +157,20 @@ def logits(model, prefix, answer):
 
 def log_probs(model, prefix, answer, temperature=1.0):
     scores = logits(model, prefix, answer) / temperature
-    return -F.cross_entropy(scores, torch.tensor(answer, device=model.device), reduction="none")
+    return _log_probs(scores, answer)
+
+
+def _log_probs(scores, answer):
+    return -F.cross_entropy(scores, torch.tensor(answer, device=scores.device), reduction="none")
 
 
 def sft_loss(model, row, penalty, *, ce_scale=1.0):
     scores = logits(model, row["prefix"], row["target"])
-    labels = torch.tensor(row["target"], device=model.device)
+    return _sft_scores(scores, row, penalty, ce_scale)
+
+
+def _sft_scores(scores, row, penalty, ce_scale):
+    labels = torch.tensor(row["target"], device=scores.device)
     weights = scores.new_tensor(row["weights"])
     loss = (
         ce_scale
@@ -161,6 +193,111 @@ def pair_margin(model, row):
 def dpo_loss(model, row, beta):
     """Score the chosen/rejected margin relative to the frozen starting policy."""
     return F.softplus(-beta * (pair_margin(model, row) - row["reference"]))
+
+
+def _preference_term(model, row, args):
+    """Each row has two completions for the same prompt, including end tokens."""
+    if args.preference_loss == "dpo":
+        return dpo_loss(model, row, args.beta)
+    good = log_probs(model, row["prefix"], row["target"])
+    bad = log_probs(model, row["prefix"], row["rejected"])
+    return _pair_scores(good, bad, row, args)
+
+
+def _pair_scores(good, bad, row, args):
+    if args.preference_loss == "dpo":
+        return F.softplus(-args.beta * (good.sum() - bad.sum() - row["reference"]))
+    if args.preference_loss == "simpo":
+        return F.softplus(args.simpo_gamma - args.beta * (good.mean() - bad.mean()))
+    if args.preference_loss == "rpo":
+        margin = good.sum() - bad.sum() - row["reference"]
+        relative = F.softplus(-args.beta * margin)
+        # A different context needs its own forward after freeing the pair graph.
+        if "anchor_prefix" in row:
+            return relative
+        return relative - args.rpo_alpha * good.mean()
+    raise ValueError("Unknown preference loss")
+
+
+def _batched_pairs(model, group):
+    scores = batching.scores(model, group)
+    for i, row in enumerate(group):
+        good = _log_probs(scores[2 * i], row["target"])
+        bad = _log_probs(scores[2 * i + 1], row["rejected"])
+        yield good, bad
+
+
+def _references(model, data, budget):
+    if budget is None:
+        for row in data:
+            row["reference"] = pair_margin(model, row).item()
+        return
+    for group in batching.groups(data, budget):
+        if len(group) == 1:
+            group[0]["reference"] = pair_margin(model, group[0]).item()
+        else:
+            margins = [p.sum() - q.sum() for p, q in _batched_pairs(model, group)]
+            for row, value in zip(group, torch.stack(margins).tolist()):
+                row["reference"] = value
+
+
+def _main_term(model, group, args, scales):
+    """Return a sum. Divide by the original optimizer batch size before backward."""
+    if len(group) == 1:
+        row = group[0]
+        if args.method == "sft":
+            return sft_loss(model, row, args.copy_penalty, ce_scale=scales[id(row)])
+        return _preference_term(model, row, args)
+    if args.method == "sft":
+        terms = [
+            _sft_scores(scores, row, args.copy_penalty, scales[id(row)])
+            for row, scores in zip(group, batching.scores(model, group))
+        ]
+    else:
+        terms = [
+            _pair_scores(good, bad, row, args)
+            for row, (good, bad) in zip(group, _batched_pairs(model, group))
+        ]
+    return torch.stack(terms).sum()
+
+
+def _problem_terms(model, rows, args):
+    """Only the auxiliary likelihood sees the problem alone. Keep the pair reference fixed."""
+    extra = [
+        {"prefix": row["anchor_prefix"], "target": row["target"]}
+        for row in rows
+        if "anchor_prefix" in row
+    ]
+    if not extra:
+        return
+    for group in batching.groups(extra, getattr(args, "micro_batch_tokens", None) or 1):
+        if len(group) == 1:
+            row = group[0]
+            total = log_probs(model, row["prefix"], row["target"]).mean()
+        else:
+            total = torch.stack(
+                [
+                    _log_probs(logits, row["target"]).mean()
+                    for row, logits in zip(group, batching.scores(model, group))
+                ]
+            ).sum()
+        yield -args.rpo_alpha * total
+
+
+def preference_loss(model, row, args):
+    """Full single-pair objective, including any problem-only supervision."""
+    return sum(_problem_terms(model, [row], args), _preference_term(model, row, args))
+
+
+def loss_terms(model, group, args, scales):
+    """Backpropagate each sum separately, all divided by the same optimizer batch size."""
+    yield _main_term(model, group, args, scales)
+    if args.method == "dpo":
+        yield from _problem_terms(model, group, args)
+
+
+def batch_loss(model, group, args, scales):
+    return sum(loss_terms(model, group, args, scales))
 
 
 @torch.no_grad()
@@ -262,7 +399,22 @@ def _manifest(args, rows, tasks, model, judge):
         "grpo": ["samples", "max_new_tokens", "temperature", "timeout"],
     }[args.method]
     options = {k: getattr(args, k) for k in keys}
-    options["rank"] = model.peft_config["default"].r
+    if getattr(args, "devices", 1) > 1:
+        options["devices"] = args.devices
+        options["backend"] = "gloo" if args.device == "cpu" else "nccl"
+    if args.micro_batch_tokens is not None:
+        options["micro_batch_tokens"] = args.micro_batch_tokens
+    if args.method == "dpo":
+        options["preference_loss"] = args.preference_loss
+        if args.preference_loss == "rpo":
+            options["rpo_alpha"] = args.rpo_alpha
+            options["rpo_anchor"] = getattr(args, "rpo_anchor", None) or "pair"
+        if args.preference_loss == "simpo":
+            options["simpo_gamma"] = args.simpo_gamma
+    adapter = model.peft_config["default"]
+    options["rank"] = adapter.r
+    targets = adapter.target_modules
+    options["target_modules"] = sorted(targets) if not isinstance(targets, str) else targets
     options.update(optimizer_options(args))
     options["schedule"] = (
         "warmup_cosine" if args.method == "sft" and args.profile == "coder-3b" else "constant"
@@ -305,7 +457,7 @@ def lr_factor(step_number, total):
     return 0.15 + 0.85 * (0.5 + 0.5 * math.cos(math.pi * progress))
 
 
-def run(args, rows, tasks):
+def run(args, rows, tasks, *, group=None):
     from codeforge.judge import DockerJudge
 
     judge = DockerJudge(image=args.image, timeout=args.timeout) if args.method == "grpo" else None
@@ -319,26 +471,64 @@ def run(args, rows, tasks):
         else nullcontext()
     )
     with precision:
-        return _fit(args, rows, tasks, tok, model, judge)
+        return _fit(args, rows, tasks, tok, model, judge, replicas=group)
 
 
-def _fit(args, rows, tasks, tok, model, judge):
+def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
+    from . import sft_prompts
+
     profile = args.profile == "coder-3b"
     context = getattr(model.config, "max_position_embeddings", None)
     if context:
         args.max_length = min(args.max_length, context)
     manifest = _manifest(args, rows, tasks, model, judge)
+    context_mode = getattr(args, "sft_context", None)
+    if context_mode:
+        rows = sft_prompts(rows, context_mode)
+        manifest["options"]["sft_context"] = context_mode
+        manifest["prompt_kinds"] = dict(Counter(r["kind"] for r in rows))
+        manifest["target_sha256"] = digest([(r["id"], r["target"]) for r in rows])
+        manifest["prompt_assignment_sha256"] = digest([(r["id"], r["kind"]) for r in rows])
     data = [encode(tok, row, args) for row in rows]
+    if args.method == "sft":
+        manifest["input_tokens"] = sum(len(r["prefix"]) for r in data)
+        manifest["supervised_tokens"] = sum(len(r["target"]) for r in data)
+        manifest["target_tokens_sha256"] = digest([r["target"] for r in data])
     if args.method == "dpo":
+        manifest["response_pairs_sha256"] = digest(
+            [[r["id"], r["target"], r["rejected"]] for r in data]
+        )
+        manifest["pair_tokens_sha256"] = digest(
+            [[r["prefix"], r["target"], r["rejected"]] for r in data]
+        )
+        manifest["preference_tokens"] = {
+            k: sum(len(r[k]) for r in data) for k in ("prefix", "target", "rejected")
+        }
+        if args.preference_loss == "rpo":
+            manifest["chosen_prompt_sha256"] = digest(
+                [r.get("anchor_prefix", r["prefix"]) for r in data]
+            )
+            extra = [r for r in data if "anchor_prefix" in r]
+            manifest["problem_supervision"] = {
+                "rows": len(extra),
+                "extra_prefix_tokens": sum(len(r["anchor_prefix"]) for r in extra),
+                "extra_answer_tokens": sum(len(r["target"]) for r in extra),
+            }
+    params = [param for param in model.parameters() if param.requires_grad]
+    if replicas:
+        replicas.initialize(params)
+    if args.method == "dpo" and args.preference_loss != "simpo":
         # Score before any updates, including when continuing an existing adapter.
         with torch.no_grad():
-            for row in data:
-                row["reference"] = pair_margin(model, row).item()
+            if replicas:
+                replicas.references(model, data, args.micro_batch_tokens, _references)
+            else:
+                _references(model, data, args.micro_batch_tokens)
 
-    params = [param for param in model.parameters() if param.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=args.lr, **optimizer_options(args))
     rng = random.Random(args.seed)
     steps = 0
+    history = []
     totals = Counter()
     for epoch in range(args.epochs):
         if not (profile and args.method == "grpo"):
@@ -367,26 +557,47 @@ def _fit(args, rows, tasks, tok, model, judge):
             else:
                 total = 0.0
                 if profile and args.method == "sft":
-                    batch.sort(key=lambda x: len(x["prefix"]) + len(x["target"]))
+                    if not context_mode:
+                        batch.sort(key=lambda x: len(x["prefix"]) + len(x["target"]))
                     total_weight = sum(sum(r["weights"]) for r in batch)
                     for param_group in optimizer.param_groups:
                         param_group["lr"] = args.lr * lr_factor(steps + 1, len(data) // args.batch)
-                for row in batch:
-                    if args.method == "sft":
-                        # Normalize CE across all weighted answer tokens in this batch.
-                        # The unlikelihood term is averaged per example in both profiles.
-                        scale = len(batch) * sum(row["weights"]) / total_weight if profile else 1.0
-                        loss = sft_loss(model, row, args.copy_penalty, ce_scale=scale)
-                    else:
-                        loss = dpo_loss(model, row, args.beta)
-                    (loss / len(batch)).backward()
-                    total += loss.item()
+                # Keep the original optimizer denominator across uneven microbatches.
+                scales = {}
+                if args.method == "sft":
+                    scales = {
+                        id(r): len(batch) * sum(r["weights"]) / total_weight if profile else 1.0
+                        for r in batch
+                    }
+                local = replicas.local(batch) if replicas else batch
+                groups = (
+                    batching.groups(local, args.micro_batch_tokens)
+                    if args.micro_batch_tokens is not None
+                    else ([row] for row in local)
+                )
+                forwards = 0
+                extra_forwards = 0
+                for group in groups:
+                    for index, loss in enumerate(loss_terms(model, group, args, scales)):
+                        (loss / len(batch)).backward()
+                        total += loss.item()
+                        extra_forwards += int(index > 0)
+                    forwards += 1
+                if replicas:
+                    total, forwards, extra_forwards = replicas.gradients(
+                        params, total, forwards, extra_forwards
+                    )
                 step(model, optimizer)
                 steps += 1
                 stats = {"loss": total / len(batch)}
-            print(
-                json.dumps(dict(epoch=epoch + 1, steps=steps, **stats)), file=sys.stderr, flush=True
-            )
+                if args.micro_batch_tokens is not None:
+                    stats["micro_batches"] = forwards
+                if extra_forwards:
+                    stats["extra_forwards"] = extra_forwards
+            event = dict(epoch=epoch + 1, steps=steps, **stats)
+            history.append(dict(event, batch=len(history) + 1, lr=optimizer.param_groups[0]["lr"]))
+            if not replicas or replicas.rank == 0:
+                print(json.dumps(event), file=sys.stderr, flush=True)
 
     if not steps:
         raise ValueError(
@@ -395,8 +606,12 @@ def _fit(args, rows, tasks, tok, model, judge):
         )
     if any(not torch.isfinite(p).all() for p in params):
         raise FloatingPointError("Non-finite adapter parameters")
+    if replicas and replicas.rank != 0:
+        return None
     args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
-    model.save_pretrained(args.out, safe_serialization=True)
+    # We never resize the vocabulary. PEFT's auto mode can query the Hub
+    # for a portable parent's base config even after a local-only load.
+    model.save_pretrained(args.out, safe_serialization=True, save_embedding_layers=False)
     result = {
         "method": args.method,
         "rows": len(data),
@@ -404,6 +619,8 @@ def _fit(args, rows, tasks, tok, model, judge):
         "trainable": sum(p.numel() for p in params),
         **totals,
     }
-    manifest.update(result, adapter_sha256=_file_hash(args.out / "adapter_model.safetensors"))
+    manifest.update(
+        result, history=history, adapter_sha256=_file_hash(args.out / "adapter_model.safetensors")
+    )
     dump(args.out / "training.json", manifest)
     return dict(result, out=str(args.out))

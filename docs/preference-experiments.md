@@ -1,0 +1,88 @@
+# Measure first answers and repairs on the same problems
+
+A passing program tells you that it satisfied this task's tests. It does not tell you whether a model would write it after seeing a specific error. This guide keeps those two kinds of evidence separate. All scripts below run from a source checkout. Keep your catalogs, generated text and adapters private unless their terms allow redistribution.
+
+## Decide what a negative means
+
+| Training comparison | Preference prompt | Rejected answer | What is observed |
+| --- | --- | --- | --- |
+| First answer | Problem | Failing first answer | Both programs were judged on this problem |
+| Copy | Problem, failed code, public error | The same failed code | Repeating this error would fail |
+| Observed | Same repair prompt | A changed, failing retry | A policy generated that retry after this error |
+
+In all three rows the chosen program can be an independently generated solution that passed the tests. Only the negative in the last row needs to be an actual reply to that error. A hidden failure can reject a program, but its hidden case and output must never enter the prompt.
+
+For a single catalog of collected trajectories, the shortest path is [`build-data --dpo-context`](data.md#use-public-errors-in-preference-pairs). The following procedure is for experiments with an existing pool and new rollouts.
+
+## Recheck labels before fitting
+
+Use a training-only catalog. Supply `repair` examples for SFT and `first` pairs for preferences. Check dates, problem identities and related contests against evaluation data before collecting. Follow the [judge isolation guide](judge.md) before executing code. Run this part on the judge machine.
+
+```bash
+codeforge verify-data --tasks private/train.jsonl \
+    --sft private/repairs.jsonl --dpo private/pairs.jsonl \
+    --workers 2 --timeout 3 --out private/check
+python examples/verified_preferences.py --tasks private/train.jsonl \
+    --sft private/repairs.jsonl --dpo private/pairs.jsonl \
+    --verification private/check --sft-batch 32 --pair-batch 16 \
+    --out private/verified
+```
+
+The builder joins each program to a verdict by exact source, task ID and case fingerprint. It rejects missing evidence and any conflicting task text. It keeps verified positives and wrong-answer negatives, rebuilds the visible error from the judge and removes duplicates. Records are ordered by a stable digest before trimming an incomplete batch. Check `counts.json` for exclusions. Small toy sets need smaller batch sizes.
+
+- `sft.jsonl` contains repair targets for the common parent.
+- `first.jsonl` gives every pair the problem alone.
+- `mixed.jsonl` presents half the eligible public errors in the prompt.
+- `public.jsonl` presents every eligible public error.
+
+The three preference files share the exact answer pairs in the same order. A repair prompt has more input tokens. Equal update counts therefore do not imply equal computation.
+
+## Separate preference and likelihood prompts
+
+Use a fresh output directory for each run. The following commands use the Qwen2.5-Coder-3B-Instruct profile. The ordinary chat and plain profiles also support the same objectives.
+
+```bash
+model=models/Qwen2.5-Coder-3B-Instruct
+codeforge train --profile coder-3b --device cuda --model "$model" \
+    --method sft --data private/verified/sft.jsonl --seed 17 --batch 32 \
+    --micro-batch-tokens 2560 --out runs/parent
+for condition in solver mixed anchor; do
+    prompts=mixed
+    likelihood=pair
+    if [ "$condition" = solver ]; then prompts=first; fi
+    if [ "$condition" = anchor ]; then likelihood=problem; fi
+    for seed in 17 29 43; do
+        codeforge train --profile coder-3b --device cuda --model "$model" \
+            --adapter runs/parent --method dpo --preference-loss rpo \
+            --rpo-anchor "$likelihood" --rpo-alpha 0.2 --beta 0.1 \
+            --seed "$seed" --batch 16 --lr 0.00004 --micro-batch-tokens 2560 \
+            --data "private/verified/$prompts.jsonl" --out "runs/$condition-$seed"
+    done
+done
+```
+
+RPO adds the mean negative log likelihood of the chosen answer to the DPO loss. With `pair` it uses the prompt in the training row. With `problem` it also teaches the solution from the problem alone on repair examples. Both completions and the frozen reference still use the same repair prompt for their preference comparison. This second prompt adds work. It requires a nonzero RPO weight and at least one repair example.
+
+Compare `response_pairs_sha256` for all three conditions, `pair_tokens_sha256` for mixed and anchor, and `chosen_prompt_sha256` for solver and anchor. The hashes should match within each comparison. Inspect `problem_supervision` and the per-step counters for extra passes. Hashes cover input order before shuffling. Match the training seeds, base, parent and optimizer settings too.
+
+## Add real failed retries
+
+Use [collected, judged attempts](collection.md) for training tasks only. `base`, `student` and `teacher` take first-only verdicts. The student and teacher inputs are optional. `retries` contains both the original first verdict and the real repair. Only one witnessed retry per initial program is supported. Files can be sharded by task. Use the same training cases as the historical audit and the local 3B tokenizer.
+
+```bash
+python examples/expand_preferences.py --model models/Qwen2.5-Coder-3B-Instruct \
+    --tasks private/train.jsonl --history private/verified/first.jsonl \
+    --audit private/check/verdicts.jsonl --base private/base-first.jsonl \
+    --student private/student-first.jsonl --teacher private/teacher-first.jsonl \
+    --retries private/retries.jsonl --out private/expanded
+```
+
+The expansion adds at most one new comparison per task. It takes the first passing base answer by trial number, falling back to a passing student and then teacher. The rejection is the earliest base wrong answer. If the chosen comparison is inconsistent, identical, a historical duplicate or outside the token budget, the task contributes no fresh pair. Fresh pairs are sorted by digest and trimmed to complete batches. There is no search for a replacement pair.
+
+The historical pool is fixed. Only a visible wrong answer with an eligible changed, failed retry gets a repair prompt. Conflicting or over-budget retry evidence leaves that row problem-only. With at least one batch of such rows the output has three files. Use `replay.jsonl` with `--rpo-anchor pair` and `copy.jsonl` and `observed.jsonl` with `--rpo-anchor problem`. Otherwise only `replay.jsonl` is written. Inspect `counts.json` before training. The chosen targets and likelihood prompts must match across all arms. A changed rejection can change token counts even when step counts match.
+
+## Compare checkpoints
+
+Run [both evaluation views](evaluation.md) on development tasks. Report first and final passes on all tasks and recovery on the same frozen failures. A different number of failures per policy makes the conditional repair rates on their own errors hard to compare. Count timeouts and unchanged retries. Use `codeforge recheck --sensitivity` to measure execution variability.
+
+Select the recipe and checkpoint **before** scoring any independent test outcomes. For a three-seed study, report each seed and the mean. Resample related problems together. Keep the original scores if rechecks disagree and report the size of the disagreement. See [baseline definitions](baseline-notes.md) for the objectives and their limits.

@@ -2,13 +2,14 @@
 
 import argparse
 import json
+import os
 import tempfile
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
 from unittest.mock import patch
 
-from codeforge.training import add_arguments, train
+from codeforge.training import add_arguments, sft_prompts, train
 
 
 def arguments(root, method, rows, *options):
@@ -46,6 +47,84 @@ PAIR = dict(FIRST, rejected="print(3)")
 
 
 class TrainingInputs(unittest.TestCase):
+    def test_replica_bounds(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for method, devices in (("sft", 0), ("dpo", 3), ("grpo", 2)):
+                with self.assertRaisesRegex(ValueError, "devices"):
+                    train(arguments(Path(temp), method, [FIRST], "--devices", str(devices)))
+
+    def test_context_controls_preserve_order_and_balance_each_task(self):
+        rows = [
+            dict(REPAIR, id=name, target=f"print({i})", trial=i)
+            for name, count in (("a", 5), ("b", 3), ("c", 2))
+            for i in range(count)
+        ]
+        self.assertIs(sft_prompts(rows, None), rows)
+        self.assertIs(sft_prompts(rows, "repair"), rows)
+        stripped = sft_prompts(rows, "problem")
+        self.assertTrue(all(r["kind"] == "first" for r in stripped))
+        for row in stripped:
+            self.assertEqual(set(row), {"id", "split", "problem", "kind", "target"})
+        mixed = sft_prompts(rows, "balanced")
+        self.assertEqual(mixed, list(reversed(sft_prompts(rows[::-1], "balanced"))))
+        self.assertEqual(sum(r["kind"] == "first" for r in mixed), 5)
+        self.assertEqual([r["target"] for r in mixed], [r["target"] for r in rows])
+        self.assertTrue(all(r["kind"] == "repair" for r in rows))
+        for name in ("a", "b", "c"):
+            group = [int(r["kind"] == "first") for r in mixed if r["id"] == name]
+            self.assertLessEqual(abs(len(group) - 2 * sum(group)), 1)
+        with self.assertRaisesRegex(ValueError, "repair records"):
+            sft_prompts([FIRST], "balanced")
+
+    def test_context_comparisons_require_plain_sft_on_repairs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for method, rows, flags in (
+                ("sft", [FIRST], []),
+                ("dpo", [PAIR], []),
+                ("sft", [dict(REPAIR, target="print(2)")], ["--edit-weight", "4"]),
+                ("sft", [dict(REPAIR, target="print(2)")], ["--copy-penalty", "0.02"]),
+            ):
+                with self.subTest(flags=flags), self.assertRaisesRegex(ValueError, "context"):
+                    train(arguments(root, method, rows, "--sft-context", "problem", *flags))
+
+    def test_padded_token_budget_keeps_every_record(self):
+        from codeforge.training import defaults
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for method, n in [("sft", "0"), ("dpo", "-2"), ("grpo", "128")]:
+                with self.subTest(method=method), self.assertRaisesRegex(ValueError, "budget"):
+                    defaults(arguments(Path(tmp), method, [PAIR], "--micro-batch-tokens", n))
+
+    def test_rejects_inactive_or_unsupported_anchor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for flags in [
+                [],
+                ["--preference-loss", "simpo"],
+                ["--preference-loss", "rpo", "--rpo-alpha", "0"],
+                ["--preference-loss", "rpo"],
+            ]:
+                with (
+                    self.subTest(flags=flags),
+                    self.assertRaisesRegex(ValueError, "RPO|rpo_anchor"),
+                ):
+                    train(arguments(Path(tmp), "dpo", [PAIR], "--rpo-anchor", "problem", *flags))
+
+    def test_preference_options_are_method_specific(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for arg, value, method, loss in [
+                ("--rpo-alpha", "1", "dpo", "dpo"),
+                ("--rpo-alpha", "-1", "dpo", "rpo"),
+                ("--simpo-gamma", "1", "dpo", "rpo"),
+                ("--simpo-gamma", "nan", "dpo", "simpo"),
+                ("--beta", "0", "dpo", "dpo"),
+                ("--preference-loss", "simpo", "sft", None),
+            ]:
+                flags = ["--preference-loss", loss] if loss else []
+                with self.subTest(arg=arg, loss=loss), self.assertRaises(ValueError):
+                    train(arguments(root, method, [PAIR], *flags, arg, value))
+
     def test_validation_needs_no_model_packages(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -117,6 +196,330 @@ class TrainerSmoke(unittest.TestCase):
         )
         Qwen2ForCausalLM(cfg).save_pretrained(self.root)
 
+    def test_context_arms_share_all_targets_and_supervision_budgets(self):
+        rows = [dict(REPAIR, target=f"print({n})") for n in (1, 2)]
+        logs = []
+        for arm in ("repair", "problem", "balanced"):
+            args = arguments(
+                self.root, "sft", rows, "--sft-context", arm, "--out", str(self.root / arm)
+            )
+            train(args)
+            log = json.loads((args.out / "training.json").read_text())
+            self.assertEqual(log["options"]["sft_context"], arm)
+            self.assertEqual(log["options"]["edit_weight"], 1)
+            self.assertEqual(log["options"]["copy_penalty"], 0)
+            self.assertEqual(log["kinds"], {"repair": 2})
+            logs.append(log)
+        self.assertEqual(logs[0]["prompt_kinds"], {"repair": 2})
+        self.assertEqual(logs[1]["prompt_kinds"], {"first": 2})
+        self.assertEqual(logs[2]["prompt_kinds"], {"first": 1, "repair": 1})
+        for key in (
+            "normalized_rows_sha256",
+            "target_sha256",
+            "target_tokens_sha256",
+            "supervised_tokens",
+            "steps",
+        ):
+            self.assertEqual(len({log[key] for log in logs}), 1)
+        self.assertEqual(len({log["input_tokens"] for log in logs}), 3)
+        self.assertEqual(len({log["prompt_assignment_sha256"] for log in logs}), 3)
+
+    def test_micro_batches_keep_token_alignment_objectives_and_gradients(self):
+        import torch
+
+        from codeforge.training import batching, engine
+
+        first = dict(FIRST, problem="Longer request. Print two and stop.")
+        fixed = dict(REPAIR, target="print(1+1)")
+        for obj in ("sft", "dpo", "rpo", "simpo"):
+            sft = obj == "sft"
+            args = arguments(
+                self.root,
+                "sft" if sft else "dpo",
+                [FIRST],
+                *([] if sft else ["--preference-loss", obj]),
+            )
+            tok, model = engine.load(args)
+            examples = [first, fixed, dict(first, target="print(2 + 0)")]
+            if not sft:
+                examples = [dict(r, rejected="print(17)") for r in examples]
+            rows = [engine.encode(tok, row, args) for row in examples]
+            scales = {id(row): w for row, w in zip(rows, [0.2, 1.3, 1.5])}
+            self.assertEqual([len(g) for g in batching.groups(rows, 1)], [1, 1, 1])
+            groups = list(batching.groups(rows, 4096))
+            self.assertEqual([len(g) for g in groups], [3])
+            if not sft and obj != "simpo":
+                with torch.no_grad():
+                    engine._references(model, rows, None)
+                    ref = [r["reference"] for r in rows]
+                    engine._references(model, rows, 4096)
+                for r, expected in zip(rows, ref):
+                    self.assertAlmostEqual(r["reference"], expected, delta=2e-5)
+                    r["reference"] = expected + 0.3
+            gradients = []
+            losses = []
+            for parts in ([[r] for r in rows], groups):
+                model.zero_grad(set_to_none=True)
+                value = 0.0
+                for chunk in parts:
+                    loss = engine.batch_loss(model, chunk, args, scales) / len(rows)
+                    loss.backward()
+                    value += loss.item()
+                losses.append(value)
+                gradients.append(
+                    torch.cat([p.grad.flatten() for p in model.parameters() if p.requires_grad])
+                )
+            with self.subTest(obj=obj):
+                self.assertAlmostEqual(losses[0], losses[1], delta=3e-6)
+                torch.testing.assert_close(gradients[0], gradients[1], atol=2e-6, rtol=1e-4)
+
+    def test_training_with_micro_batches_and_partial_tail(self):
+        for method, rows in (("sft", [FIRST] * 3), ("dpo", [PAIR] * 3)):
+            args = arguments(self.root, method, rows, "--micro-batch-tokens", "4096")
+            self.assertEqual(train(args)["steps"], 2)
+            info = json.loads((args.out / "training.json").read_text())
+            self.assertEqual(info["options"]["micro_batch_tokens"], 4096)
+            self.assertEqual([r["micro_batches"] for r in info["history"]], [1, 1])
+
+    def test_plain_gpt2_fused_attention_train_continue_and_export(self):
+        import torch
+        from transformers import GPT2Config, GPT2LMHeadModel
+
+        from codeforge.export import export_adapter
+        from codeforge.generation import load_generator
+        from codeforge.prompts import plain_prefix, prompt
+        from codeforge.training.engine import encode
+
+        root = self.root / "base"
+        root.mkdir()
+        self.tok.chat_template = None
+        self.tok.bos_token = self.tok.eos_token
+        self.tok.save_pretrained(root)
+        model = GPT2LMHeadModel(
+            GPT2Config(
+                vocab_size=len(self.tok),
+                n_layer=1,
+                n_head=2,
+                n_embd=16,
+                n_positions=512,
+                eos_token_id=self.tok.eos_token_id,
+                bos_token_id=self.tok.bos_token_id,
+            )
+        )
+        model.save_pretrained(root, safe_serialization=True)
+        with self.assertRaisesRegex(ValueError, "profile plain"):
+            train(arguments(root, "sft", [FIRST]))
+        args = arguments(root, "sft", [FIRST, FIRST], "--profile", "plain")
+        self.assertEqual(train(args)["steps"], 1)
+        tokens = encode(self.tok, FIRST, args)
+        self.assertEqual(tokens["prefix"], plain_prefix(self.tok, prompt(FIRST)))
+        self.assertEqual(tokens["prefix"][0], self.tok.bos_token_id)
+        self.assertEqual(tokens["prefix"].count(self.tok.bos_token_id), 1)
+        opts = json.loads((args.out / "training.json").read_text())["options"]
+        self.assertEqual(opts["target_modules"], ["c_attn"])
+        exported = root / "portable"
+        stats = export_adapter(args.out, "test/tiny", exported)
+        self.assertEqual(stats["tensors"], 2)
+        cfg = json.loads((exported / "adapter_config.json").read_text())
+        self.assertTrue(cfg["fan_in_fan_out"])
+        self.assertEqual(cfg["target_modules"], ["c_attn"])
+        dpo = arguments(
+            root,
+            "dpo",
+            [PAIR],
+            "--adapter",
+            str(exported),
+            "--profile",
+            "plain",
+        )
+        with patch(
+            "peft.utils.save_and_load.check_file_exists_on_hf_hub",
+            side_effect=AssertionError("unexpected Hub query"),
+            create=True,
+        ):
+            self.assertEqual(train(dpo)["steps"], 1)
+        generator = load_generator(
+            argparse.Namespace(
+                model=root,
+                adapter=dpo.out,
+                device="cpu",
+                temperature=0.0,
+                max_new_tokens=2,
+                profile="plain",
+            )
+        )
+        seen = []
+        original = GPT2LMHeadModel.generate
+
+        def capture(model, *args, **kwargs):
+            seen.append(kwargs["input_ids"].tolist()[0])
+            return original(model, *args, **kwargs)
+
+        with torch.no_grad(), patch.object(GPT2LMHeadModel, "generate", capture):
+            self.assertIsInstance(generator(prompt(FIRST), 17), str)
+        self.assertEqual(seen, [tokens["prefix"]])
+
+    def test_preference_gradients_for_unequal_completions(self):
+        import math
+
+        import torch
+
+        from codeforge.training import engine
+
+        for good, bad, reference in [
+            ([-0.2, -0.8], [-0.1, -0.45, -0.45], 0.0),
+            ([-0.5, -2.9, -0.7, -0.04], [-1.45], -0.32),
+            ([-2.7], [-0.1, -0.05, -0.8], 4.2),
+        ]:
+            for kind in ("dpo", "rpo", "simpo"):
+                with self.subTest(kind=kind, chosen=len(good), rejected=len(bad)):
+                    sim = kind == "simpo"
+                    beta, gamma, alpha = (2.0 if sim else 0.1), 1.0, 0.2
+                    a, b = (len(good), len(bad)) if sim else (1, 1)
+                    z = gamma if sim else beta * reference
+                    z -= beta * (sum(good) / a - sum(bad) / b)
+                    grad = beta / (1 + math.exp(-z))
+                    expected = math.log1p(math.exp(z))
+                    pos = -grad / a
+                    if kind == "rpo":
+                        expected -= alpha * sum(good) / len(good)
+                        pos -= alpha / len(good)
+                    row = dict(prefix=[1], target=[2], rejected=[3])
+                    if not sim:
+                        row["reference"] = reference
+                    args = argparse.Namespace(
+                        preference_loss=kind, beta=beta, rpo_alpha=alpha, simpo_gamma=gamma
+                    )
+                    x, y = [
+                        torch.tensor(v, dtype=torch.float64, requires_grad=True)
+                        for v in (good, bad)
+                    ]
+                    with patch.object(engine, "log_probs", side_effect=[x, y]):
+                        loss = engine.preference_loss(None, row, args)
+                    loss.backward()
+                    self.assertAlmostEqual(loss.item(), expected, places=12)
+                    for g in x.grad.tolist():
+                        self.assertAlmostEqual(g, pos, places=12)
+                    for g in y.grad.tolist():
+                        self.assertAlmostEqual(g, grad / b, places=12)
+
+    def test_problem_anchor_changes_only_chosen_nll_context(self):
+        import torch
+
+        from codeforge.training import batching, engine
+
+        pair = dict(REPAIR, target="print(2)", rejected="print(3)")
+        other = dict(pair, target="print(1 + 1)", code="print(4)", rejected="print(4)")
+        args = arguments(
+            self.root,
+            "dpo",
+            [pair, other, PAIR],
+            "--preference-loss",
+            "rpo",
+            "--rpo-anchor",
+            "problem",
+            "--micro-batch-tokens",
+            "4096",
+        )
+        tok, model = engine.load(args)
+        rows = [engine.encode(tok, row, args) for row in (pair, other, PAIR)]
+        self.assertEqual(rows[0]["anchor_prefix"], rows[2]["prefix"])
+        self.assertEqual(rows[1]["anchor_prefix"], rows[2]["prefix"])
+        self.assertNotEqual(rows[0]["prefix"], rows[2]["prefix"])
+        self.assertNotIn("anchor_prefix", rows[2])
+        with torch.no_grad():
+            engine._references(model, rows, 4096)
+        for r in rows:
+            r["reference"] += 0.4
+        losses, gradients = [], []
+        for style in ("explicit", "serial", "grouped"):
+            model.zero_grad(set_to_none=True)
+            loss = 0.0
+            if style == "explicit":
+                for r in rows:
+                    primary = engine.dpo_loss(model, r, args.beta)
+                    supervised = -engine.log_probs(model, rows[2]["prefix"], r["target"]).mean()
+                    term = (primary + args.rpo_alpha * supervised) / len(rows)
+                    term.backward()
+                    loss += term.item()
+            elif style == "serial":
+                for r in rows:
+                    term = engine.preference_loss(model, r, args) / len(rows)
+                    term.backward()
+                    loss += term.item()
+            else:
+                for group in batching.groups(rows, 4096):
+                    for term in engine.loss_terms(model, group, args, {}):
+                        (term / len(rows)).backward()
+                        loss += term.item() / len(rows)
+            losses.append(loss)
+            gradients.append(
+                torch.cat([p.grad.flatten() for p in model.parameters() if p.requires_grad])
+            )
+        for i in (1, 2):
+            self.assertAlmostEqual(losses[i], losses[0], delta=3e-6)
+            torch.testing.assert_close(gradients[i], gradients[0], atol=2e-6, rtol=1e-4)
+
+        self.assertEqual(train(args)["steps"], 2)
+        log = json.loads((args.out / "training.json").read_text())
+        self.assertEqual(log["problem_supervision"]["rows"], 2)
+        self.assertEqual(
+            log["problem_supervision"]["extra_prefix_tokens"], 2 * len(rows[2]["prefix"])
+        )
+        self.assertEqual(log["options"]["rpo_anchor"], "problem")
+        self.assertEqual(len(log["chosen_prompt_sha256"]), 64)
+        self.assertGreaterEqual(sum(x.get("extra_forwards", 0) for x in log["history"]), 1)
+
+    def test_repair_preference_changes_only_prefix_tokens(self):
+        logs = []
+        for kind in ("first", "repair"):
+            data = PAIR if kind == "first" else dict(PAIR, **REPAIR)
+            args = arguments(self.root, "dpo", [data], "--out", str(self.root / kind))
+            train(args)
+            info = json.loads((args.out / "training.json").read_text())
+            self.assertEqual(info["kinds"], {kind: 1})
+            logs.append(info)
+        self.assertNotEqual(logs[0]["pair_tokens_sha256"], logs[1]["pair_tokens_sha256"])
+        self.assertEqual(logs[0]["response_pairs_sha256"], logs[1]["response_pairs_sha256"])
+        for field in ("target", "rejected"):
+            self.assertEqual(
+                logs[0]["preference_tokens"][field], logs[1]["preference_tokens"][field]
+            )
+
+    def test_three_objectives_share_parent_and_pairs(self):
+        from codeforge.training import engine
+
+        start = arguments(self.root, "sft", [FIRST])
+        train(start)
+        parent = json.loads((start.out / "training.json").read_text())
+        tokens = set()
+        for loss in ("dpo", "rpo", "simpo"):
+            with self.subTest(loss=loss):
+                args = arguments(
+                    self.root,
+                    "dpo",
+                    [PAIR, dict(PAIR, rejected="print(9 + 1)")],
+                    "--adapter",
+                    str(start.out),
+                    "--out",
+                    str(self.root / loss),
+                    "--preference-loss",
+                    loss,
+                )
+                with patch.object(engine, "pair_margin", wraps=engine.pair_margin) as margin:
+                    self.assertEqual(train(args)["steps"], 1)
+                self.assertEqual(margin.call_count, {"dpo": 4, "rpo": 2, "simpo": 0}[loss])
+                record = json.loads((args.out / "training.json").read_text())
+                tokens.add(record["pair_tokens_sha256"])
+                self.assertEqual(record["parent_adapter_sha256"], parent["adapter_sha256"])
+                self.assertEqual(record["options"]["preference_loss"], loss)
+                self.assertEqual(record["options"]["beta"], 2 if loss == "simpo" else 0.1)
+                self.assertEqual(record["options"].get("rpo_alpha"), 0.2 if loss == "rpo" else None)
+                self.assertEqual(
+                    record["options"].get("simpo_gamma"), 1 if loss == "simpo" else None
+                )
+        self.assertEqual(len(tokens), 1)
+
     def test_cpu_sft_then_dpo(self):
         import torch
         from safetensors.torch import load_file
@@ -138,6 +541,75 @@ class TrainerSmoke(unittest.TestCase):
         self.assertNotEqual(new["adapter_sha256"], record["adapter_sha256"])
         dpo = load_file(str(args.out / "adapter_model.safetensors"))
         self.assertTrue(any(not torch.equal(sft[name], dpo[name]) for name in sft))
+
+    @unittest.skipUnless(
+        os.getenv("CODEFORGE_DISTRIBUTED_TESTS") == "1", "opt in to two local Gloo workers"
+    )
+    def test_two_replicas_keep_the_optimizer_denominator_and_short_tail(self):
+        import torch
+        from safetensors.torch import load_file
+
+        for method in ("sft", "dpo"):
+            rows = [
+                FIRST,
+                dict(REPAIR, target="print(1+1)"),
+                dict(FIRST, target="print(2 + 0)"),
+                FIRST,
+                dict(REPAIR, target="print(2)"),
+            ]
+            flags = [
+                "--batch",
+                "4",
+                "--lr",
+                "0.0001",
+                "--epochs",
+                "2",
+                "--micro-batch-tokens",
+                "4096",
+            ]
+            if method == "dpo":
+                flags += ["--preference-loss", "rpo", "--rpo-anchor", "problem"]
+                rows = [dict(r, rejected="print(3)") for r in rows]
+            results = []
+            for devices in (1, 2):
+                opts = arguments(self.root, method, rows, *flags, "--devices", str(devices))
+                opts.out = self.root / f"{method}-{devices}"
+                record = train(opts)
+                self.assertEqual(record["steps"], 4)
+                self.assertEqual(record["out"], str(opts.out))
+                info = json.loads((opts.out / "training.json").read_text(encoding="utf8"))
+                weights = load_file(str(opts.out / "adapter_model.safetensors"))
+                self.assertEqual(info["options"].get("devices", 1), devices)
+                if devices == 2:
+                    self.assertEqual(info["options"]["backend"], "gloo")
+                results.append((info, weights))
+            (before, a), (after, b) = results
+            self.assertEqual(before["normalized_rows_sha256"], after["normalized_rows_sha256"])
+            self.assertEqual(before.get("pair_tokens_sha256"), after.get("pair_tokens_sha256"))
+            for x, y in zip(before["history"], after["history"]):
+                self.assertAlmostEqual(x["loss"], y["loss"], delta=5e-5)
+            self.assertEqual(set(a), set(b))
+            for key in a:
+                torch.testing.assert_close(a[key], b[key], atol=2e-5, rtol=1e-4)
+            self.assertFalse(list(self.root.glob(".cf-workers-*")))
+
+    def test_first_answer_replay_with_repair_rows_in_coder_sft(self):
+        from codeforge import coder
+
+        args = arguments(
+            self.root,
+            "sft",
+            [FIRST, dict(REPAIR, target="print(2)")],
+            "--profile",
+            "coder-3b",
+            "--rank",
+            "16",
+        )
+        with patch.object(coder, "check_model"):
+            self.assertEqual(train(args)["steps"], 1)
+        info = json.loads((args.out / "training.json").read_text(encoding="utf8"))
+        self.assertEqual(info["kinds"], {"first": 1, "repair": 1})
+        self.assertGreater(info["supervised_tokens"], 0)
 
     def test_coder_profile_cpu_chain(self):
         from codeforge import coder

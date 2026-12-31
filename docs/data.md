@@ -38,6 +38,58 @@ assert {name: len(pool) for name, pool in pools.items()} == {
 | `grpo` | Trial 0 supplies a failed program and its public feedback. | Sample fresh repairs during training and score them against training cases. |
 | `review` | Empty because the task has a usable solution. | Inspect unresolved tasks before collecting more samples or teacher solutions. |
 
+## Use public errors in preference pairs
+
+By default, `build-data` compares a correct and an incorrect first answer for one problem. To study whether feedback prevents copying, keep the programs and change only the prompt. Start from the same judged training trajectories.
+
+```bash
+for context in first mixed public; do
+    codeforge build-data --input runs/collection.jsonl --dpo-context "$context" \
+        --out "runs/pairs-$context"
+done
+```
+
+The `public` setting shows the rejected program and its observed public feedback when the original first attempt got a public wrong answer. The rejected completion is a copy of that program. The preferred code is a passing first answer. This creates a preference against copying, without claiming the preferred program was generated as a repair. `mixed` changes half of the eligible pairs, rounded down overall and balanced within each problem to one example. Hidden-only errors and conflicting observations stay in the first-answer format.
+
+Use [verify-data](verify-data.md) to check imported labels against your own task catalog. The [preference example](../examples/paired_preferences.py) can compare three prompt assignments or three losses from the same starting LoRA.
+
+## Learn from actual failed edits
+
+Two additional modes keep the same initial positive and original training pairs. They differ only in the rejected completion of an eligible retry. Run both on the same file.
+
+```bash
+for neg in copy observed; do
+    codeforge build-data --input runs/collection.jsonl --dpo-context "$neg" \
+        --out "runs/pairs-$neg"
+done
+```
+
+A pair qualifies when the original wrong answer failed publicly, got nonempty feedback, and a real feedback-conditioned retry changed the syntax tree and still gave a wrong answer. Both negatives must fit `--max-ratio` relative to the chosen program. The builder skips contradictory outcomes for this conversion. All other pairs retain their original first-answer format.
+
+- `copy` shows the first error and rejects the unchanged program.
+- `observed` shows the same prompt and rejects the actual failed retry. A row with `rejected_turn: repair` takes its negative from the repair of `rejected_trial`. The initial failure provides the only feedback, including when the retry failed a hidden check.
+
+Inspect the `dpo` section of `audit.json`. When its `repair` count is zero, these settings yield identical training data. Use `--preference-loss rpo --rpo-anchor problem` on a pool that includes repairs to supervise all chosen answers on the original problem while keeping the failed program in the preference prompt. [Training options](training.md) explain the extra computation.
+
+## Compare first-answer, repair-only and mixed SFT
+
+To check whether the model is specializing in repair, build three datasets from the same scored file. No additional generations, model weights or judge are needed. These commands also work with the hand-written demo.
+
+```bash
+codeforge demo --out runs/example
+for source in first repair mixed; do
+    codeforge build-data --input runs/example/trajectories.jsonl \
+        --sft-source "$source" --out "runs/data-$source"
+done
+cat runs/data-mixed/audit.json
+```
+
+On the demo, the three SFT files contain **2 first answers**, **1 repair** and **all 3 examples**, respectively. The DPO, GRPO and review files stay identical. `--sft-source` applies before the per-task cap. A repair-only run can therefore keep several repairs for one problem. `mixed` alternates the available examples and does not promise a 50/50 split.
+
+Inspect `audit.json` before training. It counts the training trials considered, excluded evaluation trials, missing case fingerprints, successful attempts and repairs, rows and tasks per pool, tasks contributing both SFT kinds and preference negatives that failed only on hidden training cases. A task can appear in several pools. A dataset may have zero examples of the requested kind. `review.jsonl` still contains only tasks with no usable solution of either kind. The audit contains counts and selection settings. It cannot establish that a submitted verdict is true.
+
+To compare the three pools with the default profile, train a separate adapter from the **same base** for each. Keep evaluation prompts, failure inputs, decoding budgets and judge settings fixed. Report example counts and optimizer steps. A larger mixed pool may give the model more updates. Match training budgets across variants before attributing a difference to the choice of prompt types. The historical `coder-3b` SFT runs used repair records. The profile also accepts genuine first-answer SFT examples in full optimizer batches.
+
 ## How selection works
 
 - **Split separation.** Only training tasks contribute records. Conflicting IDs, problem text shared across splits after whitespace normalization, and duplicate training trial numbers raise errors. Check for translated or near-duplicate problems before collection.

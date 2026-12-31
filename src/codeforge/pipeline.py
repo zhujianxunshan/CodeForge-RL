@@ -4,6 +4,7 @@ import json
 import math
 import os
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from functools import partial
 from pathlib import Path
 
 from . import __version__, coder
@@ -27,7 +28,9 @@ def generate_one(generate, row, seed, first=None, strategy="repair", profile="de
     request = {"kind": "first", "problem": row["problem"]}
     if first is not None and strategy == "repair":
         request.update(kind="repair", code=first["code"], feedback=first["feedback"])
-    # Use a fresh draw for the second attempt, paired across both retry strategies.
+    elif first is not None and strategy == "rewrite":
+        request.update(kind="rewrite", feedback=first["feedback"])
+    # Use a fresh draw for the second attempt, paired across retry strategies.
     key = [seed, row["id"], row["trial"], "first" if first is None else "repair"]
     message = coder.message(request) if profile == "coder-3b" else prompt(request)
     response = generate(message, int(digest(key)[:8], 16))
@@ -49,7 +52,17 @@ def eligible(first):
     return not first["public_ok"] and first["status"] != "invalid"
 
 
-def collect(task, row, judge=None, generate=None, seed=17, strategy="repair", profile="default"):
+def collect(
+    task,
+    row,
+    judge=None,
+    generate=None,
+    seed=17,
+    strategy="repair",
+    profile="default",
+    *,
+    retry_generate=None,
+):
     """With a judge, never request another answer for a hidden-only failure."""
     result = identity(task, row["trial"])
     if isinstance(row.get("first"), dict):
@@ -81,7 +94,7 @@ def collect(task, row, judge=None, generate=None, seed=17, strategy="repair", pr
     first = score(judge, task, code)
     retry = row.get("repair")
     if eligible(first) and generate is not None:
-        retry = generate_one(generate, result, seed, first, strategy, profile)
+        retry = generate_one(retry_generate or generate, result, seed, first, strategy, profile)
         result["retry_strategy"] = strategy
     elif retry is not None:
         result["retry_strategy"] = row.get("retry_strategy", "repair")
@@ -181,7 +194,7 @@ def _checkpoint(args, tasks, jobs, judge, protocol):
     options = {k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "func")}
     if judge is not None:
         options["image"] = judge.image
-    for key in ("model", "adapter"):
+    for key in ("model", "adapter", "retry_adapter"):
         if key in options:
             options[key] = _model_files(options[key])
     fingerprint = digest([__version__, options, tasks, jobs, protocol])
@@ -229,7 +242,7 @@ def run_stage(args):
         task["cases_sha256"] = case_digest(task)
     jobs = _jobs(args, tasks)
     metadata = sidecar(args.out)
-    if metadata.exists():
+    if metadata.is_symlink() or (metadata.exists() and not args.resume):
         raise FileExistsError(f"Output metadata already exists: {metadata}")
     workers = getattr(args, "workers", 1)
     if not 1 <= workers <= 32:
@@ -244,6 +257,19 @@ def run_stage(args):
         raise ValueError("Invalid generation limits")
     protocol = stage_protocol(args, judge, jobs)
     directory = _checkpoint(args, tasks, jobs, judge, protocol)
+    if metadata.exists():
+        # An interruption can occur between the two publication links. Only undo the
+        # first link for this exact journal, after verifying the requested inputs.
+        marker = directory / "complete.meta.json"
+        if (
+            not args.resume
+            or directory.is_symlink()
+            or marker.is_symlink()
+            or not marker.is_file()
+            or not marker.samefile(metadata)
+        ):
+            raise ValueError("Unrecognized metadata for pending trials")
+        metadata.unlink()
     if args.command != "judge" and any(
         not (directory / f"{i}.json").exists()
         and (args.command != "repair" or eligible(job["first"]))
@@ -259,6 +285,10 @@ def run_stage(args):
                 (directory / "run.json").unlink()
                 directory.rmdir()
             raise
+
+    retry_generate = (
+        partial(generate, retry=True) if generate and getattr(args, "retry_adapter", None) else None
+    )
 
     def work(index):
         job = jobs[index]
@@ -281,6 +311,7 @@ def run_stage(args):
             getattr(args, "seed", 17),
             getattr(args, "strategy", "repair"),
             getattr(args, "profile", "default"),
+            retry_generate=retry_generate,
         )
         temp = path.with_suffix(".tmp")
         temp.write_text(

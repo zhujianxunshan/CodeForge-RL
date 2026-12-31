@@ -1,17 +1,18 @@
-"""Batched, local dpo43 evaluation. The GPU process never receives test cases."""
+"""Local 3B evaluation and optional 7B teacher collection. The GPU process never receives test cases."""
 
 import argparse
 import hashlib
 import json
+import math
 import os
 import time
 from contextlib import nullcontext
 from importlib.metadata import version
 from pathlib import Path
 
-from codeforge import coder
+from codeforge import __version__, coder
 from codeforge.generation import load_local
-from codeforge.io import check_trials, digest, dump, read_jsonl
+from codeforge.io import RETRY_STRATEGIES, check_trials, digest, dump, read_jsonl
 
 
 def file_hash(path):
@@ -31,6 +32,27 @@ def model_hash(directory):
     if not files:
         raise ValueError("No model files")
     return digest(files)
+
+
+def check_teacher_requests(rows, has_adapter, is_repair):
+    if (
+        has_adapter
+        or is_repair
+        or not rows
+        or any(set(r) != {"id", "problem", "split"} or r["split"] != "train" for r in rows)
+    ):
+        raise ValueError("Use the unadapted 7B teacher only on train problems without test data")
+
+
+def check_teacher_model(tok, net):
+    if (
+        tok.eos_token_id != coder.END_IDS[0]
+        or tok.pad_token_id != coder.END_IDS[1]
+        or net.config.model_type != "qwen2"
+        or net.config.num_hidden_layers != 28
+        or net.config.hidden_size != 3584
+    ):
+        raise ValueError("Expected Qwen2.5-Coder-7B-Instruct for teacher collection")
 
 
 def verify_trial(target, pending, trial):
@@ -63,6 +85,51 @@ def requests(rows, trial, repair):
                 data[name] = row[name]
         items.append(data)
     return items
+
+
+def retry_batches(tok, rows, args):
+    """All strategies get the same rows, batch boundaries and per-batch RNG resets."""
+    plan = []
+    trials = []
+    for trial in range(args.trials):
+        items = requests(rows, trial, True)
+        for item in items:
+            first = dict(kind="first", problem=item["problem"])
+            rewrite = dict(first, kind="rewrite", feedback=item["feedback"])
+            variants = {
+                "repair": coder.template(tok, item),
+                "rewrite": coder.template(tok, rewrite),
+                "resample": coder.template(tok, first),
+            }
+            item.update(
+                text=variants[args.strategy],
+                length=max(len(tok.encode(x, add_special_tokens=False)) for x in variants.values()),
+                order=len(variants["repair"]),
+            )
+            # The decoder only receives the selected text. All outputs occupy the retry slot.
+            for key in ("feedback", "code", "problem"):
+                del item[key]
+        items.sort(key=lambda r: (r["order"], r["id"]))
+        batches = []
+        for start, group in partition(items, args.batch, args.token_budget):
+            seed = int(digest(["retry-v1", args.seed, trial, start])[:15], 16)
+            batches.append((seed, group))
+            plan.append([trial, seed, [r["id"] for r in group]])
+        trials.append(batches)
+    return trials, digest(plan)
+
+
+def partition(items, batch, token_budget):
+    start = 0
+    while start < len(items):
+        end = min(start + batch, len(items))
+        while (
+            end > start + 1
+            and (end - start) * max(v["length"] for v in items[start:end]) > token_budget
+        ):
+            end -= 1
+        yield start, items[start:end]
+        start = end
 
 
 def decode_batch(tok, net, rows, temperature, budget):
@@ -109,6 +176,10 @@ def decode_batch(tok, net, rows, temperature, budget):
 def run(args):
     import torch
 
+    if (args.strategy and not args.repairs) or (args.retry_temperature and not args.strategy):
+        raise ValueError("Use --strategy with --repairs for controlled retries")
+    if not math.isfinite(args.retry_temperature) or args.retry_temperature < 0:
+        raise ValueError("Retry temperature must be finite and nonnegative")
     if args.device == "cuda" and not (torch.cuda.is_available() and torch.cuda.is_bf16_supported()):
         raise ValueError("This CUDA recipe requires BF16")
     if not args.model.is_dir() or not 1 <= args.batch <= 64 or not 1 <= args.trials <= 100:
@@ -121,6 +192,9 @@ def run(args):
     rows = read_jsonl(path)
     if not rows:
         raise ValueError("Input is empty")
+    teacher = getattr(args, "teacher_7b", False)
+    if teacher:
+        check_teacher_requests(rows, bool(args.adapter), bool(args.repairs))
     if args.repairs:
         check_trials(rows)
         if any(row["trial"] >= args.trials for row in rows):
@@ -131,7 +205,10 @@ def run(args):
     torch.manual_seed(args.seed)
     tok, net = load_local(args.model, args.device, dtype)
     tok.padding_side = "left"
-    coder.check_model(tok, net)
+    if teacher:
+        check_teacher_model(tok, net)
+    else:
+        coder.check_model(tok, net)
     adapter_sha = None
     if args.adapter:
         from peft import PeftModel
@@ -141,6 +218,10 @@ def run(args):
     net.eval()
     stage = "repair" if args.repairs else "first"
     meta = {
+        "codeforge_version": __version__,
+        "schedule": "greedy" if args.repairs or args.trials == 1 else "greedy-then-sample",
+        "temperature": 0.0 if args.repairs or args.trials == 1 else 0.75,
+        "effective_seed": 95171 if args.repairs else args.seed,
         "stage": stage,
         "input_sha256": digest(rows),
         "adapter_sha256": adapter_sha,
@@ -163,6 +244,17 @@ def run(args):
         "device": args.device,
         "dtype": str(dtype),
     }
+    if teacher:
+        meta["teacher"] = "coder-7b-teacher"
+    if args.strategy:
+        paired, plan_hash = retry_batches(tok, rows, args)
+        meta.update(
+            strategy=args.strategy,
+            plan_sha256=plan_hash,
+            effective_seed=args.seed,
+            schedule="sample" if args.retry_temperature else "greedy",
+            temperature=args.retry_temperature,
+        )
     config_file = args.out / "run.json"
     if args.resume:
         if json.loads(config_file.read_text()) != meta:
@@ -181,27 +273,33 @@ def run(args):
             if args.resume and target.exists():
                 verify_trial(target, pending, trial)
                 continue
-            for r in pending:
-                r["text"] = coder.template(tok, r)
-                r["length"] = len(tok.encode(r["text"], add_special_tokens=False))
-            pending.sort(key=lambda r: (len(r["text"]), r["id"]))
-            torch.manual_seed((95171 if args.repairs else args.seed) + trial)
-            temperature = 0 if args.repairs or trial == 0 else 0.75
-            start = 0
+            if args.strategy:
+                groups = paired[trial]
+                temperature = args.retry_temperature
+            else:
+                for r in pending:
+                    r["text"] = coder.template(tok, r)
+                    r["length"] = len(tok.encode(r["text"], add_special_tokens=False))
+                pending.sort(key=lambda r: (len(r["text"]), r["id"]))
+                torch.manual_seed((95171 if args.repairs else args.seed) + trial)
+                temperature = 0 if args.repairs or trial == 0 else 0.75
+                groups = [
+                    (None, group) for _, group in partition(pending, args.batch, args.token_budget)
+                ]
             predictions = []
-            while start < len(pending):
-                end = min(start + args.batch, len(pending))
-                while (
-                    end > start + 1
-                    and (end - start) * max(v["length"] for v in pending[start:end])
-                    > args.token_budget
-                ):
-                    end -= 1
-                predictions.extend(
-                    decode_batch(tok, net, pending[start:end], temperature, args.budget)
+            for seed, group in groups:
+                if seed is not None:
+                    torch.manual_seed(seed)
+                predictions.extend(decode_batch(tok, net, group, temperature, args.budget))
+                print(
+                    time.strftime("%H:%M:%S"),
+                    stage,
+                    trial,
+                    len(predictions),
+                    "/",
+                    len(pending),
+                    flush=True,
                 )
-                start = end
-                print(time.strftime("%H:%M:%S"), stage, trial, start, "/", len(pending), flush=True)
             tmp = target.with_suffix(".tmp")
             if args.resume and tmp.is_file():
                 tmp.unlink()
@@ -218,9 +316,25 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", type=Path, required=True)
     p.add_argument("--adapter", type=Path)
+    p.add_argument(
+        "--teacher-7b",
+        action="store_true",
+        help="Collect train-only solutions with Qwen2.5-Coder-7B-Instruct",
+    )
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--problems", type=Path)
     source.add_argument("--repairs", type=Path)
+    p.add_argument(
+        "--strategy",
+        choices=RETRY_STRATEGIES,
+        help="Enable matched retry batches for a policy study",
+    )
+    p.add_argument(
+        "--retry-temperature",
+        type=float,
+        default=0.0,
+        help="With --strategy, sample retries if positive",
+    )
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     p.add_argument("--trials", type=int, default=9)
     p.add_argument("--seed", type=int, default=71251)

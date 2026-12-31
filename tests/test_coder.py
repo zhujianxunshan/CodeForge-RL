@@ -9,12 +9,15 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from codeforge import coder
 from codeforge.cli import configure
+from codeforge.experiment import _history
 from codeforge.io import case_digest, digest, dump, read_jsonl
-from codeforge.pipeline import collect
+from codeforge.pipeline import collect, frozen_jobs
+from codeforge.protocol import first_fingerprint, manifest, sidecar, stage_protocol
 from codeforge.training import defaults
 
 
@@ -30,7 +33,11 @@ replay = recipe("replay")
 compare = recipe("compare")
 with patch.dict("sys.modules", compare=compare):
     summarize = recipe("summarize")
+    matrix = recipe("matrix")
+with patch.dict("sys.modules", compare=compare, matrix=matrix):
+    contexts = recipe("contexts")
 predict = recipe("predict")
+retry_study = recipe("retry_study")
 prepare = recipe("prepare")
 curate = recipe("curate")
 review = recipe("review")
@@ -69,6 +76,65 @@ class Tok:
 
     def decode(self, ids, skip_special_tokens=True):
         return "".join(chr(i) for i in ids if i not in coder.END_IDS)
+
+    def encode(self, text, add_special_tokens=False):
+        return list(text.encode())
+
+
+class MatchedPromptTests(unittest.TestCase):
+    @staticmethod
+    def sample():
+        cells, blocks = [], [[], []]
+        for arm in ("problem", "balanced", "repair"):
+            for seed in (17, 29):
+                model = arm + str(seed)
+                cells.extend([f"base/{model}", f"{model}/{model}"])
+                for n, block in enumerate(blocks, 1):
+                    eligible = int(n == 1)
+                    fixed = eligible * int(arm == "problem" and seed == 29)
+                    first = int(arm == "problem" and (seed == 17) == (n == 2))
+                    block.append([n, n - eligible, eligible, 0, 0, 0, fixed, 0, 0])
+                    block.append([n, first, n - first, 0, 0, 0, 0, 0, 0])
+        return dict(version=1, split="dev", fields=matrix.FIELDS, cells=cells, contests=blocks)
+
+    def test_preference_arm_names_do_not_change_pairing(self):
+        data = self.sample()
+        for old, new in zip(contexts.ARMS, contexts.PREFERENCES):
+            data["cells"] = [name.replace(old, new) for name in data["cells"]]
+        result = contexts.summarize(data, 100, arms=contexts.PREFERENCES)
+        expected = contexts.summarize(self.sample(), 100)
+        self.assertEqual(result["contrasts"]["rpo-dpo"], expected["contrasts"]["problem-repair"])
+        with self.assertRaises(ValueError):
+            contexts.summarize(data)
+        with self.assertRaises(ValueError):
+            contexts.summarize(data, arms=("dpo", "rpo", "rpo"))
+
+    def test_each_contest_retains_every_arm_and_training_seed(self):
+        data = self.sample()
+        study = contexts.summarize(data, 100)
+        self.assertEqual(study, contexts.summarize(data, 100))
+        self.assertEqual(study["training_seeds"], [17, 29])
+        self.assertEqual(len(study["runs"]), 6)
+        self.assertEqual(study["runs"]["problem29"]["fixed"], 1)
+        self.assertAlmostEqual(study["mean_percent"]["problem"]["first"], 100 / 3)
+        pair = study["contrasts"]["problem-repair"]
+        self.assertEqual(pair["ci95_pp"]["first"], [25, 50])
+        self.assertEqual(pair["delta_pp"]["fixed"], 50)
+        self.assertLess(pair["usable_draws"]["fixed"], 100)
+        self.assertNotIn("fixed", pair["ci95_pp"])
+        self.assertIn("problem29", contexts.display(study))
+
+    def test_missing_seed_in_one_arm_or_test_set_is_rejected(self):
+        data = self.sample()
+        with self.assertRaisesRegex(ValueError, "development"):
+            contexts.summarize(dict(data, split="test"), 100)
+        for key in ("base/repair17", "repair17/repair17"):
+            i = data["cells"].index(key)
+            data["cells"].pop(i)
+            for contest in data["contests"]:
+                contest.pop(i)
+            with self.assertRaisesRegex(ValueError, "three arms"):
+                contexts.summarize(data, 100)
 
 
 class PromptTests(unittest.TestCase):
@@ -129,6 +195,528 @@ class PromptTests(unittest.TestCase):
 
 
 class RecipeTests(unittest.TestCase):
+    def test_development_counts_match_the_frozen_retry_pool(self):
+        folder = Path(compare.__file__).parent / "results/dev"
+
+        def load(name):
+            return json.loads((folder / (name + ".json")).read_text(encoding="utf-8"))
+
+        data = load("dev-matrix")
+        counts = matrix.totals(data)
+        self.assertEqual((len(counts), len(data["contests"])), (17, 144))
+        self.assertTrue(all(c["tasks"] == 176 for c in counts.values()))
+        self.assertEqual(
+            [counts[f"grpo/{r}"]["final"] for r in ("base", "grpo", "dpo")], [24, 25, 35]
+        )
+        change = matrix.contrast(data, "grpo/dpo", "grpo/grpo", 100)
+        self.assertAlmostEqual(change["delta_pp"]["final"], 1000 / 176)
+        self.assertAlmostEqual(change["delta_pp"]["repair"], 1000 / 146)
+        own = counts["dpo/dpo"]
+        study = retry_study.summarize(load("retry-counts"), 100)
+        self.assertEqual(
+            (study["tasks"], study["first"], study["eligible"]),
+            (own["tasks"], own["first"], own["eligible"]),
+        )
+        arm = study["results"]["repair-greedy"]
+        for source, field in (
+            ("passes", "repaired"),
+            ("copies", "copies"),
+            ("timeouts", "retry_timeouts"),
+            ("final", "final"),
+        ):
+            self.assertEqual(arm[source], own[field])
+        checks = load("timeout-check")
+        stability = load("stability")
+        self.assertEqual(
+            stability["groups"]["pass"], dict(unique=195, repeat={"pass": 192, "timeout": 3})
+        )
+        self.assertEqual(set(stability["policies"]), set(counts) | set(study["results"]))
+        for name, check in stability["policies"].items():
+            original = counts.get(name) or study["results"][name]
+            self.assertEqual(
+                sum(check["first_pass"].values()) + sum(check["repair_pass"].values()),
+                original["final"],
+            )
+            self.assertEqual(
+                check["confirmed_final_passes"],
+                check["first_pass"].get("pass", 0) + check["repair_pass"].get("pass", 0),
+            )
+        self.assertEqual(
+            [stability["policies"][k]["confirmed_final_passes"] for k in ("grpo/dpo", "grpo/grpo")],
+            [34, 24],
+        )
+        self.assertEqual([checks["original_workers"], checks["rerun_workers"]], [3, 1])
+        self.assertEqual(set(checks["outcomes"]), {k.split("/")[0] for k in counts})
+        for solver, groups in checks["outcomes"].items():
+            for phase in ("public", "hidden"):
+                self.assertEqual(
+                    sum(groups[phase].values()), counts[solver + "/" + solver][phase + "_timeouts"]
+                )
+        for name, steps in (
+            ("pilot-sft", 8),
+            ("pilot-dpo", 8),
+            ("self-sft", 62),
+            ("self-dpo", 128),
+        ):
+            trace = _history(folder / (name + ".json"))
+            self.assertEqual(trace, load(name))
+            self.assertEqual(trace["steps"], steps)
+
+    def test_counts_commands_use_only_the_standard_library(self):
+        folder = Path(compare.__file__).parent
+        for script, name in (("matrix", "dev-matrix"), ("retry_study", "retry-counts")):
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-S",
+                    str(folder / (script + ".py")),
+                    "--counts",
+                    str(folder / "results/dev" / (name + ".json")),
+                    "--json",
+                ],
+                cwd=folder.parent,
+                env={k: v for k, v in os.environ.items() if k not in {"PYTHONPATH", "PYTHONHOME"}},
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            data = json.loads(proc.stdout)
+            if script == "matrix":
+                self.assertEqual(data["self-dpo/self-dpo"]["final"], 31)
+            else:
+                self.assertEqual(data["results"]["rewrite-sample"]["passes"], 8)
+                self.assertTrue(
+                    all(
+                        a["retry_ci95_pp"][0] <= 0 <= a["retry_ci95_pp"][1]
+                        for a in data["contrasts"].values()
+                    )
+                )
+
+    def test_solver_repairer_matrix_freezes_first_attempts(self):
+        judge = dict(image="python", timeout=3, workers=3, version="test")
+        settings = dict(
+            profile="default", temperature=0, max_new_tokens=64, seed=17, version="test"
+        )
+        info = dict(
+            first_decode=settings,
+            first_judge=judge,
+            retry_decode=settings,
+            retry_judge=judge,
+            strategy="repair",
+            conditioned_on=None,
+        )
+        cases = [dict(TASK, id=f"cf/{i}/A", problem=f"Print {i}.") for i in (1, 2, 3)]
+        base = [attempt(t, 0, BAD, BAD) for t in cases]
+        other = [attempt(t, 0, BAD, PASS) for t in cases]
+        hidden_timeout = dict(HIDDEN, status="timeout")
+        new = [
+            attempt(cases[0], 0, PASS),
+            attempt(cases[1], 0, hidden_timeout),
+            attempt(cases[2], 0, BAD, PASS),
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            files = {}
+            for i, (key, rows) in enumerate(zip(("s/s", "s/r", "r/r"), (base, other, new))):
+                file = folder / f"{i}.jsonl"
+                dump(file, rows, lines=True)
+                dump(
+                    sidecar(file),
+                    manifest(file, dict(info, conditioned_on=first_fingerprint(rows))),
+                )
+                files[key] = file
+            data = matrix.export(files, "test")
+            self.assertEqual(data, matrix.export(dict(reversed(list(files.items()))), "test"))
+            for item in ("cf/", "print(", "expected 4", "Print 1.", "private"):
+                self.assertNotIn(item, json.dumps(data))
+            out = matrix.totals(data)
+            self.assertEqual(out["s/r"]["repaired"], 3)
+            self.assertEqual(out["r/r"]["hidden_timeouts"], 1)
+            self.assertEqual(out["r/r"]["final"], 2)
+            self.assertEqual(out["s/s"]["copies"], 3)
+            self.assertIn("| s | r |", matrix.display(data))
+            paired = matrix.contrast(data, "s/r", "s/s", 100)
+            self.assertEqual(paired["ci95_pp"]["repair"], [100.0, 100.0])
+            own = matrix.contrast(data, "r/r", "s/s", 100)
+            self.assertNotIn("repair", own["delta_pp"])
+            self.assertAlmostEqual(own["delta_pp"]["first_timeouts"], 100 / 3)
+            with self.assertRaisesRegex(ValueError, "First programs"):
+                matrix.export({"s/s": files["s/s"], "s/r": files["r/r"]}, "test")
+            with self.assertRaisesRegex(ValueError, "Codeforces trial"):
+                matrix.export(files, "dev")
+            mismatch = dict(
+                info,
+                first_decode=dict(settings, lora=None),
+                retry_decode=dict(settings, lora={"weights": "b" * 64, "config": "c" * 64}),
+            )
+            inconsistent = folder / "mislabeled.jsonl"
+            dump(inconsistent, base, lines=True)
+            dump(sidecar(inconsistent), manifest(inconsistent, mismatch))
+            with self.assertRaisesRegex(ValueError, "same label"):
+                matrix.export({"s/s": inconsistent}, "test")
+            for column, change in [(0, 4), (1, True), (4, 8), (5, 1), (6, 4), (7, -1), (8, 1)]:
+                bad = copy.deepcopy(data)
+                bad["contests"][0][data["cells"].index("s/r")][column] = change
+                with self.assertRaises(ValueError):
+                    matrix.totals(bad)
+
+    def test_six_policies_require_one_model_and_frozen_judgments(self):
+        def write_pair(path, rows, protocol):
+            dump(path, rows, lines=True)
+            dump(sidecar(path), manifest(path, protocol))
+
+        judge = dict(image="python", timeout=3, workers=3, version="test")
+        other = dict(TASK, id="cf/222/B", problem="Second problem")
+        base = [attempt(TASK, 0, BAD), attempt(other, 0, HIDDEN)]
+        feedback = replay.failures([TASK, other], base, 1)
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("sys.modules", replay=replay):
+            folder = Path(tmp)
+            first = folder / "first.jsonl"
+            original = folder / "first"
+            original.mkdir()
+            problems = replay.problems([other, TASK])
+            dump(folder / "problems.jsonl", problems, lines=True)
+            first_settings = dict(
+                codeforge_version="0.3.0",
+                stage="first",
+                trials=1,
+                seed=17,
+                effective_seed=17,
+                budget=64,
+                batch=2,
+                token_budget=1200,
+                device="cpu",
+                dtype="torch.float32",
+                dependencies=dict(torch="2.7", transformers="4.55", peft="0.18"),
+                base_files_sha256="e" * 64,
+                config_sha256="9" * 64,
+                schedule="greedy",
+                temperature=0,
+                input_sha256=digest(problems),
+                adapter_sha256="d" * 64,
+                adapter_config_sha256="b" * 64,
+            )
+            dump(original / "run.json", first_settings)
+            first_part = original / "00.jsonl"
+            dump(
+                first_part,
+                [
+                    dict(id=r["id"], trial=0, first=r["first"]["code"], tokens_out=5, stop="fence")
+                    for r in base
+                ],
+                lines=True,
+            )
+            first_part.with_suffix(".sha256").write_text(predict.file_hash(first_part))
+            first_info = dict(replay.decoding_protocol(first_settings, problems), first_judge=judge)
+            write_pair(first, base, first_info)
+            for arm in retry_study.ARMS:
+                policy, mode = arm.split("-")
+                settings = dict(
+                    first_settings,
+                    stage="repair",
+                    seed=8,
+                    effective_seed=8,
+                    schedule=mode,
+                    temperature=0.75 if mode == "sample" else 0,
+                    strategy=policy,
+                    plan_sha256="a" * 64,
+                    input_sha256=digest(feedback),
+                )
+                out = folder / arm
+                out.mkdir()
+                dump(out / "run.json", settings)
+                target = PASS if policy == "rewrite" else BAD
+                part = out / "00.jsonl"
+                dump(
+                    part,
+                    [
+                        dict(
+                            id=TASK["id"],
+                            trial=0,
+                            repair=target["code"],
+                            tokens_out=7,
+                            stop="fence",
+                        )
+                    ],
+                    lines=True,
+                )
+                part.with_suffix(".sha256").write_text(predict.file_hash(part))
+                protocol = dict(
+                    replay.decoding_protocol(settings, feedback),
+                    first_decode=first_info["first_decode"],
+                    first_judge=judge,
+                    retry_judge=judge,
+                    conditioned_on=first_fingerprint(base),
+                )
+                write_pair(
+                    folder / (arm + ".jsonl"),
+                    [dict(base[0], repair=target, retry_strategy=policy), base[1]],
+                    protocol,
+                )
+            counts = retry_study.export(first, folder, folder)
+            self.assertNotIn("cf/", json.dumps(counts))
+            self.assertNotIn("print(", json.dumps(counts))
+            result = retry_study.summarize(counts, 100)
+            self.assertEqual(result["eligible"], 1)
+            self.assertEqual(result["results"]["rewrite-greedy"]["passes"], 1)
+            self.assertIsNone(
+                result["contrasts"]["rewrite-greedy vs repair-greedy"]["retry_ci95_pp"]
+            )
+            self.assertIn("Problem only", retry_study.display(result))
+            for changes in (
+                dict(adapter_sha256="7" * 64),
+                dict(adapter_config_sha256="0" * 64),
+                dict(dependencies=dict(first_settings["dependencies"], peft="0.17")),
+            ):
+                (original / "run.json").write_text(json.dumps(dict(first_settings, **changes)))
+                with self.assertRaisesRegex(ValueError, "Models"):
+                    retry_study.export(first, folder, folder)
+            (original / "run.json").write_text(json.dumps(first_settings))
+            source = first_part.read_text()
+            first_part.write_text(source.replace("print(3)", "print(8)"))
+            first_part.with_suffix(".sha256").write_text(predict.file_hash(first_part))
+            with self.assertRaisesRegex(ValueError, "Scored first"):
+                retry_study.export(first, folder, folder)
+            first_part.write_text(source)
+            first_part.with_suffix(".sha256").write_text(predict.file_hash(first_part))
+            (folder / arm / "run.json").write_text(
+                json.dumps(dict(settings, adapter_sha256="a" * 64))
+            )
+            with self.assertRaisesRegex(ValueError, "Models"):
+                retry_study.export(first, folder, folder)
+
+    def test_retry_aggregate_pairs_contests_and_validates_counts(self):
+        groups = [[2, 1, 1, *([[0, 1, 0, 4], [1, 0, 0, 6], [0, 0, 1, 3]] * 2)] for _ in range(3)]
+        counts = dict(
+            version=1,
+            split="dev",
+            budget=64,
+            temperature=0.75,
+            columns=retry_study.COLUMNS,
+            arms=retry_study.ARMS,
+            contests=groups,
+        )
+        results = retry_study.summarize(counts, 100)
+        item = results["contrasts"]["rewrite-greedy vs repair-greedy"]
+        self.assertEqual(item["extra_passes"], 3)
+        self.assertEqual(item["retry_ci95_pp"], [100, 100])
+        self.assertEqual(item["final_delta_pp"], 50)
+        for invalid in (
+            [2, 1, 1, [3, 0, 0, 1], *groups[0][4:]],
+            [2, 1, 2, *groups[0][3:]],
+            [0, 0, 0],
+        ):
+            with self.subTest(row=invalid), self.assertRaises(ValueError):
+                retry_study.summarize(dict(counts, contests=[invalid]), 100)
+
+    def test_controlled_retries_match_batches_and_hide_excluded_fields(self):
+        rows = [
+            dict(
+                id=str(i),
+                trial=0,
+                problem="problem " + ("x" * i),
+                code="print(8765)" + " " * i,
+                feedback="Expected 94",
+                split="dev",
+                hidden="never send",
+            )
+            for i in range(6)
+        ]
+        hashes = set()
+        plans = []
+        for strategy in ("repair", "rewrite", "resample"):
+            args = SimpleNamespace(
+                strategy=strategy, trials=1, seed=95171, batch=2, token_budget=2048
+            )
+            trials, fingerprint = predict.retry_batches(Tok(), rows, args)
+            self.assertEqual(len(trials[0]), 3)
+            hashes.add(fingerprint)
+            plans.append([(seed, [r["id"] for r in group]) for seed, group in trials[0]])
+            for _, group in trials[0]:
+                for item in group:
+                    self.assertNotIn("never send", str(item))
+                    self.assertNotIn("feedback", item)
+                    self.assertNotIn("code", item)
+                    self.assertEqual("print(8765)" in item["text"], strategy == "repair")
+                    self.assertEqual("Expected 94" in item["text"], strategy != "resample")
+        self.assertEqual(len(hashes), 1)
+        self.assertEqual(plans[0], plans[1])
+        self.assertEqual(plans[1], plans[2])
+        self.assertEqual(len({s for s, _ in plans[0]}), 3)
+        args.batch = 1
+        self.assertNotIn(predict.retry_batches(Tok(), rows, args)[1], hashes)
+
+    def test_teacher_requests_are_train_only_and_contain_no_cases(self):
+        q = dict(id="problem", problem="Print the sum.", split="train")
+        predict.check_teacher_requests([q], False, False)
+        for rows, adapter, repair in [
+            ([q], True, False),
+            ([q], False, True),
+            ([dict(q, split="dev")], False, False),
+            ([dict(q, hidden=[])], False, False),
+            ([], False, False),
+        ]:
+            with self.assertRaisesRegex(ValueError, "teacher"):
+                predict.check_teacher_requests(rows, adapter, repair)
+        tok = SimpleNamespace(eos_token_id=coder.END_IDS[0], pad_token_id=coder.END_IDS[1])
+        net = SimpleNamespace(
+            config=SimpleNamespace(model_type="qwen2", num_hidden_layers=28, hidden_size=3584)
+        )
+        predict.check_teacher_model(tok, net)
+        with self.assertRaises(ValueError):
+            coder.check_model(tok, net)
+        net.config.hidden_size = 2048
+        with self.assertRaises(ValueError):
+            predict.check_teacher_model(tok, net)
+
+    def test_controlled_prediction_metadata_and_replay(self):
+        feedback = replay.failures([TASK], [attempt(TASK, 0, BAD)], 1)
+        cfg = dict(
+            codeforge_version="0.3.0",
+            stage="repair",
+            trials=1,
+            seed=8,
+            effective_seed=8,
+            budget=64,
+            batch=2,
+            token_budget=1200,
+            device="cpu",
+            dtype="torch.float32",
+            dependencies=dict(torch="2.7", transformers="4.55"),
+            base_files_sha256="e" * 64,
+            schedule="sample",
+            temperature=0.75,
+            strategy="rewrite",
+            plan_sha256="a" * 64,
+            input_sha256=digest(feedback),
+        )
+        p = replay.decoding_protocol(cfg, feedback)
+        self.assertEqual(p["strategy"], "rewrite")
+        self.assertEqual(p["retry_decode"]["batch"]["plan_sha256"], "a" * 64)
+        for change in (
+            dict(effective_seed=17),
+            dict(strategy="unknown"),
+            dict(temperature=-10),
+            dict(temperature=0),
+            dict(plan_sha256="bad"),
+        ):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "controlled"):
+                replay.decoding_protocol(dict(cfg, **change), feedback)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            dump(folder / "run.json", cfg)
+            part = folder / "00.jsonl"
+            dump(
+                part,
+                [dict(id=TASK["id"], trial=0, repair=PASS["code"], tokens_out=6, stop="fence")],
+                lines=True,
+            )
+            part.with_suffix(".sha256").write_text(predict.file_hash(part))
+            rows = replay.combine(folder, feedback, "repair")
+            self.assertEqual(rows[0]["retry_strategy"], "rewrite")
+
+    def test_batched_schedule_and_feedback_binding(self):
+        self.assertIsNone(replay.decoding_protocol({"stage": "first"}, []))
+        settings = dict(
+            codeforge_version="0.3.0",
+            stage="first",
+            trials=1,
+            seed=77,
+            effective_seed=77,
+            budget=64,
+            batch=4,
+            token_budget=768,
+            device="cpu",
+            dtype="torch.float32",
+            dependencies=dict(torch="2.7", transformers="4.55"),
+            base_files_sha256="e" * 64,
+            schedule="greedy",
+            temperature=0,
+        )
+        first = [attempt(TASK, 0, BAD)]
+        initial = replay.decoding_protocol(settings, replay.problems([TASK]))
+        self.assertEqual(initial["first_decode"]["seed"], 77)
+        self.assertIsNone(initial["retry_decode"])
+        self.assertNotIn("lora", initial["first_decode"])
+        bare = dict(settings, adapter_config_sha256=None, adapter_sha256=None)
+        self.assertIsNone(replay.decoding_protocol(bare, [])["first_decode"]["lora"])
+        trained = dict(settings, adapter_config_sha256="a" * 64, adapter_sha256="b" * 64)
+        self.assertEqual(
+            replay.decoding_protocol(trained, [])["first_decode"]["lora"],
+            dict(config="a" * 64, weights="b" * 64),
+        )
+        for incomplete in (
+            dict(settings, adapter_sha256=None),
+            dict(bare, adapter_sha256="b" * 64),
+            dict(trained, adapter_config_sha256=""),
+        ):
+            with self.assertRaisesRegex(ValueError, "adapter fingerprints"):
+                replay.decoding_protocol(incomplete, [])
+        for change in (
+            dict(trials=2),
+            dict(temperature=0.75),
+            dict(effective_seed=0),
+            dict(dependencies={}),
+        ):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "batched"):
+                replay.decoding_protocol(dict(settings, **change), [])
+        multi = replay.decoding_protocol(
+            dict(settings, trials=9, temperature=0.75, schedule="greedy-then-sample"), []
+        )
+        self.assertEqual(multi["first_decode"]["batch"]["trials"], 9)
+        feedback = replay.failures([TASK], first, 1)
+        retry = replay.decoding_protocol(
+            dict(settings, stage="repair", effective_seed=95171), feedback
+        )
+        self.assertEqual(retry["retry_decode"]["seed"], 95171)
+        raw = [dict(id=TASK["id"], trial=0, repair=PASS["code"])]
+        jobs = frozen_jobs({TASK["id"]: TASK}, first, raw)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "retry"
+            dump(path, raw, lines=True)
+            dump(sidecar(path), manifest(path, retry))
+            base = Path(tmp) / "first"
+            dump(base, first, lines=True)
+            dump(sidecar(base), manifest(base, initial))
+            args = configure().parse_args(
+                ["judge", "--input", str(path), "--tasks", "unused", "--out", "unused"]
+            )
+            with self.assertRaisesRegex(ValueError, "first-verdicts"):
+                stage_protocol(args, None, jobs)
+            args.first_verdicts = base
+            result = stage_protocol(args, None, jobs)
+            self.assertEqual(result["conditioned_on"], first_fingerprint(first))
+            self.assertEqual(result["first_decode"], initial["first_decode"])
+            self.assertEqual(result["retry_decode"], retry["retry_decode"])
+            for key in ("code", "feedback"):
+                shifted = copy.deepcopy(jobs)
+                shifted[0]["first"][key] += "changed"
+                with self.assertRaisesRegex(ValueError, "feedback"):
+                    stage_protocol(args, None, shifted)
+
+    def test_sampled_pass_at_excludes_greedy_retries_and_preserves_contests(self):
+        # Four sampled submissions. The first model passes only on greedy and retries.
+        x = dict(first=1, greedy=1, attempts=5, eligible=4, fixed=4, timeouts=0, copies=0)
+        y = dict(x, first=2, greedy=0, eligible=3, fixed=0)
+        row = dict(base=x, adapter=y)
+        groups = [[row, row], [dict(base=x, adapter=x)]]
+        curve = summarize.sampled_pass_at(groups, [1, 2, 4], 100)
+        self.assertEqual(curve, summarize.sampled_pass_at(groups, [1, 2, 4], 100))
+        self.assertEqual(curve["samples_per_task"], 4)
+        for p, score in zip(curve["estimates"], (1 / 2, 5 / 6, 1)):
+            self.assertEqual(p["base"], 0)
+            self.assertAlmostEqual(p["adapter"], 2 * score / 3)
+            self.assertAlmostEqual(p["delta_pp"], 200 * score / 3)
+            self.assertAlmostEqual(p["ci95_pp"][0], 0)
+            self.assertAlmostEqual(p["ci95_pp"][1], 100 * score)
+        one = summarize.sampled_pass_at([[row]], [1], 100)
+        self.assertIsNone(one["estimates"][0]["ci95_pp"])
+        summary = summarize.aggregate(groups, 100)
+        self.assertIn("pass@2", summarize.display(dict(summary, sampled_pass_at=curve)))
+        for ks in ([], [True], [0], [5], [1, 1], [1.5]):
+            with self.assertRaises(ValueError):
+                summarize.sampled_pass_at(groups, ks, 100)
+
     def test_published_counts_without_install(self):
         folder = Path(compare.__file__).parent / "results"
         env = {k: v for k, v in os.environ.items() if k not in {"PYTHONPATH", "PYTHONHOME"}}
@@ -383,6 +971,17 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual(stats["delta_pp"]["fixed_repair_macro"], 100.0)
         self.assertEqual(stats["delta_pp"]["fixed_copy_macro"], -100.0)
         self.assertEqual(stats, compare.bootstrap(counts, 100))
+        own, own_summary = compare.paired(a, b, None, 2)
+        self.assertNotIn("adapter_on_base", own_summary)
+        self.assertEqual(set(own[0][0]), {"base", "adapter"})
+        independent = summarize.aggregate(own, 100)
+        self.assertIsNone(independent["fixed"])
+        self.assertIn("No frozen-error run", summarize.display(independent))
+        self.assertNotIn("fixed_repair_macro", independent["paired"]["delta_pp"])
+        for field in ("first_rate", "final_rate", "coverage", "first_timeout_rate"):
+            self.assertEqual(independent["paired"]["ci95_pp"][field], stats["ci95_pp"][field])
+        with self.assertRaisesRegex(ValueError, "Cannot mix"):
+            compare.bootstrap([counts[0], own[1]], 100)
         with self.assertRaisesRegex(ValueError, "identical"):
             compare.paired(a, b, [dict(c[0], first=dict(BAD, feedback="different")), *c[1:]], 2)
         with self.assertRaises(ValueError):

@@ -1,8 +1,40 @@
 # Train local LoRA adapters
 
-CodeForge trains one causal language model per process. Use a local Hugging Face chat model with a tokenizer chat template, EOS token, safetensors weights and `q_proj` / `v_proj` attention modules. The example uses [Qwen2.5-Coder-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct). Obtain the weights separately and check the model and data terms before sharing adapters.
+CodeForge keeps a full local causal language model in each training process. Choose local Transformers weights in safetensors format and a tokenizer with an EOS token. The [Qwen example](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct) uses an instruction model. Obtain the weights separately and check the model and data terms before sharing adapters.
+
+## Use more than one GPU on a node
+
+Set `CUDA_VISIBLE_DEVICES` to the devices allocated to the job. Start the launcher once with `--devices N`, or set `devices` in an SFT or preference stage. Run the following from an environment with an NCCL-enabled PyTorch build and prepared training data.
+
+```bash
+CUDA_VISIBLE_DEVICES=0,1 codeforge train --method sft --device cuda --devices 2 \
+    --model models/base --data private/sft.jsonl --batch 16 --out runs/parallel-sft
+CUDA_VISIBLE_DEVICES=0,1 codeforge train --method dpo --device cuda --devices 2 \
+    --model models/base --data private/dpo.jsonl --batch 16 \
+    --adapter runs/parallel-sft --out runs/parallel-dpo
+```
+
+- `--batch 16` sets the **global optimizer batch**. Two workers normally process eight rows each. Worker count must fit inside a full batch. A short tail contributes exactly its actual rows, with no padding examples. The 3B profile requires complete batches. `--micro-batch-tokens` applies within a worker.
+- Every GPU holds the full frozen base and one LoRA. Each worker reads the same files. A preference margin is computed once per pair at the start and shared. Workers divide the loss by the global denominator, sum LoRA gradients and then clip and update. Rank zero saves a single portable PEFT checkpoint. Reusing the same seed and global batch does not guarantee identical weights across hardware, reduction orders or padding settings.
+- CodeForge uses a private, temporary file for rendezvous. Use a local output filesystem and run a single launcher. Do not nest it inside `torchrun`. For a small CPU check with Gloo use `--device cpu --devices 2`. GRPO, generation and evaluation remain single-device commands. Use isolated output directories for independent jobs.
+
+See the [single-node checks](../recipes/codeforge-coder-3b/results/replicas/README.md) for the measured numerical differences.
+
+## Choose a model profile
+
+| Profile | Suitable model | Prompt |
+| --- | --- | --- |
+| `default` | Local instruction model with a chat template | User message rendered by the tokenizer |
+| `plain` | Local causal LM without a chat template | Plain instructions, optional BOS and no chat role markers |
+| `coder-3b` | Qwen2.5-Coder-3B-Instruct using the research recipe | The pinned 3B prompts and optimizer settings |
+
+Pass the same `--profile` for training and inference. In an experiment file use the top-level `profile` key. A base LM may need SFT on known solutions before it can emit a complete Python code block. Inspect the data audit before relying on self-generated examples.
+
+Fresh adapters target `q_proj` and `v_proj` when present. The generic profiles also recognize fused projections named `c_attn`, `query_key_value`, `qkv_proj` or `Wqkv`. The test suite fits and reloads tiny Qwen2 and GPT-2 models on CPU. Projection names alone cannot guarantee compatibility. The model must work in the installed Transformers version without running repository code. Use a small local batch to confirm the tokenizer, targets and reload path before scaling up.
 
 ## Check the installation on CPU
+
+To test optional data readers, CPU training, save and reload, and two-process Gloo on tiny local models, install `python -m pip install '.[train,config,parquet]'` then run `sh scripts/check-optional.sh` from the source checkout. Docker integration tests require a separate opt-in. For real judge checks use an [isolated machine](judge.md).
 
 Run these commands from the repository root. Python 3.11 or 3.12 is recommended for the training dependencies.
 
@@ -13,6 +45,8 @@ HF_HUB_OFFLINE=1 python -m unittest discover -s tests -p test_training.py -v
 ```
 
 The tests create a tiny random Qwen2 model and tokenizer locally. They check adapter updates, reloading, generation and input validation. The GRPO update test supplies deterministic responses and judge verdicts so it needs no Docker daemon. See the [judge tests](judge.md) to check actual container execution separately.
+
+To exercise the [experiment runner](experiments.md) with real CPU training and a dedicated local Docker judge, run `sh examples/check_experiment.sh` from the checkout. It stops and resumes after collection and after training, verifies the SFT → DPO → GRPO adapter hashes, and checks that the dev report loads all stages. It uses a small synthetic training fixture.
 
 ## Train on your data
 
@@ -34,6 +68,23 @@ Both stages accept a local starting adapter. Omitting `--adapter` creates fresh 
 
 Each adapter includes a `training.json` manifest with effective settings, dependency versions, example counts, normalized training-row digest and SHA-256 hashes for the input and saved adapter weights. Providing `--tasks` adds a digest of the cases used by those training tasks. GRPO records the judge image ID, total completions, passes, groups and groups with varied rewards. This manifest omits prompts and local paths. Keep a separate record of the exact base model revision.
 
+### Move a trained adapter to another machine
+
+The original PEFT config and generated model card can contain the training machine's local paths. Export a separate inference copy with the training extra installed. Use the actual base identifier for your adapter.
+
+```bash
+codeforge export-adapter --adapter runs/repair/train-dpo/adapter \
+    --base-id Qwen/Qwen2.5-Coder-3B-Instruct --out adapters/portable
+cd adapters/portable
+shasum -a 256 -c SHA256SUMS
+```
+
+The command reads a completed CodeForge training directory. It checks the weight hash, trainable parameter count, rank, q/v projection pairs and finite values on CPU, then writes the original safetensors bytes, a minimal inference config and a checksum file. It accepts the standard CodeForge causal language model LoRA layout, with zero dropout and alpha twice the rank. Custom tuners and checkpoints without a compatible training manifest need a separate export procedure.
+
+Load the copy with the exact base and tokenizer used for training. The base ID is supplied by the operator and does not prove which revision was used. Export runs locally and excludes the generated card, private logs and data. Before distributing weights, check data permissions, model terms, attribution and the risk of memorization. Keep the original private run for provenance.
+
+The `history` array records the batch number, epoch, cumulative optimizer steps and learning rate. SFT and DPO add batch loss. GRPO records passing completions, total rollouts and groups with unequal rewards. A flat step count can mean that all completions in a group received the same reward. The HTML report plots these traces separately because their units differ.
+
 GRPO samples new programs during training. Prepare the [Docker judge](judge.md) and a trusted local image first. The following command creates a separate branch from SFT so you can compare its performance to the DPO branch with the same evaluation settings.
 
 ```bash
@@ -44,11 +95,48 @@ codeforge train --method grpo --model "$MODEL" --adapter adapters/sft \
 
 To run SFT → GRPO → DPO, use `--adapter adapters/grpo` and a fresh `--out` in the DPO command. The selected starting weights determine the DPO reference.
 
+## Hold the target programs fixed
+
+Two questions need different controls. [Changing the source pool](data.md#compare-first-answer-repair-only-and-mixed-sft) measures the effect of selecting genuine first answers or repairs. The question here is how much the failed program and feedback help when the correct solution stays the same.
+
+Build the repair file **once**. Run each arm from the same base, using the same seed, batch size and order of input rows. One repair record contributes exactly one supervised target in each run.
+
+```bash
+codeforge build-data --input runs/collection.jsonl --sft-source repair --out runs/repairs
+for view in repair problem balanced; do
+    codeforge train --method sft --model "$MODEL" --tasks "$TASKS" \
+        --data runs/repairs/sft.jsonl --sft-context "$view" \
+        --batch 8 --seed 17 --out "adapters/$view-17"
+done
+```
+
+| `--sft-context` | Information in the prompt |
+| --- | --- |
+| `repair` | Problem, failed program and public feedback |
+| `problem` | Problem only, paired with the same corrected program |
+| `balanced` | Half each, with a difference of at most one example per task and overall |
+
+The problem-only targets come from successful repairs. Treat them as relabeled supervision. They give no evidence that the model solved those tasks on its first attempt. The balanced assignment is deterministic across training seeds. Different prompt lengths change input token counts and compute time.
+
+All three settings enforce plain answer cross-entropy (`--edit-weight 1 --copy-penalty 0`). Omitting `--sft-context` keeps the usual training objective. With the 3B profile, the matched runs also skip length sorting within each batch to keep the exact example order.
+
+Check `training.json` before comparing checkpoints. The source digest (`normalized_rows_sha256`), `target_sha256`, `target_tokens_sha256`, `supervised_tokens` and `steps` must agree. Compare `kinds` (source) with `prompt_kinds` (used for training) and inspect `input_tokens`. Use a separate development set to score independent solutions, self-repairs and repairs of a common set of mistakes.
+
+The [matched training example](../examples/matched_sft.py) runs these checks automatically. It trains three independent adapters per seed on one device, one after another. With a single repair, the balanced and problem-only prompts coincide. Use multiple tasks and examples for a meaningful comparison.
+
+```bash
+python examples/matched_sft.py --model "$MODEL" --tasks "$TASKS" \
+    --data runs/repairs/sft.jsonl --batch 8 --seeds 17 29 43 \
+    --out runs/prompts --dry-run
+```
+
+Remove `--dry-run` to train. Use `--resume` on the same inputs after an interruption. Each adapter lives under `runs/prompts/NAME/train-sft/adapter`, for example `repair17` or `balanced29` in place of `NAME`. The example writes local paths in its configuration files. Keep that directory private. For separate GPU and judge hosts, check task separation locally and omit `--tasks` from the GPU command.
+
 ## Reuse the 3B research settings
 
 The optional `--profile coder-3b` applies to `train`, `generate`, `repair` and `run`. It uses the Qwen2.5-Coder-3B-Instruct task wording and prefills the opening Python fence. The trainer masks that prefix. The sampler stops each completion on a closing fence or end token and rejects unclosed truncations. With the BF16 CUDA base, use PEFT 0.18.1 for the adapter precision hook. CPU uses FP32, so token choices can differ.
 
-The profile uses AdamW with betas (0.9, 0.95), rank 16, alpha 32 and one epoch of full batches. SFT normalizes cross-entropy across weighted answer tokens in the whole batch. The additional copy penalty stays per example. SFT has 7% warmup with a minimum of two steps and cosine decay to 15% of peak. GRPO keeps the supplied order and rolls out repairs. DPO compares first answers with a frozen reference. The [3B recipe](../recipes/codeforge-coder-3b/README.md) gives stage commands, provenance checks and the differences from the original implementation.
+The profile uses AdamW with betas (0.9, 0.95), rank 16, alpha 32 and one epoch of full batches. SFT normalizes cross-entropy across weighted answer tokens in the whole batch. The copy penalty applies only to repairs. Genuine first answers receive unit token weights and no copying penalty. SFT has 7% warmup with a minimum of two steps and cosine decay to 15% of peak. GRPO keeps the supplied order and rolls out repairs. DPO compares answer pairs with a frozen reference. The historical recipe uses first answers. The [3B recipe](../recipes/codeforge-coder-3b/README.md) gives stage commands, provenance checks and the differences from the original implementation.
 
 ### Cross-check the research implementation
 
@@ -78,10 +166,24 @@ The following settings describe the default profile.
 
 **GRPO.** Each row provides one prompt. The trainer draws a group of completions, checks them with the judge, and standardizes binary rewards within the group. Missing EOS, malformed output or a failed test yields zero reward. The trainer skips equal-reward groups and takes two policy steps per batch with mixed groups. Both steps use the original token log probabilities and fixed advantages. Ratios are clipped to [0.8, 1.2], each completion has equal weight, and no KL penalty is applied. If every group has the same reward throughout its own samples, the command exits without saving an adapter.
 
+### Preference losses and public failures
+
+Keep `--method dpo` to select the pair trainer. Choose `--preference-loss dpo` (default), `--preference-loss rpo --rpo-alpha 0.2` or `--preference-loss simpo --beta 2 --simpo-gamma 1`. RPO adds a mean chosen-answer negative log likelihood term. SimPO compares mean token log probabilities with a margin, skipping the frozen reference. See the [equations and paper sources](baseline-notes.md). Matching data and update counts does not match runtime or tune every method equally.
+
+Use [public-error contexts](data.md#use-public-errors-in-preference-pairs) to train a preference on a repair prompt. The loss compares two completions of the same prompt. `training.json` records hashes of the ordered tokenized pairs with and without prompts. Compare these hashes and the training order before attributing a difference to the prompt.
+
+`--rpo-anchor problem` keeps the DPO comparison on the repair prompt and evaluates the chosen-answer likelihood on the original problem alone. The default `pair` uses the same prompt for both terms. The [matched training walkthrough](preference-experiments.md) covers the data builder, three seeds, extra compute, and comparisons with actual failed retries.
+
+### Group short rows without changing the optimizer batch
+
+For SFT and pair training, try `--batch 16 --micro-batch-tokens 2560`. In a stage config use `micro_batch_tokens: 2560`. Each optimizer batch keeps its examples and gradient denominator. Within the batch, the trainer sorts by length, groups short rows, left-pads them and masks padding. Both branches of a preference pair count toward the budget. A row that exceeds the grouping budget runs alone and must still fit in memory. The separate `--max-length` limit always applies.
+
+Grouped forwards require explicit position IDs. Start conservatively and watch memory. Grouping can change floating-point rounding and learned weights. Omit the option for serial reference runs. [A100 measurements](../recipes/codeforge-coder-3b/results/batching/README.md) include wall time, memory and observed drift.
+
 ## Operational limits
 
 - Every data row must have `split=train`. Supplying `--tasks` checks the task ID, exact problem text and training split. GRPO requires this file. Additional cases on training tasks supply rewards. Keep evaluation tasks separate and check for near-duplicates before collecting data.
 - `--device auto` selects CUDA if available and CPU otherwise. CUDA uses BF16 when supported. CPU uses FP32. The full model, one training example or DPO pair, and the generated group for a GRPO prompt must fit on one device. Reduce `--samples` or the rollout length for GRPO memory pressure. Container startup time can dominate small tasks.
-- `--batch` counts training rows. Gradients accumulate one row at a time. The default profile keeps the last partial batch and uses a constant learning rate. The 3B profile requires full batches and schedules the SFT learning rate. The global gradient norm is clipped at 1.
+- `--batch` counts training rows. Gradients accumulate one row at a time by default. The default profile keeps the last partial batch and uses a constant learning rate. The 3B profile requires full batches and schedules the SFT learning rate. The global gradient norm is clipped at 1.
 - `--max-length` defaults to 4,096 tokens (3,650 for `coder-3b`) including prompt and answer, capped by the model context. Overlong examples fail validation. GRPO reserves the entire `--max-new-tokens` budget before sampling.
 - Each epoch shuffles the data using `--seed` (default 17) except that 3B GRPO retains input order and 3B DPO defaults to seed 43. Training progress goes to stderr. Record data versions, model revisions, hardware, image digest and arguments alongside the adapter to compare runs. The trainer saves only after the final epoch and has no mid-run optimizer recovery.

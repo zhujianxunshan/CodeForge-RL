@@ -3,11 +3,57 @@
 import math
 from pathlib import Path
 
+SFT_CONTEXTS = ("repair", "problem", "balanced")
+PREFERENCE_LOSSES = ("dpo", "rpo", "simpo")
+
+
+def preference_settings(loss, alpha=None, gamma=None, anchor=None):
+    """Validate objective-specific settings for both config and direct CLI runs."""
+    if loss not in PREFERENCE_LOSSES:
+        raise ValueError("Unknown preference loss")
+    if anchor is not None:
+        if loss != "rpo" or anchor not in ("pair", "problem"):
+            raise ValueError("rpo_anchor requires RPO and either pair or problem")
+        if anchor == "problem" and alpha == 0:
+            raise ValueError("A problem-only RPO anchor needs nonzero rpo_alpha")
+    for key, value, required in (("rpo_alpha", alpha, "rpo"), ("simpo_gamma", gamma, "simpo")):
+        if value is None:
+            continue
+        if loss != required:
+            raise ValueError(f"{key} requires preference_loss={required}")
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"{key} must be finite and nonnegative")
+
+
+def sft_prompts(rows, context):
+    """Compare prompts on one fixed pool of repairs. Never relabel the source records."""
+    if context is None:
+        return rows
+    if context not in SFT_CONTEXTS or any(r["kind"] != "repair" for r in rows):
+        raise ValueError("SFT context comparisons need only repair records")
+    if context == "repair":
+        return rows
+    if context == "balanced":
+        from codeforge.io import digest
+
+        # Group by task, sort records within tasks, then alternate across the whole list.
+        # Both overall and within-task counts differ by at most one, independent of seed.
+        order = sorted(range(len(rows)), key=lambda i: (digest(rows[i]["id"]), digest(rows[i])))
+        problem_only = set(order[::2])
+    else:
+        problem_only = set(range(len(rows)))
+    return [
+        {**{k: row[k] for k in ("id", "split", "problem", "target")}, "kind": "first"}
+        if i in problem_only
+        else row
+        for i, row in enumerate(rows)
+    ]
+
 
 def add_arguments(parser):
     parser.add_argument(
         "--profile",
-        choices=("default", "coder-3b"),
+        choices=("default", "plain", "coder-3b"),
         default="default",
         help="Use the original Qwen2.5-Coder-3B prompts and optimization settings",
     )
@@ -17,21 +63,49 @@ def add_arguments(parser):
     parser.add_argument("--data", type=Path, required=True, help="Training JSONL from build-data")
     parser.add_argument("--out", type=Path, required=True, help="New PEFT adapter directory")
     parser.add_argument("--device", choices=["cpu", "cuda", "auto"], default="auto")
+    parser.add_argument(
+        "--devices",
+        type=int,
+        default=1,
+        help="Local SFT or preference replicas. Batch is global across devices",
+    )
     parser.add_argument("--rank", type=int, default=16, help="LoRA rank for a new adapter")
     parser.add_argument("--seed", type=int, help="Default 17, or 43 for coder-3b DPO")
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument(
         "--batch", type=int, help="Rows per optimizer batch (default 1, profile-specific)"
     )
+    parser.add_argument(
+        "--micro-batch-tokens",
+        type=int,
+        help="Group SFT or pair rows within an optimizer batch up to this padded token budget",
+    )
     parser.add_argument("--lr", type=float, help="Default SFT 1e-4, DPO 4e-5, GRPO 5e-6")
     parser.add_argument(
         "--max-length", type=int, help="Prompt and answer token limit (default 4096)"
     )
-    parser.add_argument("--edit-weight", type=float, default=4.0, help="SFT repair edit weight")
     parser.add_argument(
-        "--copy-penalty", type=float, default=0.02, help="SFT first-divergence penalty"
+        "--edit-weight", type=float, help="SFT edit weight (4 or 1 with --sft-context)"
     )
-    parser.add_argument("--beta", type=float, default=0.1, help="DPO scale")
+    parser.add_argument(
+        "--sft-context",
+        choices=SFT_CONTEXTS,
+        help="Ablate the prompt on fixed repair targets with uniform cross-entropy",
+    )
+    parser.add_argument(
+        "--copy-penalty", type=float, help="SFT copy penalty (0.02 or 0 with --sft-context)"
+    )
+    parser.add_argument(
+        "--preference-loss", choices=PREFERENCE_LOSSES, help="Pair loss for --method dpo"
+    )
+    parser.add_argument("--beta", type=float, help="Scale (DPO/RPO 0.1, SimPO 2)")
+    parser.add_argument(
+        "--rpo-anchor",
+        choices=("pair", "problem"),
+        help="Condition the RPO chosen-answer term on the pair prompt or just the problem",
+    )
+    parser.add_argument("--rpo-alpha", type=float, help="RPO chosen answer NLL weight (0.2)")
+    parser.add_argument("--simpo-gamma", type=float, help="SimPO margin after scaling (1)")
     group = parser.add_argument_group("GRPO")
     group.add_argument("--tasks", type=Path, help="Original tasks JSONL for isolated judging")
     group.add_argument("--samples", type=int, default=6, help="Rollouts per prompt")
@@ -59,15 +133,15 @@ def _read_training(args):
             required.append("target")
         if args.method == "dpo":
             row.setdefault("kind", "first")
-            if row["kind"] != "first":
-                raise ValueError(f"{where} must use kind=first for DPO")
             required.append("rejected")
         else:
             row.setdefault("kind", "repair")
-            if row["kind"] == "repair":
-                required.extend(["code", "feedback"])
-            elif row["kind"] != "first":
-                raise ValueError(f"{where} has an unsupported prompt kind")
+        if row["kind"] == "repair":
+            required.extend(["code", "feedback"])
+            if row.get("public_ok", False) is not False:
+                raise ValueError(f"{where} cannot repair a public pass")
+        elif row["kind"] != "first":
+            raise ValueError(f"{where} has an unsupported prompt kind")
         for key in required:
             if not isinstance(row.get(key), str) or not row[key].strip():
                 raise ValueError(f"{where} requires a non-empty {key}")
@@ -80,13 +154,59 @@ def _read_training(args):
             if row.get("cases_sha256") and row["cases_sha256"] != case_digest(task):
                 raise ValueError(f"{where} does not match the training test cases")
     identities(rows)
+    if getattr(args, "rpo_anchor", None) == "problem" and not any(
+        r["kind"] == "repair" for r in rows
+    ):
+        raise ValueError("Problem-only RPO supervision requires at least one repair prompt")
+    if getattr(args, "sft_context", None) is not None:
+        if args.method != "sft" or any(r["kind"] != "repair" for r in rows):
+            raise ValueError("--sft-context requires SFT on repair records only")
+        if args.edit_weight != 1 or args.copy_penalty != 0:
+            raise ValueError("Use --edit-weight 1 --copy-penalty 0 for matched SFT contexts")
     return rows, tasks
 
 
 def defaults(args):
     profile = args.profile == "coder-3b"
+    args.micro_batch_tokens = getattr(args, "micro_batch_tokens", None)
+    if args.micro_batch_tokens is not None and (
+        args.method == "grpo"
+        or type(args.micro_batch_tokens) is not int
+        or args.micro_batch_tokens < 1
+    ):
+        raise ValueError("--micro-batch-tokens needs a positive budget and SFT or DPO")
+    if args.method == "dpo":
+        args.preference_loss = getattr(args, "preference_loss", None) or "dpo"
+        preference_settings(
+            args.preference_loss,
+            getattr(args, "rpo_alpha", None),
+            getattr(args, "simpo_gamma", None),
+            getattr(args, "rpo_anchor", None),
+        )
+        if args.preference_loss == "rpo" and getattr(args, "rpo_alpha", None) is None:
+            args.rpo_alpha = 0.2
+        if args.preference_loss == "simpo" and getattr(args, "simpo_gamma", None) is None:
+            args.simpo_gamma = 1.0
+    elif any(
+        getattr(args, k, None) is not None
+        for k in ("preference_loss", "rpo_alpha", "simpo_gamma", "rpo_anchor")
+    ):
+        raise ValueError("Preference options require --method dpo")
+    if getattr(args, "beta", None) is None:
+        args.beta = 2.0 if getattr(args, "preference_loss", None) == "simpo" else 0.1
+    if getattr(args, "edit_weight", None) is None:
+        args.edit_weight = 1.0 if getattr(args, "sft_context", None) else 4.0
+    if getattr(args, "copy_penalty", None) is None:
+        args.copy_penalty = 0.0 if getattr(args, "sft_context", None) else 0.02
     if args.batch is None:
         args.batch = {"sft": 32, "grpo": 6, "dpo": 16}[args.method] if profile else 1
+    args.devices = getattr(args, "devices", 1)
+    if (
+        type(args.devices) is not int
+        or args.devices < 1
+        or (args.devices > 1 and (args.method == "grpo" or args.batch < args.devices))
+    ):
+        raise ValueError("Use positive --devices up to the global batch size for SFT or DPO")
     if args.seed is None:
         args.seed = 43 if profile and args.method == "dpo" else 17
     if args.max_length is None:
@@ -122,8 +242,8 @@ def train(args):
     if args.profile == "coder-3b":
         if args.rank != 16 or args.epochs != 1:
             raise ValueError("coder-3b requires rank 16 and one epoch")
-        if args.method != "dpo" and any(row["kind"] != "repair" for row in rows):
-            raise ValueError("coder-3b SFT and GRPO use repair states")
+        if args.method == "grpo" and any(row["kind"] != "repair" for row in rows):
+            raise ValueError("coder-3b GRPO uses repair states")
         if len(rows) % args.batch:
             raise ValueError("coder-3b expects full optimizer batches")
     try:
@@ -132,4 +252,8 @@ def train(args):
         raise RuntimeError(
             "Install the optional training dependencies with pip install '.[train]'"
         ) from exc
+    if args.devices > 1:
+        from .parallel import launch
+
+        return launch(args, rows, tasks)
     return run(args, rows, tasks)

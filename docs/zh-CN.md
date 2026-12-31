@@ -2,13 +2,102 @@
 
 [English](../README.md) · [示例报告](../examples/report.md) · [原始研究项目](https://github.com/zhujianxunshan/CodeRepair-PostTraining)
 
-CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持单设备 LoRA 微调和训练前后对比。它分别回答三个问题。
+CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoRA 微调、单机多卡训练和训练前后对比。它分别回答三个问题。
 
 1. 只给题目，模型第一次能否写对？
 2. 公开测试失败后允许修改一次，最终能多解对多少题？
 3. 给两个模型完全相同的错误代码和报错，哪个更会修？
 
 原来的 3B 项目发现，模型学会修复后，在部分外部题集上独立解题的表现下降。这个工具把成功首答、修复轨迹和同题正误答案分别筛选出来，方便复查不同训练方法对两种能力的影响。
+
+## 拿自己的数据开始
+
+训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。
+
+- **混合监督。** `kind: first` 用题面和正确程序训练独立解题，`kind: repair` 额外使用错误程序和公开反馈。SFT 可以混合这两种来源。仅修复样本会计算改动位置权重与复制惩罚。
+- **真实重试。** 对相同训练轨迹分别运行 `build-data --dpo-context copy` 和 `observed`。两组选用同一批确实改过代码、仍答错的重试，分别把原样照抄和实际失败的修改作为负例。进入偏好提示的始终是首答的公开错误。其余题保留首答对。详见[数据构建](data.md#learn-from-actual-failed-edits)。
+- **多卡训练。** 用 `CUDA_VISIBLE_DEVICES` 限定已分配的卡，给 SFT 或偏好训练指定 `--devices 2 --batch 16`。每次更新合计使用 16 条样本。每张卡需要装下完整基座。GRPO 和推理仍使用单设备。[多卡说明](training.md#use-more-than-one-gpu-on-a-node)列出了使用条件。
+
+## 先打开一份实验报告
+
+安装后运行下面两条命令。基础版只依赖 Python 3.9 及以上版本，示例在 macOS 或 Linux 上可以离线运行。
+
+```bash
+codeforge init demo
+codeforge experiment --config demo/experiment.json
+```
+
+用浏览器打开 **`demo/runs/first/report/report.html`**。这个例子模拟了两种重试方式。一种照抄错误程序，另一种使用事先记录的修正答案。两组首答完全相同，最终通过率的差别来自第二次提交。示例只说明评测口径。
+
+| 手上的材料 | 入口 |
+| --- | --- |
+| 本地基座和自己的题库 | 用 [live.yaml](../examples/experiments/live.yaml) 采集首答、筛选数据、训练 SFT 和 DPO，比较每个阶段 |
+| 已经整理好的训练数据 | 用 [prepared.json](../examples/experiments/prepared.json) 配合 `--until train`，只把训练样本送到 GPU |
+| 已经下载的 3B 模型和适配器 | 用 [adapter.json](../examples/experiments/adapter.json) 同时评测基座与适配器 |
+| 想让一个模型先答，另一个负责修复 | 用 [two-stage.json](../examples/experiments/two-stage.json) 固定首答模型，比较相同错误上的修复效果 |
+| 已经判过分的结果 | 用 [replay.json](../examples/experiments/replay.json) 在本地复算，支持导入训练曲线，不需要 GPU |
+
+### 从自己的题库开始
+
+在源码目录安装可选依赖，并按[判题指南](judge.md)准备独立的 Docker 判题环境。下面的命令生成单阶段训练配置。把基座放到 `study/models/base`，题库放到 `study/tasks.jsonl`，至少准备互不重合的训练题和开发题。
+
+```bash
+python -m pip install '.[train,config]'
+codeforge init study --live --format yaml
+cfg=study/experiment.yaml
+codeforge experiment --config "$cfg" --dry-run
+codeforge experiment --config "$cfg" --until collect
+cat study/runs/first/data/counts.json
+codeforge experiment --config "$cfg" --resume --until train
+codeforge experiment --config "$cfg" --resume
+```
+
+配置中的相对路径以配置文件所在目录为准。预检会读取题库和本地权重文件，核对参数、输入和阶段顺序，不加载模型或启动 Docker。新目录下只运行一次不带 `--until` 的命令即可执行全流程。分阶段运行时，先看各类样本数量。没有同题的正确和错误首答，就没有可用于 DPO 的偏好对。
+
+恢复时，工具会检查模型、配置、输入和已完成阶段的文件摘要。采集中断可以复用已完成的尝试。训练中断会从上一个完整适配器重新开始当前阶段，优化器状态不会恢复。修改数据或超参数后应使用新的输出目录。
+
+### 固定正确代码，只改变训练提示
+
+如果想知道模型是否过度依赖错误代码，先用 `build-data --sft-source repair` 导出一份通过测试的修复样本。用同一份文件从同一基座分别训练三次。`train --sft-context repair` 保留题面、错误代码和公开反馈，`problem` 只保留题面，`balanced` 将两种提示各分配一半，每道题内相差最多一条。三个设置都使用普通交叉熵，关闭编辑加权和复制惩罚。
+
+三组的目标程序都来自成功的修复。即便训练时只展示题面，也不能把这些样本算作模型真实的独立首答。比较前先核对 `training.json` 中的目标程序摘要、监督 token 摘要和更新步数，再分别看开发集首答、固定错误修复和最终通过数。[完整命令](training.md#hold-the-target-programs-fixed)
+
+如果已经准备好修复数据，可以直接运行[多种子训练脚本](../examples/matched_sft.py)。默认每个种子按顺序训练三份独立适配器。先加 `--dry-run` 检查输入，确认后去掉这个参数开始训练。中断后使用 `--resume` 继续。3B 模型的分机推理和判题命令见[完整对照流程](../recipes/codeforge-coder-3b/contexts.md)。
+
+```bash
+python examples/matched_sft.py --model models/base --data runs/repairs/sft.jsonl \
+    --batch 8 --seeds 17 29 43 --out runs/prompts --dry-run
+```
+
+### 读懂评测与选型
+
+每个候选模型先独立解题，只在公开样例明确失败时重试一次。开启 `fixed_repairs: true` 后，还会单独给每个候选模型同一批基座错误程序和公开反馈，便于区分首答变化和修复能力变化。只有隐藏测试失败、输出无效的程序都不获得重试。
+
+可选的 `select` 只用于严格匹配的开发集对照。默认要求最终通过率提高、首答通过率不降、首答超时率不上升。阈值单位都是百分点。没有候选满足条件时保留基线。推荐依据是本次观测值，仍需结合配对区间判断稳定性。测试集只能在独立评测配置里评估已固定的模型。
+
+默认基线是裸基座。用 `baseline_adapter` 可以指定另一个已训练的首答模型。开启 `fixed_repairs` 后，报告里的 `fixed` 表示基线先答、候选模型修复，`comparisons` 表示各模型自己答、自己修。自动选型只比较后一组。可直接修改[两阶段对照配置](../examples/experiments/two-stage.json)。
+
+如果只想跑一个组合，`codeforge run` 可以让两个标准 q/v LoRA 共用同一个基座。`--adapter` 负责首答，省略时用裸基座。公开用例失败时，工具切换到 `--retry-adapter` 指定的模型。下一题会切回首答模型。两份权重需要匹配相同基座，且不会叠加。运行前准备好[隔离判题环境](judge.md)。
+
+```bash
+codeforge run --model models/Qwen2.5-Coder-3B-Instruct --profile coder-3b \
+    --adapter adapters/solver --retry-adapter adapters/repairer \
+    --tasks tasks.jsonl --split dev --temperature 0 --samples 1 \
+    --out runs/solver-then-repairer.jsonl
+```
+
+报告会分别给出公开样例超时和通过公开样例后的超时。比较第二次提交时，`repair` 看题面、原程序和反馈，`rewrite` 看题面和反馈，`resample` 只看题面。两组失败输入和重试位置一致时才报告配对重试变化。只有两组都使用 `repair` 时才把它称为固定错误修复效果。
+
+默认网页不包含题面、源代码和测试用例。启用 `evaluation.include_code` 后会展示少量代码差异。JSON 报告可能带有题号，训练目录含原始数据，请在分享前检查。更多参数见[实验配置说明](experiments.md)。
+
+### 把训练好的 LoRA 拷到另一台机器
+
+PEFT 自动生成的说明和配置可能包含本地路径。用 [export-adapter](training.md#move-a-trained-adapter-to-another-machine) 检查训练记录与权重是否匹配，导出原始权重、精简配置和校验文件。命令只在本机运行。请填写实际使用的基座标识，另行记录基座版本。
+
+```bash
+codeforge export-adapter --adapter runs/repair/train-dpo/adapter \
+    --base-id Qwen/Qwen2.5-Coder-3B-Instruct --out adapters/portable
+```
 
 ## 先试已训练的 3B 模型
 
@@ -29,11 +118,20 @@ R=recipes/codeforge-coder-3b
 python3 "$R/summarize.py" "$R/results/contest-counts.json"
 ```
 
+### 首答和修复分工有什么效果？
+
+另一组 [176 道开发题的实验](../recipes/codeforge-coder-3b/results/dev/zh-CN.md)中，GRPO 首答通过 24 道，自己修对 1 道。让已公开的 DPO 修复同一批 146 份错误，它修对 11 份，组合最终通过 35 道。报告同时列出新训练模型的首答、修复和超时情况，以及六种重试设置的对照。可用以下命令复算这组开发集差异。
+
+```bash
+R=recipes/codeforge-coder-3b
+python3 "$R/matrix.py" --counts "$R/results/dev/dev-matrix.json" --compare grpo/dpo grpo/grpo
+```
+
 ## 一次离线体验
 
 安装基础版只需 Python 3.9 或更高版本。以下命令适用于 macOS 和 Linux。
 
-如需离线安装，可以从 [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) 下载 wheel，在文件所在目录执行 `python -m pip install --no-index codeforge_rl-0.2.1-py3-none-any.whl`，然后直接运行 `codeforge demo --out runs/demo`。从源码安装则按下面的步骤操作。
+如需离线安装，可以从 [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) 下载对应版本的 wheel，再执行 `python -m pip install --no-index 文件名.whl`。本页命令对应当前源码版本。
 
 ```bash
 git clone https://github.com/zhujianxunshan/CodeForge-RL.git
@@ -58,7 +156,7 @@ cat runs/demo/evaluation/report.md
 | `runs/demo/train/dpo.jsonl` | 2 对来自同一道题、长度接近的正确与错误首答 |
 | `runs/demo/train/grpo.jsonl` | 2 个含公开反馈的错误程序，训练时重新采样并执行 |
 | `runs/demo/train/review.jsonl` | 1 道尚无可用正解的题目，留待人工复核或补采样 |
-| `runs/demo/evaluation/` | 分训练、开发、测试集输出 Markdown 和 JSON 报告 |
+| `runs/demo/evaluation/` | 分训练、开发、测试集输出 HTML、Markdown 和 JSON 报告 |
 
 以第一题为例，题目要求输入整数并输出两倍。一个首答误写成乘三，收到“输入 2，预期 4，实际 6”的反馈后改对。另一个首答直接写对。前者能提供修复训练输入，后者能教模型独立解题。两个首答还可以组成一对偏好数据。
 
@@ -109,9 +207,20 @@ sh examples/check_cpu.sh
 
 如需核对迁移前后的训练计算，请使用[数值对照脚本](training.md#cross-check-the-research-implementation)。脚本在 CPU 上以 12 个随机种子生成小型网络和合成输入，比较两套代码的 SFT、DPO 损失及梯度，再比较 GRPO 连续两步更新后的参数。它会导入指定的原项目代码。此项检查无需模型权重或 Docker。
 
+## 拿到现成训练集时先核对标签
+
+[导入工具](import-data.md)支持 JSON、JSONL、CSV 和 Parquet 题库。已准备好监督微调、偏好对和强化学习样本时，可以用 [verify-data](verify-data.md) 把样本关联回训练题目，并在隔离环境重新运行。它会去重、替换过期的公开反馈、剔除不再成立的正负标签，记录按原因统计的删除数量。先加 `--dry-run` 检查工作量。正式执行需要专用 Docker 判题机。测试和错误轨迹应留在本地。
+
+```bash
+codeforge verify-data --tasks private/tasks.jsonl --sft private/sft.jsonl \
+    --dpo private/dpo.jsonl --out runs/check --dry-run
+```
+
+已有 LoRA 时，实验文件中的 `starting_adapter` 决定采集和续训的起点。`baseline_adapter` 单独决定评测对照。想测继续训练带来的增益，可以把两项都设为原适配器路径，并去掉第一阶段的 `rank`。
+
 ## 训练自己的模型
 
-准备有聊天模板、EOS 和 safetensors 权重的本地模型。新建 LoRA 适配器要求注意力层包含 `q_proj` 和 `v_proj`。示例显式选用 CPU，3B 模型在 CPU 上做全流程训练会很慢，也需要较多内存。实际选择设备时请评估资源。
+准备带 EOS 的本地分词器和 safetensors 权重。没有聊天模板时，训练与生成都用 `--profile plain`。新建 LoRA 优先匹配 `q_proj` 和 `v_proj`，通用模式也识别部分融合投影。参见[模型兼容说明](training.md#choose-a-model-profile)。示例显式选用 CPU，3B 模型在 CPU 上做全流程训练会很慢，也需要较多内存。实际选择设备时请评估资源。
 
 ```bash
 MODEL=models/Qwen2.5-Coder-3B-Instruct
@@ -122,13 +231,31 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
     --data runs/selected/sft.jsonl --out adapters/sft
 ```
 
-- SFT 同时保留正确首答和成功修复。默认给改动位置 4 倍权重，并在首个分歧位置惩罚照抄旧代码。
+- SFT 默认交替选取正确首答和成功修复。训练修复样本时，默认给改动位置 4 倍权重，并在首个分歧位置惩罚照抄旧代码。
 - DPO 对比同题的独立正确首答和错误首答。用训练前的模型预先计算参考分数，节省一份模型驻留内存。
 - GRPO 对每个输入重新生成一组程序，在训练题上判题，以是否完全通过作为奖励。全组奖励相同则跳过。整次训练没有有效更新时不会保存适配器。
 
 采集被中断时可以用同一命令追加 `--resume`。训练在最后一个 epoch 后保存，尚不支持恢复优化器状态。三种训练方式可以分开使用，先检查 `counts.json` 中对应样本是否充足。
 
+要排查模型是否偏向修复，可以用同一份判题记录，分别指定 `build-data --sft-source first`、`repair` 和 `mixed`，输出到三个目录。它只改变 SFT 选择，另外三份文件保持一致。查看 `audit.json`，核对入选的首答、修复、两者覆盖的题数和缺失测试指纹的记录数。混合模式不会强行凑成一比一。对照训练时还应控制更新步数和训练预算。[完整示例](data.md#compare-first-answer-repair-only-and-mixed-sft)可直接在自编样例上运行。
+
 每个适配器目录包含 `training.json`，记录超参数、依赖版本、训练数据指纹和适配器权重校验值。GRPO 还记录执行通过数和有效分组数。正式实验应另行记录基座模型的准确版本。分享适配器前请检查 PEFT 自动生成的模型卡和配置文件，其中可能含有本地路径。
+
+### 对比训练方法
+
+保持 `--method dpo`，用 `--preference-loss` 切换 `dpo`、`rpo` 和 `simpo`。[公式与论文](baseline-notes.zh-CN.md)列出了参考模型和长度归一化的差异。用 `build-data --dpo-context mixed` 或 `public`，可把部分或全部符合条件的错误首答和公开反馈放进提示词，让模型学习偏好正确解法而非照抄错误程序。这里的正确程序来自独立首答。
+
+SFT 与偏好训练可试用 `--micro-batch-tokens 2560`。它在同一优化器批次内按长度分组，不截断样本。显存、舍入和训练结果可能变化。两组 128 条样本的 [A100 小规模计时](../recipes/codeforge-coder-3b/results/batching/README.md)中，SFT 从 24.48 秒降至 14.82 秒，DPO 从 55.48 秒降至 29.98 秒。
+
+可以从[固定答案的提示词实验](../recipes/codeforge-coder-3b/results/contexts/zh-CN.md)了解为什么把修复记录改成首答格式可能导致退化，也可以从[固定错误的对照实验](../recipes/codeforge-coder-3b/results/extension/zh-CN.md)了解为什么同一批错误上修得更好，端到端正确率却可能持平。
+
+### 区分原样复制和实际失败的重试
+
+先用 `verify-data` 在隔离的判题机上重新执行程序。`examples/verified_preferences.py` 从同一批通过测试的解答构建三种提示，分别只给题目、给一半可见错误、给全部可见错误。`examples/expand_preferences.py` 支持为每道训练题补充一对经过验证的正负样本，并对比两类负例。一类是直接复制原来的错误程序，另一类是模型读完公开报错后实际改过、再次被判错的程序。只把真实观察到的报错放进提示。
+
+使用 `--method dpo --preference-loss rpo --rpo-anchor problem` 时，偏好损失仍比较同一条修复提示下的两个程序。额外的正确答案监督只看题目，用来检验模型能否在缺少报错时独立解题。这个设置会额外计算一次题面和正确答案。详见[训练命令和数据检查](preference-experiments.md)。
+
+用 `codeforge recheck --sensitivity` 对原先通过和超时的程序去重，单进程重判。`sensitivity.json` 分开记录原始通过数、两次都通过的数量和复查结果。原先通过的首答如果复查时产生新的公开错误，就没有对应的真实重试。这类题会计入最终通过数的上下界之差。[复查指南](evaluation.md#estimate-how-much-a-rerun-could-change-the-result)列出了字段含义。
 
 ## 怎么判断有没有进步
 
@@ -140,6 +267,17 @@ codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl \
 ```
 
 请把每份生成结果与同名的 `.meta.json` 一起保存。严格模式会核对测试指纹、提示模板、温度、随机种子、生成长度上限、判题镜像、并发数、超时限制和重试机会。两版模型各自重试全部可见错误即可，错误总数可以不同。缺少记录的旧文件仍能去掉 `--strict` 做描述性比较，报告会提示哪些条件无法确认。
+
+如果每题独立采样了 8 次，可以在 `codeforge evaluate` 后加 `--pass-at 1 2 4 8`，也可以在实验配置的 `evaluation` 中写 `"pass_at": [1, 2, 4, 8]`。报告按题平均，估计从随机首答里选 k 次、至少有一次通过的概率。普通采样保留全部首答。3B 批量脚本会额外生成一次贪心首答，工具读取解码记录后会将它剔除。修复不计入该指标，空答案仍算失败。缺少采样记录或各题次数不齐时会报错，避免把不同口径的结果混在一起。
+
+要检查机器负载是否影响判题，可以在隔离的判题机上执行以下命令。先看去重后有多少程序，确认后去掉 `--dry-run` 运行。若只关心首答超时，加上 `--first-only --status timeout`。
+
+```bash
+codeforge recheck --tasks tasks.jsonl --run base=runs/base.jsonl \
+    --run tuned=runs/tuned.jsonl --out runs/stability --dry-run
+```
+
+`recheck` 使用原镜像和原时限，单进程复判首答与重试中通过或超时的程序。同题同测试、源码完全相同的程序只运行一次。`summary.json` 中 `groups` 按去重程序统计，`policies` 按原始尝试统计。`confirmed_final_passes` 只保留两次判题都通过的结果。原先超时、复判通过的情况单独记录，原分数和重试机会保持不变。运行中断后可用 `--resume` 继续。
 
 报告分别给出首答和最终通过率、首答和最终覆盖率、超时率和原样复制率。若要比较修复能力，可以先单独保存可信的首答判题结果，让两版模型对同一批可见失败作答。使用 [`judge --first-verdicts`](evaluation.md#freeze-the-original-verdicts-for-a-controlled-replay) 固定首答，仅对新提交的重试程序判题。只有两边的首答、判题反馈和重试位置完全相同时，才会计算题均修复率变化。
 

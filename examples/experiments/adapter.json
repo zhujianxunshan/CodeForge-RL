@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "mode": "live",
+  "profile": "coder-3b",
+  "model": "models/Qwen2.5-Coder-3B-Instruct",
+  "output": "runs/adapter",
+  "tasks": "tasks.jsonl",
+  "checkpoints": {"dpo43": "models/CodeForge-Coder-3B"},
+  "evaluation": {
+    "split": "dev",
+    "temperature": 0,
+    "samples": 1,
+    "max_new_tokens": 768,
+    "fixed_repairs": true,
+    "bootstrap": 2000
+  },
+  "select": {"metric": "final_rate", "max_first_drop_pp": 0, "max_timeout_increase_pp": 0}
+}

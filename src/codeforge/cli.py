@@ -6,11 +6,12 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, training
-from .build import build
+from . import __version__, import_data, training, verify_data
+from .build import SFT_SOURCES, write_pools
 from .catalog import import_contests
-from .io import dump, load_tasks, read_jsonl
+from .io import RETRY_STRATEGIES, dump, load_tasks, read_jsonl
 from .metrics import markdown, report
+from .pairs import DPO_CONTEXTS
 from .pipeline import run_stage
 from .protocol import read_protocol
 
@@ -19,25 +20,34 @@ def new_directory(path):
     path.mkdir(mode=0o700, parents=True, exist_ok=False)
 
 
-def write_data(rows, where, max_ratio=1.4, per_task=6):
-    pools = build(rows, max_ratio=max_ratio, per_task=per_task)
-    if not any(pools.values()):
-        raise ValueError("No training tasks found. Check the input splits")
-    new_directory(where)
-    for name, pool in pools.items():
-        dump(where / (name + ".jsonl"), pool, lines=True)
-    counts = {name: len(pool) for name, pool in pools.items()}
-    dump(where / "counts.json", counts)
-    return counts
+def write_report(
+    rows,
+    where,
+    baseline=None,
+    *,
+    bootstrap=0,
+    seed=17,
+    protocols=None,
+    strict=False,
+    include_code=False,
+    pass_at=None,
+):
+    from .web_report import evaluation_page, repair_examples
 
-
-def write_report(rows, where, baseline=None, *, bootstrap=0, seed=17, protocols=None, strict=False):
     results = report(
-        rows, baseline, bootstrap=bootstrap, seed=seed, protocols=protocols, strict=strict
+        rows,
+        baseline,
+        bootstrap=bootstrap,
+        seed=seed,
+        protocols=protocols,
+        strict=strict,
+        pass_at=pass_at,
     )
     new_directory(where)
     dump(where / "report.json", results)
     (where / "report.md").write_text(markdown(results), encoding="utf-8")
+    examples = repair_examples(rows) if include_code else []
+    (where / "report.html").write_text(evaluation_page(results, examples), encoding="utf-8")
     return str(where / "report.md")
 
 
@@ -50,7 +60,7 @@ def demo(args):
     return {
         "source": "bundled examples with recorded verdicts",
         "trials": len(rows),
-        "training_rows": write_data(rows, args.out / "train"),
+        "training_rows": write_pools(rows, args.out / "train"),
         "report": write_report(rows, args.out / "evaluation"),
     }
 
@@ -61,12 +71,47 @@ def configure():
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser(
+        "init", help="Create an offline example or a live training configuration"
+    )
+    init.add_argument("directory", type=Path, help="New project directory")
+    init.add_argument(
+        "--live",
+        action="store_true",
+        help="Write a local model workflow instead of the recorded demo",
+    )
+    init.add_argument(
+        "--format", choices=("json", "yaml"), default="json", help="YAML uses the config extra"
+    )
+    study = commands.add_parser(
+        "experiment", help="Collect, train and compare checkpoints from one config file"
+    )
+    study.add_argument("--config", type=Path, required=True, help="JSON or YAML experiment")
+    study.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate inputs and print the plan without running a model or Docker",
+    )
+    study.add_argument(
+        "--until",
+        choices=("collect", "train", "report"),
+        default="report",
+        help="Stop after this stage",
+    )
+    study.add_argument(
+        "--resume", action="store_true", help="Verify completed stages and continue unfinished work"
+    )
     example = commands.add_parser(
         "demo", help="Replay bundled examples offline, without a model or Docker"
     )
     example.add_argument("--out", type=Path, default=Path("runs/demo"), help="New demo directory")
     check = commands.add_parser("validate", help="Validate a problem catalog and show split sizes")
     check.add_argument("--tasks", type=Path, required=True)
+    import_data.add_arguments(
+        commands.add_parser(
+            "import-data", help="Import JSON, JSONL, CSV or Parquet programming tasks"
+        )
+    )
     convert = commands.add_parser(
         "import-codecontests", help="Convert local CodeContests JSONL exports"
     )
@@ -100,9 +145,15 @@ def configure():
         if name in ("repair", "run"):
             p.add_argument(
                 "--strategy",
-                choices=("repair", "resample"),
+                choices=RETRY_STRATEGIES,
                 default="repair",
-                help="Use public feedback or sample a fresh answer to the original problem",
+                help="Retry with code and feedback, feedback only, or just the original problem",
+            )
+        if name == "run":
+            p.add_argument(
+                "--retry-adapter",
+                type=Path,
+                help="Switch to this local q/v LoRA only on observable first-answer failures",
             )
         if name in ("repair", "judge"):
             p.add_argument(
@@ -119,7 +170,7 @@ def configure():
         if name != "judge":
             p.add_argument(
                 "--profile",
-                choices=("default", "coder-3b"),
+                choices=("default", "plain", "coder-3b"),
                 default="default",
                 help="Use the original 3B evaluation prompt and stop rules",
             )
@@ -146,6 +197,40 @@ def configure():
                 "--workers", type=int, default=1, help="Concurrent judge workers, 1 to 32"
             )
 
+    verify_data.arguments(
+        commands.add_parser(
+            "verify-data", help="Rejudge prepared training labels and rebuild public feedback"
+        )
+    )
+    diagnostic = commands.add_parser(
+        "recheck", help="Rejudge distinct passes and timeouts in isolation using one worker"
+    )
+    diagnostic.add_argument("--tasks", type=Path, required=True, help="Original task catalog")
+    diagnostic.add_argument(
+        "--run",
+        action="append",
+        required=True,
+        metavar="NAME=PATH",
+        help="Named judged file with metadata. Repeat for more runs",
+    )
+    diagnostic.add_argument("--out", type=Path, required=True, help="New private directory")
+    diagnostic.add_argument(
+        "--status",
+        choices=("pass", "timeout"),
+        nargs="+",
+        default=["pass", "timeout"],
+        help="Original verdicts to rerun, defaulting to both",
+    )
+    diagnostic.add_argument("--first-only", action="store_true", help="Exclude all retries")
+    diagnostic.add_argument(
+        "--sensitivity",
+        action="store_true",
+        help="Estimate changes from reruns. Requires both pass and timeout",
+    )
+    mode = diagnostic.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="Count programs without using Docker")
+    mode.add_argument("--resume", action="store_true", help="Continue an interrupted recheck")
+
     data = commands.add_parser(
         "build-data", help="Select train-only SFT, DPO, GRPO and review rows"
     )
@@ -153,13 +238,37 @@ def configure():
     data.add_argument("--out", type=Path, required=True, help="New data directory")
     data.add_argument("--per-task", type=int, default=6, help="Cap per training pool and problem")
     data.add_argument(
+        "--sft-source",
+        choices=SFT_SOURCES,
+        default="mixed",
+        help="Select first answers, verified repairs or both before the per-task cap",
+    )
+    data.add_argument(
+        "--dpo-context",
+        choices=DPO_CONTEXTS,
+        default="first",
+        help="Choose first-answer, public-error or matched failed-retry comparisons",
+    )
+    data.add_argument(
         "--max-ratio", type=float, default=1.4, help="Maximum lexical length ratio for DPO"
     )
     evaluation = commands.add_parser(
-        "evaluate", help="Write a split-wise Markdown and JSON evaluation"
+        "evaluate", help="Write split-wise HTML, Markdown and JSON reports"
     )
     evaluation.add_argument("--input", type=Path, required=True, help="Judged trajectories JSONL")
     evaluation.add_argument("--baseline", type=Path, help="Comparable judged trajectories")
+    evaluation.add_argument(
+        "--pass-at",
+        type=int,
+        nargs="+",
+        metavar="K",
+        help="Estimate pass@k on sampled first answers using the recorded decoding schedule",
+    )
+    evaluation.add_argument(
+        "--include-code",
+        action="store_true",
+        help="Include a few source diffs in the local HTML file. Keep it private",
+    )
     evaluation.add_argument(
         "--strict",
         action="store_true",
@@ -176,20 +285,58 @@ def configure():
     training.add_arguments(
         commands.add_parser("train", help="Fit a local SFT, DPO or GRPO LoRA adapter")
     )
+    export = commands.add_parser(
+        "export-adapter", help="Prepare portable local PEFT files from a CodeForge training run"
+    )
+    export.add_argument("--adapter", type=Path, required=True, help="Trained adapter directory")
+    export.add_argument("--base-id", required=True, help="Public model identifier, e.g. org/model")
+    export.add_argument("--out", type=Path, required=True, help="New local adapter directory")
     return parser
 
 
 def dispatch(args):
+    if args.command == "init":
+        from .config import initialize
+
+        return initialize(args.directory, args.live, args.format)
+    if args.command == "experiment":
+        from .experiment import experiment
+
+        return experiment(args.config, dry_run=args.dry_run, resume=args.resume, until=args.until)
     if args.command == "demo":
         return demo(args)
     if args.command == "validate":
         tasks = load_tasks(args.tasks)
         return {s: sum(t["split"] == s for t in tasks) for s in ("train", "dev", "test")}
+    if args.command == "import-data":
+        return import_data.run(args)
     if args.command == "import-codecontests":
         sources = {s: getattr(args, s) for s in ("train", "dev", "test") if getattr(args, s)}
         return import_contests(sources, args.out, args.include_generated, args.limit)
     if args.command == "build-data":
-        return write_data(read_jsonl(args.input), args.out, args.max_ratio, args.per_task)
+        return write_pools(
+            read_jsonl(args.input),
+            args.out,
+            max_ratio=args.max_ratio,
+            per_task=args.per_task,
+            sft_source=args.sft_source,
+            dpo_context=args.dpo_context,
+        )
+    if args.command == "verify-data":
+        return verify_data.verify(args)
+    if args.command == "recheck":
+        from .recheck import recheck
+
+        return recheck(
+            args.tasks,
+            args.run,
+            args.out,
+            statuses=args.status,
+            sensitivity=args.sensitivity,
+            first_only=args.first_only,
+            dry_run=args.dry_run,
+            resume=args.resume,
+        )
     if args.command == "evaluate":
         baseline = read_jsonl(args.baseline) if args.baseline else None
         return {
@@ -200,6 +347,8 @@ def dispatch(args):
                 bootstrap=args.bootstrap,
                 seed=args.seed,
                 strict=args.strict,
+                include_code=args.include_code,
+                pass_at=args.pass_at,
                 protocols=(
                     read_protocol(args.input),
                     read_protocol(args.baseline) if args.baseline else {},
@@ -208,6 +357,10 @@ def dispatch(args):
         }
     if args.command == "train":
         return training.train(args)
+    if args.command == "export-adapter":
+        from .export import export_adapter
+
+        return export_adapter(args.adapter, args.base_id, args.out)
     return run_stage(args)
 
 

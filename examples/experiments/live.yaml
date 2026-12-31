@@ -1,0 +1,39 @@
+# Copy the file next to your task catalog and local base model.
+# Run only on a dedicated Docker judge with the image already local.
+version: 1
+mode: live
+output: runs/repair
+model: models/base
+tasks: tasks.jsonl
+device: auto
+judge:
+  image: python:3.12-alpine
+  timeout: 3
+collect:
+  samples: 6
+  sft_source: mixed
+  temperature: 0.75
+  max_new_tokens: 768
+  seed: 17
+stages:
+  - method: sft
+    rank: 16
+    batch: 8
+    edit_weight: 4
+    copy_penalty: 0.02
+  - method: dpo
+    beta: 0.1
+    batch: 4
+evaluation:
+  split: dev
+  samples: 2
+  seed: 17
+  temperature: 0.75
+  max_new_tokens: 768
+  fixed_repairs: true
+  bootstrap: 2000
+select:
+  metric: final_rate
+  max_first_drop_pp: 0
+  max_timeout_increase_pp: 0
+  min_gain_pp: 0.5

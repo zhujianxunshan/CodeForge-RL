@@ -223,13 +223,14 @@ class DockerJudge:
         fold, limit = judge_options(task)
         max_output = limit * 1024
         source = code.encode("utf-8")
-        if not task["public"]:
-            raise ValueError("At least one public case is required")
+        hidden_only = task.get("split") in ("dev", "test") and task["public"] == []
+        if not task["public"] and not (hidden_only and task["hidden"]):
+            raise ValueError("Expected public cases or a hidden-only evaluation catalog")
         if not code.strip() or len(source) > _MAX_SOURCE:
             return {
                 "status": "runtime_error",
-                "public_ok": False,
-                "feedback": "Empty program or source exceeds 128 KiB",
+                "public_ok": hidden_only,
+                "feedback": "" if hidden_only else "Empty program or source exceeds 128 KiB",
             }
         for group in ("public", "hidden"):
             for case in task[group]:

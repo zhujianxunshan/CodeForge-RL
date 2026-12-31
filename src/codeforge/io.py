@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+RETRY_STRATEGIES = ("repair", "rewrite", "resample")
+
 
 def iter_jsonl(path):
     with Path(path).open(encoding="utf-8") as stream:
@@ -102,6 +104,9 @@ def validate_tasks(rows):
         seen = {}
         for key in ("public", "hidden"):
             cases = task.get(key)
+            if key == "public" and cases == [] and task["split"] in ("dev", "test"):
+                # An explicitly empty list is a first-answer-only evaluation.
+                continue
             if not isinstance(cases, list) or not cases:
                 raise ValueError(f"{task['id']} requires nonempty {key} cases")
             for case in cases:
@@ -132,9 +137,7 @@ def check_trials(rows):
         if type(key[1]) is not int or key[1] < 0 or key in seen:
             raise ValueError(f"Invalid or duplicate trial {key}")
         strategy = row.get("retry_strategy", "repair")
-        if strategy not in ("repair", "resample") or (
-            strategy == "resample" and row.get("repair") is None
-        ):
+        if strategy not in RETRY_STRATEGIES or (strategy != "repair" and row.get("repair") is None):
             raise ValueError(f"Invalid retry strategy for {key}")
         seen.add(key)
     return rows

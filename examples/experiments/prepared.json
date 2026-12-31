@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "mode": "live",
+  "profile": "coder-3b",
+  "model": "models/Qwen2.5-Coder-3B-Instruct",
+  "device": "cuda",
+  "output": "runs/standalone-training",
+  "stages": [
+    {"method": "sft", "data": "private/sft.jsonl", "batch": 32, "seed": 17},
+    {"method": "dpo", "data": "private/dpo.jsonl", "batch": 16, "seed": 43}
+  ]
+}

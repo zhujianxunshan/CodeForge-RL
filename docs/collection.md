@@ -26,7 +26,7 @@ Each object in `tasks.jsonl` needs the following fields.
 | `id` | Unique nonempty string, stable across runs |
 | `split` | `train`, `dev` or `test` |
 | `problem` | Full problem statement sent to the model, including any examples it should see |
-| `public` | Nonempty list of objects with string `input` and `output` |
+| `public` | Objects with string `input` and `output`. For dev/test only, `[]` enables first-answer-only evaluation |
 | `hidden` | Additional nonempty list following the same schema |
 
 ```json
@@ -88,8 +88,21 @@ The last judge call checks first programs again. To freeze trusted first verdict
 
 The model sees the problem only on first attempts. A repair includes the original code and the first public failure. The default parser accepts one complete Python fence or unfenced source. A completion missing EOS, containing malformed fences or exceeding 128 KiB becomes an empty program with an invalid verdict. The [`coder-3b` profile](../recipes/codeforge-coder-3b/README.md) starts the Python fence in the prompt and accepts the first closing fence or model end token. Keep enough context for both prompt and generation.
 
+## Use a different adapter for retries
+
+On a machine with a dedicated Docker judge, `run --retry-adapter` loads the base once. The optional `--adapter` handles first answers. For an observable failure, the generator switches to the retry adapter, then returns to the solver on the next problem. Omit `--adapter` to use the bare base first. Exactly one adapter is active at a time during adapted inference. Hidden-only failures and invalid completions receive no retry.
+
+```bash
+codeforge run --model models/Qwen2.5-Coder-3B-Instruct --profile coder-3b \
+    --adapter adapters/solver --retry-adapter adapters/repairer \
+    --tasks tasks.jsonl --split dev --temperature 0 --samples 1 \
+    --out runs/solver-then-repairer.jsonl
+```
+
+Use compatible standard CodeForge q/v LoRAs trained on the same base. The CLI rejects unsupported configuration fields, bias updates and saved base modules when switching. It records the config and weight hashes for each role in `.meta.json`. The report labels the result as a two-stage policy and excludes it from single-checkpoint selection. Use the [two-stage experiment](../examples/experiments/two-stage.json) to also run the controls and compare on the same frozen failures. To keep tests off a separate GPU host, use the [batched recipe](../recipes/codeforge-coder-3b/README.md#evaluate-three-settings).
+
 ## Recover after interruption
 
-Run the same command with `--resume` and the same output path. A sibling `<filename>.partial/` directory contains a configuration fingerprint and checksummed rows. Only completed trials are reused. Changing the judge worker count is safe. Never run two processes against the same output path.
+Run the same command with `--resume` and the same output path. A sibling `<filename>.partial/` directory contains a configuration fingerprint and checksummed rows. Only completed trials are reused. Keep the same judge worker count. Never run two processes against the same output path.
 
-The fingerprint includes the package version, case catalog, input candidates, options, local model and adapter file sizes and modification times, and the resolved Docker image ID where relevant. This is a guard against accidental changes. It does not verify model weights cryptographically. Record model revisions separately. To start over, choose a new output path. Only collection supports resuming. Training saves its adapter after the last epoch.
+The fingerprint includes the package version, case catalog, input candidates, options, local model and adapter file sizes and modification times, and the resolved Docker image ID where relevant. The standalone commands check the base model by file attributes. Record model revisions separately. The [experiment runner](experiments.md#recovery-and-outputs) hashes model contents and can restart an interrupted training stage at the last complete adapter. To start over, choose a new output path.
