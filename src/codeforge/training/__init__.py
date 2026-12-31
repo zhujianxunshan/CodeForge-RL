@@ -139,7 +139,7 @@ def add_arguments(parser):
     group.add_argument("--timeout", type=float, default=3.0, help="Seconds per test case")
 
 
-def _read_training(args):
+def _read_training(args, *, score_split=None):
     from codeforge.io import case_digest, identities, load_tasks, read_jsonl
 
     exchange = getattr(args, "reward_dir", None)
@@ -162,12 +162,14 @@ def _read_training(args):
         raise ValueError("GRPO requires --tasks or --reward-dir and an isolated Docker judge")
     tasks = {r["id"]: r for r in load_tasks(args.tasks)} if args.tasks else {}
     rows = list(read_jsonl(args.data))
+    split = "train" if score_split is None else score_split
+    purpose = "Training" if score_split is None else "Scoring"
     if not rows:
-        raise ValueError("Training data is empty")
+        raise ValueError(f"{purpose} data is empty")
     for i, row in enumerate(rows, 1):
-        where = f"Training row {i}"
-        if row.get("split") != "train":
-            raise ValueError(f"{where} must have split=train")
+        where = f"{purpose} row {i}"
+        if row.get("split") != split:
+            raise ValueError(f"{where} must have split={split}")
         required = ["id", "problem"]
         if args.method != "grpo":
             required.append("target")
@@ -191,10 +193,11 @@ def _read_training(args):
             raise ValueError(f"{where} requires cases_sha256 for a separate judge")
         if args.tasks:
             task = tasks.get(row["id"])
-            if not task or task["split"] != "train" or task["problem"] != row["problem"]:
-                raise ValueError(f"{where} does not match a training task")
+            if not task or task["split"] != split or task["problem"] != row["problem"]:
+                name = "training task" if score_split is None else f"{split} task"
+                raise ValueError(f"{where} does not match a {name}")
             if row.get("cases_sha256") and row["cases_sha256"] != case_digest(task):
-                raise ValueError(f"{where} does not match the training test cases")
+                raise ValueError(f"{where} does not match the {purpose.lower()} test cases")
     identities(rows)
     if getattr(args, "rpo_anchor", None) == "problem" and not any(
         r["kind"] == "repair" for r in rows

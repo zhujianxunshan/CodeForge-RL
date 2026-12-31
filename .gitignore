@@ -35,6 +35,7 @@ checkpoints/
 audit.json
 training.json
 report.json
+scores.json
 report.html
 !examples/report.html
 *.gz

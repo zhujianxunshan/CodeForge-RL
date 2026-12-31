@@ -258,6 +258,73 @@ class TrainerSmoke(unittest.TestCase):
             for field in ("history", "adapter_sha256"):
                 self.assertEqual(records[0][field], records[1][field])
 
+    def test_score_pairs_matches_full_causal_logits_and_adapter_reference(self):
+        import torch
+
+        from codeforge.cli import configure, dispatch
+        from codeforge.io import dump
+        from codeforge.training import engine
+
+        pairs = [
+            dict(REPAIR, target="print(2+0)", rejected="print(3)"),
+            PAIR,
+            dict(FIRST, target="print( 1+1 )", rejected="print(100)"),
+        ]
+        data = self.root / "scores-input.jsonl"
+        dump(data, pairs, lines=True)
+        parser = configure()
+        args = ["score-pairs", "--model", str(self.root), "--data", str(data), "--device", "cpu"]
+
+        def run(name, *flags):
+            return dispatch(parser.parse_args([*args, "--out", str(self.root / name), *flags]))
+
+        with patch("codeforge.pair_scores.load_local", side_effect=AssertionError):
+            plan = run("single", "--dry-run")
+        self.assertNotIn("optimizer_steps", plan)
+        self.assertFalse((self.root / "single").exists())
+
+        result = run("single")
+        with self.assertRaises(FileExistsError):
+            run("single")
+        packed = ["--micro-batch-tokens", "8192"]
+        run("packed", *packed)
+        score = self.root / "packed/scores.json"
+        serial = json.loads((self.root / "single/scores.json").read_text())
+        parallel = json.loads(score.read_text())
+        for private in ("print(", str(self.root), "Print two", "Expected 2"):
+            self.assertNotIn(private, score.read_text())
+        self.assertEqual(result["scores_sha256"], serial["sha256"])
+        self.assertEqual(result["chosen_tokens"], plan["tokens_per_epoch"]["target"]["total"])
+        self.assertEqual(result["kinds"], {"first": 2, "repair": 1})
+        tok, base = engine.load_local(self.root, "cpu", torch.float32)
+        opts = arguments(self.root, "dpo", pairs)
+        opts.max_length = 2048
+        with torch.no_grad():
+            for index, pair in enumerate(pairs):
+                item = engine.encode(tok, pair, opts)
+                prefix = item["prefix"]
+                for slot, label in enumerate(("target", "rejected")):
+                    response = item[label]
+                    sequence = torch.tensor([prefix + response])
+                    logits = base(input_ids=sequence).logits[0, len(prefix) - 1 : -1]
+                    expected = logits.log_softmax(-1)[torch.arange(len(response)), response].sum()
+                    for record in (serial, parallel):
+                        row = record["scores"][index]
+                        self.assertEqual(row[slot], len(response))
+                        self.assertAlmostEqual(row[slot + 2], expected.item(), delta=5e-5)
+        with self.assertRaisesRegex(ValueError, "settings"):
+            run("mismatch", "--reference", str(score))
+        self.assertFalse((self.root / "mismatch").exists())
+        train(opts)
+        checkpoint = self.root / "dpo/adapter_model.safetensors"
+        before = checkpoint.read_bytes()
+        comparison = run("fit", *packed, "--adapter", str(opts.out), "--reference", str(score))
+        self.assertEqual(before, checkpoint.read_bytes())
+        self.assertEqual(comparison["reference_sha256"], parallel["sha256"])
+        self.assertIn("margin_up_chosen_down", comparison["change"]["pair_mean"])
+        same = run("repeat", *packed, "--reference", str(score))
+        self.assertEqual(set(same["change"]["task_mean"].values()), {0.0})
+
     def test_configured_token_checks_reuse_the_tokenizer_and_identify_bad_stages(self):
         from codeforge.cli import configure, dispatch
         from codeforge.io import dump

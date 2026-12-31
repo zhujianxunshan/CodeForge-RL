@@ -12,6 +12,7 @@ from . import (
     import_data,
     import_training,
     overlap,
+    pair_scores,
     rewards,
     seed_compare,
     solutions,
@@ -296,6 +297,11 @@ def configure():
     data.add_argument(
         "--max-ratio", type=float, default=1.4, help="Maximum lexical length ratio for DPO"
     )
+    pair_scores.arguments(
+        commands.add_parser(
+            "score-pairs", help="Measure chosen and rejected log probabilities without fitting"
+        )
+    )
     seed_compare.arguments(
         commands.add_parser("compare-seeds", help="Compare paired training seeds by task or group")
     )
@@ -402,6 +408,8 @@ def dispatch(args):
             dry_run=args.dry_run,
             resume=args.resume,
         )
+    if args.command == "score-pairs":
+        return pair_scores.run(args)
     if args.command == "compare-seeds":
         return seed_compare.run(args)
     if args.command == "evaluate":

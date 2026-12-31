@@ -171,6 +171,38 @@ With `--baseline`, specify `--bootstrap N` for 100 to 10,000 draws. Each draw sa
 
 The report omits intervals with fewer than two eligible tasks. Estimates from very small or unrepresentative task sets can be unstable. These intervals describe task sampling variation for the observed outputs. They do not capture variability across training seeds.
 
+## Score fixed preference pairs
+
+A larger preference margin can occur even if the model makes the chosen answer less likely. Run `score-pairs` before and after a preference fit to see both sides. This uses the trainer's prompt, answer delimiters, EOS and answer-token mask. There is no generation, training or program execution. The command assumes the labels in the file. Use [verify-data](verify-data.md) separately to recheck training labels.
+
+Start with a local model and a [prepared DPO file](import-data.md#import-labeled-sft-or-preference-data). Match the profile you used for training. Omit `--adapter` on the first command if preference training began from the bare base.
+
+```bash
+MODEL=models/Qwen2.5-Coder-3B-Instruct
+PAIRS=runs/train/dpo.jsonl
+codeforge score-pairs --model "$MODEL" --data "$PAIRS" --adapter adapters/sft \
+    --micro-batch-tokens 2560 --out runs/pairs-before
+codeforge score-pairs --model "$MODEL" --data "$PAIRS" --adapter adapters/dpo \
+    --micro-batch-tokens 2560 --reference runs/pairs-before/scores.json \
+    --out runs/pairs-after
+```
+
+Use `--dry-run` for a token preview without loading model weights or checking a reference. Every row must have the selected split, `train` by default. Use `--split dev` or `--split test` on a separate file of labeled evaluation pairs. Training still rejects these splits. You can supply `--tasks` locally to check IDs, text and any supplied test fingerprints.
+
+Read `summary.json`. Each score is a mean across individual pairs (`pair_mean`) or an equal-weight mean of per-task averages (`task_mean`). The `change` section measures current minus reference on the same rows.
+
+| Field | Interpretation |
+| --- | --- |
+| `chosen_per_token`, `rejected_per_token` | Average log probability of the corresponding answer tokens, in nats. Higher means more likely under teacher forcing. |
+| `margin_sum` | Chosen log probability sum minus rejected sum. Longer answers generally have more negative sums. |
+| `margin_per_token` | Difference of the two answer means. Each answer has its own denominator. |
+| `chosen_higher_sum`, `chosen_higher_per_token` | Fraction of strict wins by each definition. Ties count as zero. |
+| `change.*.margin_up_chosen_down` | Fraction of **all** pairs where the per-token margin rose and chosen log probability per token fell, with the selected weighting. |
+
+For example, a change in chosen/rejected means from −1/−2 to −1.5/−3 widens the gap from 1 to 1.5 even though both answers became less likely. Use [first attempts and controlled retries](#compare-multiple-training-seeds) to measure behavior on other tasks.
+
+The reference check matches the base weights, input order, token sequences, profile, token limits, device type, dtype and package versions. A checksum detects accidental edits. `scores.json` contains numeric token counts and log probability sums in input order, so treat it as private. The summary does not include prompts or programs. Tiny floating-point changes can flip the sign of a near-tie.
+
 ## Compare multiple training seeds
 
 Suppose you trained DPO and RPO from the same parent three times. Use one `--pair` for each training seed. Each argument triple gives the training seed, the baseline file and the candidate file, in that order. Each file contains a complete set of judged trajectories with its `.meta.json` sidecar. The example uses local paths to your own results.

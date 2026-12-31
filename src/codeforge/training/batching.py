@@ -22,6 +22,12 @@ def groups(rows, budget):
         yield group
 
 
+def forward_parameters(model):
+    """Inspect the causal LM rather than an adapter wrapper, when present."""
+    base = model.get_base_model() if hasattr(model, "get_base_model") else model
+    return inspect.signature(base.forward).parameters
+
+
 def scores(model, rows):
     """Left-pad to align the final answer tokens and skip projecting distant prefixes."""
     pairs = "rejected" in rows[0]
@@ -33,7 +39,7 @@ def scores(model, rows):
     ids = [[0] * (width - len(row)) + row for row in inputs]
     mask = [[0] * (width - len(row)) + [1] * len(row) for row in inputs]
     mask = torch.tensor(mask, device=model.device)
-    params = inspect.signature(model.get_base_model().forward).parameters
+    params = forward_parameters(model)
     if "position_ids" not in params:
         raise ValueError("Microbatching needs explicit position_ids. Omit --micro-batch-tokens")
     kwargs = {"position_ids": (mask.cumsum(-1) - 1).clamp_min(0)}

@@ -2,7 +2,6 @@
 
 import difflib
 import hashlib
-import inspect
 import json
 import math
 import os
@@ -151,7 +150,7 @@ def encode(tok, row, args):
 def logits(model, prefix, answer):
     # Offset by one to predict each completion token. No loss on the prompt.
     ids = torch.tensor([prefix + answer[:-1]], device=model.device)
-    params = inspect.signature(model.get_base_model().forward).parameters
+    params = batching.forward_parameters(model)
     kwargs = {}
     for key in ("logits_to_keep", "num_logits_to_keep"):
         if key in params:
