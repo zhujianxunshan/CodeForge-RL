@@ -60,7 +60,13 @@ The [development study](../recipes/codeforge-coder-3b/results/targets/protocol.m
 | Relabel | 888,916 | 240,929 |
 | Fresh | 888,916 | 240,943 |
 
-The last two inputs have identical prompt token sequences. Their answer totals differ by 14 tokens, but individual differences range from −185 to +141 tokens. The mean absolute change was 26.96 tokens. Different lengths can change numerical rounding and micro-batch groups. All nine [SFT fits](../recipes/codeforge-coder-3b/results/targets/sft/training-counts.json) completed 57 updates each. The [recorded histories](../recipes/codeforge-coder-3b/results/targets/sft/history.json) include the loss, learning rate and microbatch count at each update. Together the successful jobs took 1,988 A100 device-seconds, including loading and saving. The second stage uses 1,840 pairs and 115 updates per fit.
+The last two inputs have identical prompt token sequences. Their answer totals differ by 14 tokens, but individual differences range from −185 to +141 tokens. The mean absolute change was 26.96 tokens. Different lengths can change numerical rounding and micro-batch groups. All nine [SFT fits](../recipes/codeforge-coder-3b/results/targets/sft/training-counts.json) completed 57 updates each. The [recorded histories](../recipes/codeforge-coder-3b/results/targets/sft/history.json) include the loss, learning rate and microbatch count at each update. Together the successful jobs took 1,988 A100 device-seconds, including loading and saving. Each [RPO fit](../recipes/codeforge-coder-3b/results/targets/rpo/training-counts.json) then used the same 1,840 pairs. The nine [RPO histories](../recipes/codeforge-coder-3b/results/targets/rpo/history.json) record 115 updates each, totaling 4,094 A100 device-seconds.
+
+The 18 fits comprise 1,548 optimizer updates and 6,082 A100 device-seconds. This total omits data generation, judging, failed attempts and evaluation. Run the following check from the repository root with standard Python. It verifies parent links, input and token digests, learning-rate schedules, step counts and training time totals against the published records. It cannot independently validate the private training examples or establish correctness on unseen tests.
+
+```bash
+python3 -BS recipes/codeforge-coder-3b/verify_targets.py
+```
 
 For the GPU study we scheduled each stage separately and reloaded its verified parent. The public launcher places both stages in one experiment directory. The public matching script adds the preference digest to the original audit. Rebuilding with the first-answer input files in reverse order reproduced all three staged training files byte for byte.
 

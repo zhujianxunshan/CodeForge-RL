@@ -149,6 +149,8 @@ python examples/matched_sft.py --model models/base --data runs/repairs/sft.jsonl
 
 [数据构建和训练脚本](solution-sources.md)会按题目和 Python 语法树去重，排除已用于训练的程序，按代码长度配对，先做 SFT，再使用同一份偏好数据做 RPO。在 3B 实验里，1,824 条样本中有 682 条匹配成功，涉及 339 道题。替换前后两组输入均为 888,916 个 token，答案总量只差 14 个 token。单条答案仍有长短差异，详见[样本核验](../recipes/codeforge-coder-3b/results/targets/data-audit.json)。
 
+这项补充实验有 3 种数据构成，每种跑 3 个种子，每轮 SFT 都接一轮 RPO。18 次训练共更新 1,548 步，成功训练累计使用 6,082 个 A100 卡秒，未计数据生成和判题。在仓库根目录运行 `python3 -BS recipes/codeforge-coder-3b/verify_targets.py` 可复核父权重、输入摘要、步数和学习率记录，无需安装深度学习依赖。
+
 ### 读懂评测与选型
 
 每个候选模型先独立解题，只在公开样例明确失败时重试一次。开启 `fixed_repairs: true` 后，还会单独给每个候选模型同一批基座错误程序和公开反馈，便于区分首答变化和修复能力变化。只有隐藏测试失败、输出无效的程序都不获得重试。
