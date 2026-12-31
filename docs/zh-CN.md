@@ -132,6 +132,8 @@ codeforge build-data --input complete.jsonl --out train
 
 三组的目标程序都来自成功的修复。即便训练时只展示题面，也不能把这些样本算作模型真实的独立首答。比较前先核对 `training.json` 中的目标程序摘要、监督 token 摘要和更新步数，再分别看开发集首答、固定错误修复和最终通过数。[完整命令](training.md#hold-the-target-programs-fixed)
 
+如果手上已有 SFT 适配器和同题偏好对，可以用[对照脚本](preference-experiments.md#compare-dpo-rpo-and-simpo)从同一个起点分别训练 DPO、RPO、SimPO。使用 `--seeds 17 29 43` 会依次训练九份适配器。`--dry-run --check-tokens` 先列出每个条件的序列长度和更新次数。`--checkpoint-every 25` 每隔 25 步保存状态，中断后用 `--resume` 续跑。比较三种方法时请在同一批开发题上看通过率，各目标的训练损失尺度不同。
+
 如果已经准备好修复数据，可以直接运行[多种子训练脚本](../examples/matched_sft.py)。默认每个种子按顺序训练三份独立适配器。先加 `--dry-run` 检查输入，确认后去掉这个参数开始训练。中断后使用 `--resume` 继续。3B 模型的分机推理和判题命令见[完整对照流程](../recipes/codeforge-coder-3b/contexts.md)。
 
 ```bash

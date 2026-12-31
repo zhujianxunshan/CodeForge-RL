@@ -1,0 +1,43 @@
+{
+  "baseline_same_hash": true,
+  "checkpoint_every": 2,
+  "device": "cpu",
+  "fits": {
+    "dpo43": {
+      "adapter_sha256": "8e1c8aeebef1899af00cd03f995e6282f5e3a34a24a20cf4d59b9218f8e8f31c",
+      "parent_adapter_sha256": "83fdb17d0d3a3d5367becf8d80eacf48981e596b761333dcebf450d09f4acd6a",
+      "preference_tokens": {
+        "prefix": 9635,
+        "rejected": 5263,
+        "target": 4812
+      },
+      "rows": 27,
+      "steps": 4
+    },
+    "rpo43": {
+      "adapter_sha256": "cb4050af322e06071f93fe08148785fe059193c9bc57d9101ed0a1316ed372cd",
+      "parent_adapter_sha256": "83fdb17d0d3a3d5367becf8d80eacf48981e596b761333dcebf450d09f4acd6a",
+      "preference_tokens": {
+        "prefix": 9635,
+        "rejected": 5263,
+        "target": 4812
+      },
+      "rows": 27,
+      "steps": 4
+    },
+    "simpo43": {
+      "adapter_sha256": "af9c0a494272689d0e0e9f6d09ea6dc2da15053f9374001fac9fa28c7977ca6e",
+      "parent_adapter_sha256": "83fdb17d0d3a3d5367becf8d80eacf48981e596b761333dcebf450d09f4acd6a",
+      "preference_tokens": {
+        "prefix": 9635,
+        "rejected": 5263,
+        "target": 4812
+      },
+      "rows": 27,
+      "steps": 4
+    }
+  },
+  "model": "EleutherAI/pythia-160m",
+  "profile": "plain",
+  "resume_unchanged": true
+}

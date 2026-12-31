@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from independent_runs import train_many
+from independent_runs import stage_options, train_many, training_arguments
 
 from codeforge.protocol import file_hash
 from codeforge.training import SFT_CONTEXTS
@@ -31,6 +31,7 @@ def plans(args):
                 seed=seed,
                 sft_context=arm,
                 batch=args.batch,
+                **stage_options(args),
                 lr=1e-4,
                 edit_weight=1,
                 copy_penalty=0,
@@ -72,7 +73,9 @@ def check_training(folder, settings):
             or log["kinds"] != {"repair": log["rows"]}
             or log["prompt_kinds"] != kinds
             or log["steps"] != len(log["history"])
-            or options["batch"] != cfg["stages"][0]["batch"]
+            or any(
+                options[k] != v for k, v in cfg["stages"][0].items() if k not in ("method", "data")
+            )
             or options["sft_context"] != arm
             or options["seed"] != cfg["stages"][0]["seed"]
             or options["edit_weight"] != 1
@@ -99,13 +102,7 @@ def main():
     p.add_argument("--data", type=Path, required=True, help="Repair-only SFT file")
     p.add_argument("--tasks", type=Path, help="Optional local training catalog for input checks")
     p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--profile", choices=("default", "plain", "coder-3b"), default="default")
-    p.add_argument("--batch", type=int, default=32, help="Training rows per optimizer update")
-    p.add_argument("--device", choices=("cpu", "cuda", "auto"), default="auto")
-    p.add_argument("--seeds", type=int, nargs="+", default=[17], help="Three runs for every seed")
-    mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--dry-run", action="store_true")
-    mode.add_argument("--resume", action="store_true")
+    training_arguments(p, 32)
     print(json.dumps(run(p.parse_args()), indent=2))
 
 

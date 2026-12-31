@@ -37,6 +37,21 @@ The builder joins each program to a verdict by exact source, task ID and case fi
 
 The three preference files share the exact answer pairs in the same order. A repair prompt has more input tokens. Equal update counts therefore do not imply equal computation.
 
+## Compare DPO, RPO and SimPO
+
+Start from a local SFT adapter, its base model and a single file of training pairs. Use `import-training --method dpo` for [your own labeled data](import-data.md#import-labeled-sft-or-preference-data) or take `first.jsonl` from the verification step above. The example below assumes a chat tokenizer. Set `--profile plain` for a text-only base without a chat template.
+
+```bash
+python examples/paired_preferences.py --model models/base --adapter runs/parent \
+    --data private/verified/first.jsonl --out runs/objectives \
+    --device cuda --profile default --batch 8 --micro-batch-tokens 1536 \
+    --seeds 17 29 43 --checkpoint-every 25 --dry-run --check-tokens
+```
+
+This plans nine independent fits. It checks every configuration before starting the first fit. Compare `token_budgets` by run, then remove `--dry-run --check-tokens` to train. Use `--resume` with unchanged inputs and settings to verify completed adapters and continue from the last saved update. Add `--devices 2` to both planning and training to use two local workers within each fit. The global batch stays at eight pairs.
+
+The [comparison script](../examples/paired_preferences.py) trains each adapter from the same parent in sequence. It checks the parent and output hashes, paired answers, optimizer steps and learning rate schedule. The last line of each training history records the loss for its own objective. The three values have different scales. Evaluate the adapters on held-out development problems before choosing a method. See [objective definitions and hyperparameters](baseline-notes.md).
+
 ## Separate preference and likelihood prompts
 
 Use a fresh output directory for each run. The following commands use the Qwen2.5-Coder-3B-Instruct profile. The ordinary chat and plain profiles also support the same objectives.

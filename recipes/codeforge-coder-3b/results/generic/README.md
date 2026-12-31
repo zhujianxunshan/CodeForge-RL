@@ -25,6 +25,12 @@ The [run records](compatibility.json) include weight digests and base revisions.
 
 We ran [`codeforge init fit --prepared`](../../../../docs/import-data.md#import-labeled-sft-or-preference-data) on macOS and imported the same 27 training comparisons twice. The accepted programs became 27 independent SFT targets. The full pairs became 27 DPO examples. With Pythia-160M, `plain` prompts, the CPU device and a batch size of eight, each stage completed four updates. DPO started from the SFT adapter. Resuming the completed project left both weight files and training logs unchanged. The [record](prepared-cpu.json) gives token counts and adapter hashes. This is an installation and training check. No programs were evaluated for accuracy.
 
+### Do the comparison scripts train the same data?
+
+On the same Mac we converted those 27 preference pairs into [single-turn chat pairs](../../../../docs/import-data.md#import-single-turn-chats) with a shared prompt. Importing them restored every byte. Starting from the same SFT parent, the [comparison script](../../../../examples/paired_preferences.py) fitted DPO, RPO and SimPO with seed 43 and a global batch of eight. Each run reached four updates and saved optimizer state every two. DPO reproduced the adapter hash from the two-stage experiment above. All three [training records](paired-check.json) have identical answer token totals. A completed resume left the artifacts unchanged.
+
+A second [offline check](sft-check.json) used a synthetic Qwen2 fixture and five repair rows with two CPU workers. Across the three SFT prompt variants, the number of supervised tokens and the target token sequences matched. Each run made two updates, including a last global batch of one. The fixture checks training mechanics only.
+
 ### Can a laptop check the token budget?
 
 For a complete project, `codeforge experiment --config fit/experiment.json --until train --dry-run --check-tokens` reports lengths by stage. It caught a missing chat template on Pythia before training. After choosing the matching profile, we reproduced the earlier token reports for both stages on Pythia-160M, SmolLM2-360M and Qwen2.5-Coder-3B.

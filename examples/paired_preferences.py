@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from independent_runs import train_many
+from independent_runs import stage_options, train_many, training_arguments
 
 from codeforge.io import digest, read_jsonl
 from codeforge.protocol import file_hash
@@ -76,11 +76,10 @@ def plans(args):
                 data=str(path.resolve()),
                 seed=seed,
                 batch=args.batch,
+                **stage_options(args),
                 beta=2.0 if loss == "simpo" else 0.1,
                 lr=4e-5,
             )
-            if args.micro_batch_tokens is not None:
-                stage["micro_batch_tokens"] = args.micro_batch_tokens
             if loss == "rpo":
                 stage["rpo_anchor"] = "problem" if arm == "anchor" else "pair"
                 stage["rpo_alpha"] = 0.2
@@ -147,21 +146,12 @@ def main():
     p.add_argument("--public-data", type=Path, help="All eligible pairs use repair prompts")
     p.add_argument("--tasks", type=Path, help="Optional local training catalog for validation")
     p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--profile", choices=("default", "plain", "coder-3b"), default="default")
-    p.add_argument("--batch", type=int, default=16)
-    p.add_argument(
-        "--micro-batch-tokens", type=int, help="Padded token budget within each optimizer batch"
-    )
+    training_arguments(p, 16)
     p.add_argument(
         "--anchor-study",
         action="store_true",
         help="Compare three RPO contexts, including problem-only chosen supervision",
     )
-    p.add_argument("--device", choices=("cpu", "cuda", "auto"), default="auto")
-    p.add_argument("--seeds", type=int, nargs="+", default=[17])
-    mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--dry-run", action="store_true")
-    mode.add_argument("--resume", action="store_true")
     args = p.parse_args()
     print(json.dumps(train_many(args, dict(plans(args)), check_training), indent=2))
 

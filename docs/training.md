@@ -151,7 +151,7 @@ All three settings enforce plain answer cross-entropy (`--edit-weight 1 --copy-p
 
 Check `training.json` before comparing checkpoints. The source digest (`normalized_rows_sha256`), `target_sha256`, `target_tokens_sha256`, `supervised_tokens` and `steps` must agree. Compare `kinds` (source) with `prompt_kinds` (used for training) and inspect `input_tokens`. Use a separate development set to score independent solutions, self-repairs and repairs of a common set of mistakes.
 
-The [matched training example](../examples/matched_sft.py) runs these checks automatically. It trains three independent adapters per seed on one device, one after another. With a single repair, the balanced and problem-only prompts coincide. Use multiple tasks and examples for a meaningful comparison.
+The [matched training example](../examples/matched_sft.py) runs these checks automatically. It trains three independent adapters per seed, one after another. The default uses one device per fit. With a single repair, the balanced and problem-only prompts coincide. Use multiple tasks and examples for a meaningful comparison.
 
 ```bash
 python examples/matched_sft.py --model "$MODEL" --tasks "$TASKS" \
@@ -159,7 +159,7 @@ python examples/matched_sft.py --model "$MODEL" --tasks "$TASKS" \
     --out runs/prompts --dry-run
 ```
 
-Remove `--dry-run` to train. Use `--resume` on the same inputs after an interruption. Each adapter lives under `runs/prompts/NAME/train-sft/adapter`, for example `repair17` or `balanced29` in place of `NAME`. The example writes local paths in its configuration files. Keep that directory private. For separate GPU and judge hosts, check task separation locally and omit `--tasks` from the GPU command.
+Add `--check-tokens` to inspect the budget for each prompt assignment. Both the SFT and [paired preference examples](preference-experiments.md#compare-dpo-rpo-and-simpo) support `--devices`, `--micro-batch-tokens` and `--checkpoint-every`. Set the same values for each condition. Remove both dry-run flags to train. Use `--resume` on the same inputs after an interruption. Each adapter lives under `runs/prompts/NAME/train-sft/adapter`, for example `repair17` or `balanced29` in place of `NAME`. The example writes local paths in its configuration files. Keep that directory private. For separate GPU and judge hosts, check task separation locally and omit `--tasks` from the GPU command.
 
 ## Reuse the 3B research settings
 

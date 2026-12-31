@@ -1,0 +1,37 @@
+{
+  "backend": "gloo",
+  "device": "cpu",
+  "matched_target_tokens": true,
+  "model": "synthetic",
+  "profile": "fenced",
+  "reports": {
+    "balanced17": {
+      "input_tokens": 1298,
+      "prompt_kinds": {
+        "first": 3,
+        "repair": 2
+      },
+      "steps": 2,
+      "supervised_tokens": 65
+    },
+    "problem17": {
+      "input_tokens": 1140,
+      "prompt_kinds": {
+        "first": 5
+      },
+      "steps": 2,
+      "supervised_tokens": 65
+    },
+    "repair17": {
+      "input_tokens": 1535,
+      "prompt_kinds": {
+        "repair": 5
+      },
+      "steps": 2,
+      "supervised_tokens": 65
+    }
+  },
+  "resume_unchanged": true,
+  "rows": 5,
+  "workers": 2
+}
