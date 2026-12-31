@@ -1,0 +1,10 @@
+{"id":"double","trial":0,"first":"print(int(input()) * 3)","repair":"print(int(input()) * 2)"}
+{"id":"double","trial":1,"first":"print(int(input()) * 2)"}
+{"id":"gap","trial":0,"first":"a,b = map(int,input().split())\nprint(a - b)"}
+{"id":"gap","trial":1,"first":"a,b = map(int,input().split())\nprint(abs(a - b))"}
+{"id":"bundles","trial":0,"first":"print(int(input()) // 4)","repair":"print(int(input()) // 4)"}
+{"id":"bundles","trial":1,"first":"print(int(input()) // 4 + 1)"}
+{"id":"dev_min","trial":0,"first":"print(max(map(int,input().split())))","repair":"print(min(map(int,input().split())))"}
+{"id":"dev_min","trial":1,"first":"print(min(map(int,input().split())))"}
+{"id":"test_sum","trial":0,"first":"print(sum(map(int,input().split())))"}
+{"id":"test_sum","trial":1,"first":"print(sum(abs(int(x)) for x in input().split()))"}

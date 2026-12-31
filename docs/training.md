@@ -1,0 +1,65 @@
+# Train local LoRA adapters
+
+CodeForge trains one causal language model per process. Use a local Hugging Face chat model with a tokenizer chat template, EOS token, safetensors weights and `q_proj` / `v_proj` attention modules. The example uses [Qwen2.5-Coder-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct). Obtain the weights separately and check the model and data terms before sharing adapters.
+
+## Check the installation on CPU
+
+Run these commands from the repository root. Python 3.11 or 3.12 is recommended for the training dependencies.
+
+```bash
+python -m pip install -e '.[train]'
+codeforge train --help
+HF_HUB_OFFLINE=1 python -m unittest discover -s tests -p test_training.py -v
+```
+
+The tests create a tiny random Qwen2 model and tokenizer locally. They check adapter updates, reloading, generation and input validation. The GRPO update test supplies deterministic responses and judge verdicts so it needs no Docker daemon. See the [judge tests](judge.md) to check actual container execution separately.
+
+## Train on your data
+
+Use the [data builder](data.md) to prepare nonempty training files for the stages you plan to run. In the shell example, `runs/train` contains those files and `tasks.jsonl` contains the original task definitions. Choose a fresh output directory for each command.
+
+```bash
+MODEL=models/Qwen2.5-Coder-3B-Instruct
+DATA=runs/train
+TASKS=tasks.jsonl
+
+codeforge train --method sft --model "$MODEL" --data "$DATA/sft.jsonl" \
+    --tasks "$TASKS" --out adapters/sft --batch 8 --epochs 1
+
+codeforge train --method dpo --model "$MODEL" --adapter adapters/sft \
+    --data "$DATA/dpo.jsonl" --tasks "$TASKS" --out adapters/dpo --batch 4
+```
+
+Both stages accept a local starting adapter. Omitting `--adapter` creates fresh LoRA weights at rank 16 and alpha 32. Changing `--rank` sets alpha to twice that value for fresh adapters. Each run starts a new AdamW optimizer. The output directory contains a PEFT adapter that requires the same base model and tokenizer for inference. PEFT metadata can include local model paths, so inspect it before publication.
+
+GRPO samples new programs during training. Prepare the [Docker judge](judge.md) and a trusted local image first. The following command creates a separate branch from SFT so you can compare its performance to the DPO branch with the same evaluation settings.
+
+```bash
+codeforge train --method grpo --model "$MODEL" --adapter adapters/sft \
+    --data "$DATA/grpo.jsonl" --tasks "$TASKS" --out adapters/grpo \
+    --samples 6 --temperature 0.8 --max-new-tokens 768 --batch 1
+```
+
+To run SFT → GRPO → DPO, use `--adapter adapters/grpo` and a fresh `--out` in the DPO command. The selected starting weights determine the DPO reference.
+
+## What each method optimizes
+
+| Method | Training signal | Default learning rate |
+| --- | --- | ---: |
+| SFT | Answer tokens, including the Python code fence and EOS. On repairs, changed tokens receive 4× weight and the first divergence gets a copy penalty. | 1e-4 |
+| DPO | Relative log likelihood of a passing first answer versus a wrong answer to the same question. | 4e-5 |
+| GRPO | Binary execution reward for freshly sampled programs. All available training cases must pass. | 5e-6 |
+
+**SFT.** Token weights are normalized per example, and examples are averaged per batch. The extra penalty is `-0.02 log(1-p)`, where `p` is the probability of copying the old token at the first difference. Use `--edit-weight 1 --copy-penalty 0` for ordinary answer-only cross-entropy.
+
+**DPO.** The trainer precomputes one reference margin per pair before the first update. Each margin is the sum of chosen answer log probabilities minus the sum for the rejected answer. The loss is `softplus(-beta * (current_margin - reference_margin))`. The default `--beta` is 0.1. This keeps the reference fixed without loading a second full model.
+
+**GRPO.** Each row provides one prompt. The trainer draws a group of completions, checks them with the judge, and standardizes binary rewards within the group. Missing EOS, malformed output or a failed test yields zero reward. The trainer skips equal-reward groups and takes two policy steps per batch with mixed groups. Both steps use the original token log probabilities and fixed advantages. Ratios are clipped to [0.8, 1.2], each completion has equal weight, and no KL penalty is applied. If every group has the same reward throughout its own samples, the command exits without saving an adapter.
+
+## Operational limits
+
+- Every data row must have `split=train`. Supplying `--tasks` checks the task ID, exact problem text and training split. GRPO requires this file. Additional cases on training tasks supply rewards. Keep evaluation tasks separate and check for near-duplicates before collecting data.
+- `--device auto` selects CUDA if available and CPU otherwise. CUDA uses BF16 when supported. CPU uses FP32. The full model, one training example or DPO pair, and the generated group for a GRPO prompt must fit on one device. Reduce `--samples` or the rollout length for GRPO memory pressure. Container startup time can dominate small tasks.
+- `--batch` counts training rows. Gradients accumulate one row at a time. The last partial batch is retained. The global gradient norm is clipped at 1. The learning rate stays constant.
+- `--max-length` defaults to 4,096 tokens including prompt and answer, capped by the model context. Overlong examples fail validation. GRPO reserves the entire `--max-new-tokens` budget before sampling.
+- Each epoch shuffles the data using `--seed` (default 17). Training progress goes to stderr. Record data versions, model revisions, hardware, image digest and arguments alongside the adapter to compare runs. The trainer saves only after the final epoch and has no mid-run optimizer recovery.

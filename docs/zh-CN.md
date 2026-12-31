@@ -1,0 +1,111 @@
+# CodeForge-RL 中文指南
+
+[English](../README.md) · [示例报告](../examples/report.md) · [原始研究项目](https://github.com/zhujianxunshan/CodeRepair-PostTraining)
+
+CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持单设备 LoRA 微调和训练前后对比。它分别回答三个问题。
+
+1. 只给题目，模型第一次能否写对？
+2. 公开测试失败后允许修改一次，最终能多解对多少题？
+3. 给两个模型完全相同的错误代码和报错，哪个更会修？
+
+原来的 3B 项目发现，模型学会修复后，在部分外部题集上独立解题的表现下降。这个工具把成功首答、修复轨迹和同题正误答案分别筛选出来，方便复查不同训练方法对两种能力的影响。
+
+## 一次离线体验
+
+安装基础版只需 Python 3.9 或更高版本。以下命令适用于 macOS 和 Linux。
+
+```bash
+git clone https://github.com/zhujianxunshan/CodeForge-RL.git
+cd CodeForge-RL
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+codeforge demo --out runs/demo
+cat runs/demo/evaluation/report.md
+```
+
+安装后，演示不需要网络、模型、GPU 或 Docker。每次运行请选择新的输出路径，工具会拒绝覆盖已有结果。
+
+演示包含 **5 道自编题和 10 次手写首答**，判题结果由 Docker 实际执行得到。用这些例子可以检查文件格式和筛选逻辑。演示分数不能代表任何模型的能力。
+
+| 输出 | 内容 |
+| --- | --- |
+| `runs/demo/tasks.jsonl` | 题面、数据划分、公开用例和隐藏用例 |
+| `runs/demo/candidates.jsonl` | 首答和可选的修复代码 |
+| `runs/demo/trajectories.jsonl` | 判题状态和可用于修复的公开反馈 |
+| `runs/demo/train/sft.jsonl` | 3 条监督样本，包括独立首答和成功修复 |
+| `runs/demo/train/dpo.jsonl` | 2 对来自同一道题、长度接近的正确与错误首答 |
+| `runs/demo/train/grpo.jsonl` | 2 个含公开反馈的错误程序，训练时重新采样并执行 |
+| `runs/demo/train/review.jsonl` | 1 道尚无可用正解的题目，留待人工复核或补采样 |
+| `runs/demo/evaluation/` | 分训练、开发、测试集输出 Markdown 和 JSON 报告 |
+
+以第一题为例，题目要求输入整数并输出两倍。一个首答误写成乘三，收到“输入 2，预期 4，实际 6”的反馈后改对。另一个首答直接写对。前者能提供修复训练输入，后者能教模型独立解题。两个首答还可以组成一对偏好数据。
+
+## 用自己的数据
+
+每行写一道题，保存为 UTF-8 编码的 `tasks.jsonl`。同一题内的测试输入要互不重复，`split` 取 `train`、`dev` 或 `test`。隐藏测试不会进入提示词。
+
+```json
+{"id":"double","split":"train","problem":"读入整数 n，输出它的两倍。","public":[{"input":"2\n","output":"4\n"}],"hidden":[{"input":"-7\n","output":"-14\n"}]}
+```
+
+如果已有模型生成的程序，按下面的格式写入 `candidates.jsonl`。同题的 `trial` 不得重复。程序字段直接写 Python 源码。
+
+```json
+{"id":"double","trial":0,"first":"print(int(input()) * 3)","repair":"print(int(input()) * 2)"}
+{"id":"double","trial":1,"first":"print(int(input()) * 2)"}
+```
+
+判题前在独立、可清理的环境里准备 Docker 和可信 Python 镜像。每个用例在新容器中执行，禁用外网、限制内存和进程数。容器共享宿主机内核，处理不可信代码时应使用专用虚拟机，避免放入凭据或私人文件。判题器不会在 Docker 失效时改用本机执行。
+
+```bash
+docker pull python:3.12-alpine
+codeforge validate --tasks tasks.jsonl
+codeforge judge --tasks tasks.jsonl --input candidates.jsonl --out runs/judged.jsonl
+codeforge build-data --input runs/judged.jsonl --out runs/train
+codeforge evaluate --input runs/judged.jsonl --out runs/report
+```
+
+只用 `train` 生成训练数据。程序按 Python 语法树去重，判题结果矛盾的程序会被跳过。仅在公开用例失败时提供一次修复机会。通过公开用例但在隐藏用例上出错的程序不会收到隐藏信息，也不会触发修复。
+
+## 在 CPU 上验证完整训练流程
+
+推荐 Python 3.11 或 3.12。先准备 Docker 和上面的镜像，然后从仓库根目录运行。
+
+```bash
+python -m pip install -e '.[train]'
+sh examples/check_cpu.sh
+```
+
+脚本在本地初始化微型 Qwen2 模型，让它记住一道题的两个候选程序，再执行采样、容器判题、数据筛选、SFT、DPO、GRPO 和固定首答复测。它会检查各阶段的适配器权重确实变化。无需下载预训练模型。若硬件或依赖版本导致采样全对或全错，GRPO 会跳过没有奖励差异的组。这个测试只检查软件流程。
+
+## 训练自己的模型
+
+准备有聊天模板、EOS 和 safetensors 权重的本地模型。新建 LoRA 适配器要求注意力层包含 `q_proj` 和 `v_proj`。示例显式选用 CPU，3B 模型在 CPU 上做全流程训练会很慢，也需要较多内存。实际选择设备时请评估资源。
+
+```bash
+MODEL=models/Qwen2.5-Coder-3B-Instruct
+codeforge run --tasks tasks.jsonl --split train --model "$MODEL" --device cpu \
+    --samples 4 --out runs/collected.jsonl
+codeforge build-data --input runs/collected.jsonl --out runs/selected
+codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
+    --data runs/selected/sft.jsonl --out adapters/sft
+```
+
+- SFT 同时保留正确首答和成功修复。默认给改动位置 4 倍权重，并在首个分歧位置惩罚照抄旧代码。
+- DPO 对比同题的独立正确首答和错误首答。用训练前的模型预先计算参考分数，节省一份模型驻留内存。
+- GRPO 对每个输入重新生成一组程序，在训练题上判题，以是否完全通过作为奖励。全组奖励相同则跳过。整次训练没有有效更新时不会保存适配器。
+
+采集被中断时可以用同一命令追加 `--resume`。训练在最后一个 epoch 后保存，尚不支持恢复优化器状态。三种训练方式可以分开使用，先检查 `counts.json` 中对应样本是否充足。
+
+## 怎么判断有没有进步
+
+用独立开发集分别运行基座和训练后的模型，保持题目、采样数、温度和执行限制一致。然后执行下列命令。
+
+```bash
+codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl --out runs/compare
+```
+
+报告分别给出首答通过率、最多修一次后的最终通过率、至少首答成功一次的题目占比、超时率和原样复制率。要隔离修复能力，使用 `repair --replace-repairs` 保留相同错误首答后重新生成修复，再用 `judge` 判题。只有两边的首答、判题反馈和重试位置都相同时，才会计算题均修复率变化。
+
+更多示例见[数据采集](collection.md)、[样本筛选](data.md)、[训练参数](training.md)、[成对评测](evaluation.md)和[判题隔离](judge.md)。仓库包含 MIT 许可的工具代码及自编示例，外部题库、模型权重和历史提交需要自行取得相应使用授权。

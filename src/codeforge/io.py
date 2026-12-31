@@ -1,0 +1,122 @@
+"""Strict JSONL boundaries shared by the pipeline and training commands."""
+import hashlib
+import json
+import re
+from pathlib import Path
+
+
+def read_jsonl(path):
+    records = []
+    with Path(path).open(encoding="utf-8") as stream:
+        for line_no, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError as exc:
+                raise ValueError(f"Invalid JSON at {path}:{line_no}") from exc
+            if not isinstance(row, dict):
+                raise ValueError(f"Expected object at {path}:{line_no}")
+            records.append(row)
+    return records
+
+
+def dump(path, data, *, lines=False):
+    with Path(path).open("x", encoding="utf-8") as stream:
+        for row in (data if lines else [data]):
+            print(json.dumps(row, ensure_ascii=False, sort_keys=True, allow_nan=False,
+                             indent=None if lines else 2), file=stream)
+
+
+def digest(data):
+    encoded = json.dumps(data, ensure_ascii=False, sort_keys=True, default=str).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def case_digest(task):
+    return digest([[{k: c[k] for k in ("input", "output")} for c in task[group]]
+                   for group in ("public", "hidden")])
+
+
+def identities(rows):
+    if not rows:
+        raise ValueError("Expected at least one record")
+    tasks, problems = {}, {}
+    for i, row in enumerate(rows, 1):
+        for key in ("id", "problem", "split"):
+            if not isinstance(row.get(key), str) or not row[key].strip():
+                raise ValueError(f"Record {i} requires a nonempty string {key}")
+        name, text, split = row["id"], row["problem"], row["split"]
+        if split not in ("train", "dev", "test"):
+            raise ValueError(f"Unknown split for {name}")
+        cases = row.get("cases_sha256")
+        if cases is not None and (not isinstance(cases, str) or not re.fullmatch("[0-9a-f]{64}", cases)):
+            raise ValueError(f"Invalid cases_sha256 for {name}")
+        if tasks.setdefault(name, (text, split, cases)) != (text, split, cases):
+            raise ValueError(f"Conflicting task identity for {name}")
+        if problems.setdefault(" ".join(text.split()), split) != split:
+            raise ValueError("Same problem appears in different splits")
+
+
+def load_tasks(path):
+    rows = read_jsonl(path)
+    identities(rows)
+    if len({t["id"] for t in rows}) != len(rows):
+        raise ValueError("Duplicate task id")
+    for task in rows:
+        seen = {}
+        for key in ("public", "hidden"):
+            cases = task.get(key)
+            if not isinstance(cases, list) or not cases:
+                raise ValueError(f"{task['id']} requires nonempty {key} cases")
+            for case in cases:
+                if not isinstance(case, dict) or not all(isinstance(case.get(k), str)
+                                                         for k in ("input", "output")):
+                    raise ValueError(f"{task['id']} expects input/output strings")
+                if len(case["input"].encode()) > 1048576 or len(case["output"].encode()) > 65536:
+                    raise ValueError(f"Test case exceeds judge size limits for {task['id']}")
+                previous = seen.get(case["input"])
+                if previous is not None:
+                    reason = "Repeated" if previous == case["output"] else "Conflicting"
+                    raise ValueError(f"{reason} test input in {task['id']}")
+                seen[case["input"]] = case["output"]
+    return rows
+
+
+def check_trials(rows):
+    identities(rows)
+    seen = set()
+    for row in rows:
+        key = row["id"], row.get("trial")
+        if type(key[1]) is not int or key[1] < 0 or key in seen:
+            raise ValueError(f"Invalid or duplicate trial {key}")
+        seen.add(key)
+    return rows
+
+
+def _verdict(result):
+    if not isinstance(result, dict):
+        raise ValueError("Missing verdict")
+    if result.get("status") not in ("pass", "wrong_answer", "timeout", "runtime_error",
+                                    "output_limit", "invalid"):
+        raise ValueError("Unknown verdict")
+    if (type(result.get("public_ok")) is not bool or
+            not isinstance(result.get("feedback"), str) or not isinstance(result.get("code"), str)):
+        raise ValueError("Expected public_ok, feedback and code")
+    if result["status"] != "invalid" and not result["code"].strip():
+        raise ValueError("Missing judged source")
+    if result["public_ok"] and result["feedback"]:
+        raise ValueError("Only public failures may carry feedback")
+    if (result["status"] == "pass" and not result["public_ok"]) or (
+            result["status"] == "invalid" and result["public_ok"]):
+        raise ValueError("Inconsistent public check flag")
+
+
+def validate(rows):
+    for row in check_trials(rows):
+        _verdict(row.get("first"))
+        if row.get("repair") is not None:
+            if row["first"]["public_ok"] or row["first"]["status"] == "invalid":
+                raise ValueError("A repair requires an observable public failure")
+            _verdict(row["repair"])
+    return rows

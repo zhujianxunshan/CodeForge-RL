@@ -1,0 +1,5 @@
+{"id":"double","split":"train","problem":"Read an integer n and print twice its value.","public":[{"input":"2\n","output":"4\n"}],"hidden":[{"input":"-7\n","output":"-14\n"},{"input":"0\n","output":"0\n"}]}
+{"id":"gap","split":"train","problem":"Read two space-separated integers a and b. Print the absolute distance between them.","public":[{"input":"9 2\n","output":"7\n"}],"hidden":[{"input":"-1 4\n","output":"5\n"}]}
+{"id":"bundles","split":"train","problem":"Read a positive integer n. Each box holds up to four items. Print the minimum number of boxes required for n items.","public":[{"input":"7\n","output":"2\n"}],"hidden":[{"input":"8\n","output":"2\n"},{"input":"1\n","output":"1\n"}]}
+{"id":"dev_min","split":"dev","problem":"Read three space-separated integers and print the smallest one.","public":[{"input":"9 8 3\n","output":"3\n"}],"hidden":[{"input":"1 8 8\n","output":"1\n"}]}
+{"id":"test_sum","split":"test","problem":"Read a line of space-separated integers and print the sum of their absolute values.","public":[{"input":"3 4\n","output":"7\n"}],"hidden":[{"input":"-1 -3 7\n","output":"11\n"}]}

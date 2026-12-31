@@ -1,0 +1,75 @@
+# From problems to scored attempts
+
+CodeForge reads UTF-8 JSON Lines files. Keep these files private unless you have redistribution rights. A catalog includes hidden inputs and expected outputs. Generated trajectories contain problem text and submitted code.
+
+## Verify the demo
+
+After installation, create a new example directory. The first command only reads bundled files. The second and third commands need the [Docker judge](judge.md) on a dedicated host.
+
+```bash
+codeforge demo --out runs/replay
+docker pull python:3.12-alpine
+codeforge judge --tasks runs/replay/tasks.jsonl --input runs/replay/candidates.jsonl \
+    --workers 2 --out runs/replay/fresh.jsonl
+codeforge evaluate --input runs/replay/fresh.jsonl \
+    --baseline runs/replay/trajectories.jsonl --out runs/replay/check
+```
+
+The [example cases](../src/codeforge/fixtures/tasks.jsonl) use integer inputs and outputs. All reported changes should be zero. To check every verdict and feedback field, compare the two JSONL files directly.
+
+## Supply a task catalog
+
+Each object in `tasks.jsonl` needs the following fields.
+
+| Field | Required value |
+| --- | --- |
+| `id` | Unique nonempty string, stable across runs |
+| `split` | `train`, `dev` or `test` |
+| `problem` | Full problem statement sent to the model, including any examples it should see |
+| `public` | Nonempty list of objects with string `input` and `output` |
+| `hidden` | Additional nonempty list following the same schema |
+
+```json
+{"id":"double","split":"train","problem":"Read an integer n and print twice its value.","public":[{"input":"2\n","output":"4\n"}],"hidden":[{"input":"-7\n","output":"-14\n"}]}
+```
+
+Run `codeforge validate --tasks tasks.jsonl`. The validator rejects duplicate IDs, repeated inputs within one task, conflicting expectations, oversized cases and equal problem text across splits after whitespace normalization. Review near-duplicates, translations and validity of the checker separately.
+
+## Use your own generation backend
+
+Save one candidate per line. A trial is a nonnegative integer unique within a task. Optional `problem` and `split` fields must match the catalog. Supply raw Python strings with no Markdown fences. Omit `repair` or use JSON `null` for an attempt without a retry.
+
+```json
+{"id":"double","trial":0,"first":"print(int(input()) * 3)","repair":"print(int(input()) * 2)"}
+{"id":"double","trial":1,"first":"print(int(input()) * 2)"}
+```
+
+Run `codeforge judge --tasks tasks.jsonl --input candidates.jsonl --out judged.jsonl`. The judge scores first answers and any supplied repairs. It rejects a retry if the first program passed public cases or the first answer was invalid. Use `--workers N` to allow up to N simultaneous containers, between 1 and 32.
+
+A scored attempt has the same ID, trial, problem and split. Each scored answer becomes an object with `code`, `status`, `public_ok` and `feedback`. Missing retries remain null. `invalid` means there was no usable completion. See the [verdict table](judge.md#scoring) for executable programs. The optional `cases_sha256` digest identifies the ordered test inputs and expected outputs. Preserve it when converting between formats.
+
+## Generate locally, one stage at a time
+
+Install `python -m pip install -e '.[train]'` and provide a trusted local model with a tokenizer chat template. Use a disposable Docker host for judging. You may also move the JSONL files between separate machines. Only the judge and GRPO require access to case execution.
+
+```bash
+MODEL=models/Qwen2.5-Coder-3B-Instruct
+TASKS=tasks.jsonl
+codeforge generate --tasks "$TASKS" --split train --model "$MODEL" \
+    --samples 4 --out runs/first.jsonl
+codeforge judge --tasks "$TASKS" --input runs/first.jsonl --out runs/first-scored.jsonl
+codeforge repair --tasks "$TASKS" --input runs/first-scored.jsonl \
+    --model "$MODEL" --out runs/with-repairs.jsonl
+codeforge judge --tasks "$TASKS" --input runs/with-repairs.jsonl --out runs/scored.jsonl
+codeforge build-data --input runs/scored.jsonl --out runs/train
+```
+
+The last judge call checks first programs again. For a single-machine workflow, `codeforge run` combines generation, judging and repair while scoring the first program only once. All four collection commands support `--resume`. Generation accepts `--adapter`, `--device cpu|cuda|mps|auto`, `--temperature`, `--seed` and `--max-new-tokens`. A temperature of zero is greedy. Repeating greedy trials usually gives identical results.
+
+The model sees the problem only on first attempts. A repair includes the original code and the first public failure. The parser accepts one complete Python fence or unfenced source. A completion missing EOS, containing malformed fences or exceeding 128 KiB becomes an empty program with an invalid verdict. Keep enough context for both prompt and generation.
+
+## Recover after interruption
+
+Run the same command with `--resume` and the same output path. A sibling `<filename>.partial/` directory contains a configuration fingerprint and checksummed rows. Only completed trials are reused. Changing the judge worker count is safe. Never run two processes against the same output path.
+
+The fingerprint includes the package version, case catalog, input candidates, options, local model and adapter file sizes and modification times, and the resolved Docker image ID where relevant. This is a guard against accidental changes. It does not verify model weights cryptographically. Record model revisions separately. To start over, choose a new output path. Only collection supports resuming. Training saves its adapter after the last epoch.

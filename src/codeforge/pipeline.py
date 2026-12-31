@@ -1,0 +1,206 @@
+"""Generate first attempts, judge them and conditionally collect one repair."""
+import json
+import math
+import os
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from pathlib import Path
+
+from . import __version__
+from .io import case_digest, check_trials, digest, dump, load_tasks, read_jsonl, validate
+from .judge import DockerJudge
+from .prompts import extract, prompt
+
+
+def identity(task, trial):
+    return dict(id=task["id"], split=task["split"], problem=task["problem"], trial=trial,
+                cases_sha256=task.get("cases_sha256") or case_digest(task))
+
+
+def generate_one(generate, row, seed, first=None):
+    request = dict(kind="first", problem=row["problem"])
+    if first is not None:
+        request.update(kind="repair", code=first["code"], feedback=first["feedback"])
+    key = [seed, row["id"], row["trial"], request["kind"]]
+    response = generate(prompt(request), int(digest(key)[:8], 16))
+    try:
+        return extract(response)
+    except ValueError:
+        return ""
+
+
+def score(judge, task, code):
+    if not isinstance(code, str):
+        raise ValueError("Candidate code must be a string")
+    if not code.strip():
+        return dict(code="", status="invalid", public_ok=False, feedback="")
+    return dict(code=code, **judge(task, code))
+
+
+def eligible(first):
+    return not first["public_ok"] and first["status"] != "invalid"
+
+
+def collect(task, row, judge=None, generate=None, seed=17):
+    """With a judge, never request another answer for a hidden-only failure."""
+    result = identity(task, row["trial"])
+    if isinstance(row.get("first"), dict):
+        first = row["first"]
+        repair = generate_one(generate, result, seed, first) if eligible(first) else None
+        return dict(result, first=first["code"], repair=repair)
+
+    code = row["first"] if "first" in row else generate_one(generate, result, seed)
+    if judge is None:
+        return dict(result, first=code, repair=None)
+    first = score(judge, task, code)
+    retry = row.get("repair")
+    if eligible(first) and generate is not None:
+        retry = generate_one(generate, result, seed, first)
+    if retry is not None and not eligible(first):
+        raise ValueError("Supplied repair has no corresponding public failure")
+    repair = None if retry is None else score(judge, task, retry)
+    return dict(result, first=first, repair=repair)
+
+
+def _jobs(args, tasks):
+    if args.command in ("judge", "repair"):
+        rows = read_jsonl(args.input)
+        for r in rows:
+            task = tasks.get(r.get("id")) if isinstance(r.get("id"), str) else None
+            if task is None:
+                raise ValueError("Candidate refers to an unknown task")
+            for key in ("problem", "split", "cases_sha256"):
+                if r.setdefault(key, task[key]) != task[key]:
+                    raise ValueError(f"Candidate {key} conflicts with the task catalog")
+            if args.command == "judge":
+                if not isinstance(r.get("first"), str) or (
+                        r.get("repair") is not None and not isinstance(r["repair"], str)):
+                    raise ValueError("judge expects raw answers as source strings")
+            elif r.get("repair") is not None and not args.replace_repairs:
+                raise ValueError("Input already has repairs. Pass --replace-repairs to regenerate them")
+        return validate(rows) if args.command == "repair" else check_trials(rows)
+    if args.samples <= 0:
+        raise ValueError("--samples must be positive")
+    return [identity(t, i) for t in tasks.values() for i in range(args.samples)]
+
+
+def _model_files(directory):
+    if not directory:
+        return None
+    if not directory.is_dir():
+        raise ValueError(f"Missing local model or adapter directory: {directory}")
+    files = []
+    for path in sorted(directory.iterdir()):
+        if path.suffix in (".json", ".safetensors", ".txt", ".model", ".jinja") and path.is_file():
+            stat = path.stat()
+            files.append((path.name, stat.st_size, stat.st_mtime_ns))
+    return [directory.resolve(), files]
+
+
+def _checkpoint(args, tasks, jobs, judge):
+    """Journal completed trials, publish only complete JSONL files."""
+    target = Path(args.out)
+    if target.exists():
+        raise FileExistsError(f"Output already exists: {target}")
+    directory = target.with_name(target.name + ".partial")
+    options = {k: v for k, v in vars(args).items()
+               if k not in ("resume", "out", "workers", "func")}
+    if judge is not None:
+        options["image"] = judge.image
+    for key in ("model", "adapter"):
+        if key in options:
+            options[key] = _model_files(options[key])
+    fingerprint = digest([__version__, options, tasks, jobs])
+    marker = directory / "run.json"
+    if args.resume:
+        saved = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else None
+        if not isinstance(saved, dict) or saved.get("fingerprint") != fingerprint:
+            raise ValueError("Cannot resume without a matching input and configuration")
+    else:
+        directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+        dump(marker, {"fingerprint": fingerprint, "version": __version__})
+    return directory
+
+
+def _run_jobs(work, count, workers):
+    """Bound in-flight container jobs and stop submitting work on failure."""
+    if workers == 1:
+        return [work(i) for i in range(count)]
+    rows = [None] * count
+    indices = iter(range(count))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        pending = {}
+        while True:
+            while len(pending) < workers:
+                i = next(indices, None)
+                if i is None:
+                    break
+                pending[pool.submit(work, i)] = i
+            if not pending:
+                return rows
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in done:
+                rows[pending.pop(future)] = future.result()
+
+
+def run_stage(args):
+    if args.out.exists():
+        raise FileExistsError(f"Output already exists: {args.out}")
+    tasks = {t["id"]: t for t in load_tasks(args.tasks)}
+    if getattr(args, "split", None):
+        tasks = {k: t for k, t in tasks.items() if t["split"] == args.split}
+        if not tasks:
+            raise ValueError(f"No tasks in split {args.split}")
+    for task in tasks.values():
+        task["cases_sha256"] = case_digest(task)
+    jobs = _jobs(args, tasks)
+    workers = getattr(args, "workers", 1)
+    if not 1 <= workers <= 32:
+        raise ValueError("--workers must be between 1 and 32")
+    judge = generate = None
+    if args.command in ("judge", "run"):
+        judge = DockerJudge(image=args.image, timeout=args.timeout)
+        judge.preflight()
+    if args.command != "judge":
+        if not math.isfinite(args.temperature) or args.temperature < 0 or args.max_new_tokens < 1:
+            raise ValueError("Invalid generation limits")
+    directory = _checkpoint(args, tasks, jobs, judge)
+    if args.command != "judge" and any(
+            not (directory / f"{i}.json").exists() and (
+                args.command != "repair" or eligible(job["first"])) for i, job in enumerate(jobs)):
+        from .generation import load_generator
+        generate = load_generator(args)
+
+    def work(index):
+        job = jobs[index]
+        path = directory / f"{index}.json"
+        if path.is_file():
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            row = saved.get("row") if isinstance(saved, dict) else None
+            if (not isinstance(row, dict) or digest(row) != saved.get("sha256")
+                    or any(row.get(k) != v for k, v in identity(job, job["trial"]).items())):
+                raise ValueError(f"Corrupted checkpoint at {path}")
+            return row
+        row = collect(tasks[job["id"]], job, judge, generate, getattr(args, "seed", 17))
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps({"sha256": digest(row), "row": row}, ensure_ascii=False),
+                        encoding="utf-8")
+        os.replace(temp, path)
+        return row
+
+    rows = _run_jobs(work, len(jobs), workers)
+    if judge is not None:
+        validate(rows)
+    else:
+        check_trials(rows)
+    temp = directory / "complete.jsonl"
+    if temp.exists():
+        temp.unlink()
+    dump(temp, rows, lines=True)
+    # Hard-link publication preserves exclusive creation if another writer raced us.
+    os.link(temp, args.out)
+    temp.unlink()
+    for index in range(len(rows)):
+        (directory / f"{index}.json").unlink()
+    (directory / "run.json").unlink()
+    directory.rmdir()
+    return {"trials": len(rows), "out": str(args.out)}
