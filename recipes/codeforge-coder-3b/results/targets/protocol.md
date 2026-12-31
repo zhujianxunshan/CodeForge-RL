@@ -1,0 +1,21 @@
+# Which programs should supply the problem-only part of SFT?
+
+This additional development experiment follows the SFT context ablation and partial P3/P4 development results. Those results motivated this question. Before fitting, we checked how many distinct training solutions and matching task IDs were available. No independent or transfer scores are open. This experiment cannot add to or change the four-family selection, the demonstration seed or the independent analysis. It uses only training and development data. It is separate from the 34 fits indexed for P1–P4.
+
+## Matched targets
+
+Use the 1,824 verified P3 repairs in their original order. Require matching training task, problem text, test fingerprint, public error feedback and evidence for the targets. Reserve the 1,840 P3 problem-only preference pairs for a common second stage. Source new solutions from the earlier three first answers per task by the bare 3B base and one by the earlier self-repair SFT+DPO adapter. Together those policies attempted 1,778 training problems. This is training data, and the older adapter may have seen these tasks. No 7B labels enter the replacement pool.
+
+Only use first answers that passed both public and hidden training tests. Compare parsed Python syntax trees per task. Exclude unparseable candidates, signatures with both passing and failing evidence in the two source collections, and programs matching a target, original error or preference response in the two training files. Use each new solution at most once per task. For each task, greedily match a repair row to a fresh solution by closest ratio of significant Python token counts, bounded by 1.4. Break ties by repair row position and the digest of the new program. Replace a given corrected syntax tree at most once per problem. Include all matches and report counts. This does not ensure that the algorithms differ or that all passing programs are correct.
+
+1. `repair` retains every original repair request and corrected answer.
+2. `relabel` switches just the matched rows to a problem-only prompt and retains their corrected answers.
+3. `fresh` uses exactly the same prompts as `relabel`, substituting the matched independent first answers in those rows.
+
+The primary contrast is `fresh` minus `relabel` on first-answer solve rate immediately after SFT. Comparing either with `repair` also changes the loss on the affected rows. Only repair prompts receive edit weighting and the penalty on copying. Record both the lexical match and actual tokenizer budgets. Answer lengths and gradient accumulation groups may change.
+
+## Training and development checks
+
+Train a new Qwen2.5-Coder-3B-Instruct rank-16 query/value LoRA for each arm and seed 17, 29 and 43. Use the CodeForge-RL training code at `506c78cdd66614742107ecdba436de06b6251ce9`. One SFT epoch, batch 32, 57 optimizer updates, peak learning rate 0.0001, warmup and cosine decay, edit weight 4 and copy penalty 0.02. Then fit the same 1,840 problem-only RPO pairs on each of the nine parents. Keep each parent's seed for the second stage. Use 115 updates, batch 16, one epoch, learning rate 0.00004, beta 0.1 and positive likelihood coefficient 0.2. Both stages use a 2,560 padded-token budget inside updates. All arms have the same tasks, number of rows, row order, seeds and optimizer steps within stage.
+
+Measure first, final, first timeouts, fixed repairs and unchanged copies at both stages. The secondary contrast is `fresh` minus `relabel` in final solves after RPO. Also give all comparisons with `repair`. Use the 176 P3 development tasks, 149 identical base failures and at most one repair on observed public failures. As in P3, use greedy decoding, 768 new tokens per call, a batch cap of 48 and 60,000 padded input tokens, the same pinned Docker judge, three workers, and three seconds per case. Retain original judgments. As a sensitivity check rerun distinct passes and timeouts once per stage on one worker. Resample 144 paired contests with replacement, holding all seeds together, 10,000 draws with random seed 17 and percentile 95% intervals. No correction for multiple comparisons. Report all seeds and losses. These exploratory comparisons do not establish performance on new benchmarks.
