@@ -37,6 +37,12 @@ To check all six original files from this directory, run `shasum -a 256 -c SHA25
 
 When the development matrices and the independent counts are present, pass `--verify-dev` and the 3B recipe directory to [heldout.py](../heldout.py). It recomputes all four family choices, the primary comparator and the demonstration seed before it loads test counts. It also compares the DPO control across the two studies and checks the six protocol digests. These aggregate checks cannot recover trial identities or validate model weights. Those checks require the original private files.
 
+### Which problems changed outcome?
+
+The [paired counts script](../paired_solves.py) checks how many solves the primary candidate gained and lost relative to P1. We added this diagnostic after seeing some development first answers, before scoring the independent catalog. It has no role in selection or the primary uncertainty calculation.
+
+Pair the two policies by the same task, trial and training seed. For each seed, `own` is a 3 × 3 table whose rows are P1 and columns are the candidate. The categories in order are first pass, pass on retry and unsolved. The `fixed` table uses the same frozen base failures on both axes, ordered by unsuccessful then successful repair. Equal marginal totals need not mean the same programs were fixed. The script checks both axes against the contest totals. Only the private joins can establish whether the underlying task identities and failures matched.
+
 ## 中文导读
 
 先比较三种偏好损失，再固定答案、改变错误反馈的比例。复判历史程序发现标签分歧后，重新筛选训练对，研究只给题面的正确答案监督能否减少首答退步，最后比较两种负例。一个是直接复制错误程序，另一个是模型确实修改过、但依旧未通过测试的程序。

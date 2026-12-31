@@ -37,6 +37,8 @@ with patch.dict("sys.modules", compare=compare):
 with patch.dict("sys.modules", compare=compare, matrix=matrix):
     contexts = recipe("contexts")
     heldout = recipe("heldout")
+with patch.dict("sys.modules", heldout=heldout):
+    paired_solves = recipe("paired_solves")
 predict = recipe("predict")
 retry_study = recipe("retry_study")
 prepare = recipe("prepare")
@@ -256,6 +258,54 @@ class HeldoutTests(unittest.TestCase):
                 recovered = int(repairer.startswith("p4") or repairer == "released")
                 grid.append([size, first, 2, 0, 0, 0, recovered, 0, 0])
             self.data["contests"].append(grid)
+
+    def test_primary_solve_changes_reconcile_each_seed_and_frozen_pool(self):
+        pairs = {}
+        for seed, n in [("17", 4), ("29", 2), ("43", 2)]:
+            pairs[seed] = dict(
+                own=[[1, 0, 1], [0, 0, 0], [n - 1, 2, 9 - n]], fixed=[[2, 2], [0, 0]]
+            )
+        result = paired_solves.summarize(self.data, self.plan, pairs)
+        self.assertEqual(result["combined"]["final"], dict(kept=3, gained=11, lost=3, neither=19))
+        self.assertEqual(result["combined"]["first"]["gained"], 5)
+        self.assertEqual(result["combined"]["fixed"]["gained"], 6)
+        for variant in ("transpose", "missing", "negative", "boolean", "fixed", "shift"):
+            invalid = copy.deepcopy(pairs)
+            q = invalid["17"]
+            if variant == "transpose":
+                q["own"] = [list(row) for row in zip(*q["own"])]
+            if variant == "missing":
+                del invalid["43"]
+            if variant == "negative":
+                q["own"][0][0] = -1
+            if variant == "boolean":
+                q["own"][0][0] = True
+            if variant == "fixed":
+                q["fixed"][0] = [1, 3]
+            if variant == "shift":
+                invalid["17"], invalid["29"] = invalid["29"], invalid["17"]
+            with self.subTest(variant=variant), self.assertRaises(ValueError):
+                paired_solves.summarize(self.data, self.plan, invalid)
+
+    def test_pairing_tracks_recovered_first_losses_and_changed_attempts(self):
+        row = dict(id="a", trial=0, problem="test", split="test", cases_sha256="a" * 64, first=BAD)
+        initial = dict(row, first=dict(BAD, status="pass", public_ok=True, feedback=""))
+        failed = dict(row, id="b", repair=BAD)
+        fixed = dict(failed, repair=initial["first"])
+        before = [initial, failed]
+        after = [fixed, initial]
+        self.assertEqual(paired_solves.pair(before, after), [[1, 0, 0], [0, 0, 0], [0, 1, 0]])
+        self.assertEqual(paired_solves.pair(before, after, fixed=True), [[0, 1], [0, 0]])
+        repaired = dict(row, repair=initial["first"])
+        self.assertEqual(paired_solves.pair([initial], [repaired])[0][1], 1)
+        for new in ([fixed], [initial, initial], [initial, dict(fixed, cases_sha256="b" * 64)]):
+            with self.assertRaises(ValueError):
+                paired_solves.pair(before, new)
+        with self.assertRaises(ValueError):
+            paired_solves.pair([initial, initial], after)
+        for update in (dict(first=HIDDEN), dict(repair=None)):
+            with self.assertRaises(ValueError):
+                paired_solves.pair(before, [dict(fixed, **update), initial], fixed=True)
 
     def test_seed_means_are_task_weighted_and_switch_uses_its_own_solver(self):
         result = heldout.summarize(self.data, self.plan, 100)
