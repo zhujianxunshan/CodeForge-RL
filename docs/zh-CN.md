@@ -14,6 +14,8 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持单�
 
 安装基础版只需 Python 3.9 或更高版本。以下命令适用于 macOS 和 Linux。
 
+如需离线安装，可以从 [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) 下载 wheel，在文件所在目录执行 `python -m pip install --no-index codeforge_rl-0.1.0-py3-none-any.whl`，然后直接运行 `codeforge demo --out runs/demo`。从源码安装则按下面的步骤操作。
+
 ```bash
 git clone https://github.com/zhujianxunshan/CodeForge-RL.git
 cd CodeForge-RL

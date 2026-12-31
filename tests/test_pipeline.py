@@ -9,9 +9,13 @@ from codeforge.io import dump, load_tasks, read_jsonl
 from codeforge.pipeline import collect, run_stage
 from codeforge.prompts import extract
 
-TASK = dict(id="a", problem="Print two.", split="train",
-            public=[{"input": "", "output": "2"}],
-            hidden=[{"input": "never show", "output": "2"}])
+TASK = {
+    "id": "a",
+    "problem": "Print two.",
+    "split": "train",
+    "public": [{"input": "", "output": "2"}],
+    "hidden": [{"input": "never show", "output": "2"}],
+}
 GOOD = {"public_ok": True, "feedback": "", "status": "pass"}
 BAD = {"public_ok": False, "feedback": "Expected 2", "status": "wrong_answer"}
 HIDDEN = {"public_ok": True, "feedback": "", "status": "wrong_answer"}
@@ -43,12 +47,13 @@ class CollectionTests(unittest.TestCase):
 
     def test_cannot_retry_hidden_only_failure(self):
         with self.assertRaisesRegex(ValueError, "public failure"):
-            collect(TASK, dict(first="bad", repair="good", trial=0), Mock(return_value=HIDDEN))
+            collect(TASK, {"first": "bad", "repair": "good", "trial": 0}, Mock(return_value=HIDDEN))
 
     def test_resample_uses_first_prompt_with_independent_seed(self):
         generate = Mock(side_effect=["print(1)", "print(2)"])
-        row = collect(TASK, {"trial": 7}, Mock(side_effect=[BAD, GOOD]), generate,
-                      strategy="resample")
+        row = collect(
+            TASK, {"trial": 7}, Mock(side_effect=[BAD, GOOD]), generate, strategy="resample"
+        )
         first, retry = generate.call_args_list
         self.assertEqual(first.args[0], retry.args[0])
         self.assertNotEqual(first.args[1], retry.args[1])
@@ -64,8 +69,14 @@ class CollectionTests(unittest.TestCase):
 
     def test_extraction(self):
         self.assertEqual(extract("```py\nprint(2)\n```"), "print(2)")
-        for body in ("\0", "", "```python\ncode", "```\nx\n```\n```\ny\n```",
-                     "explanation\n```\nx\n```", "x" * 131073):
+        for body in (
+            "\0",
+            "",
+            "```python\ncode",
+            "```\nx\n```\n```\ny\n```",
+            "explanation\n```\nx\n```",
+            "x" * 131073,
+        ):
             with self.subTest(body=body[:40]), self.assertRaises(ValueError):
                 extract(body)
 
@@ -147,13 +158,18 @@ class StageTests(unittest.TestCase):
     def test_worker_order_and_bad_candidates(self, judge):
         judge.return_value.image = "fake"
         judge.return_value.return_value = GOOD
-        records = [dict(id="b", trial=i, first=f"print({i})") for i in (3, 1, 2)]
+        records = [{"id": "b", "trial": i, "first": f"print({i})"} for i in (3, 1, 2)]
         dump(self.src, records, lines=True)
         self.stage("judge", "--workers", "2")
         self.assertEqual([r["trial"] for r in read_jsonl(self.out)], [3, 1, 2])
         self.out.unlink()
-        for extra in ({"id": "unknown"}, {"split": "train"}, {"repair": {}},
-                      {"cases_sha256": "0" * 64}, {"trial": True}):
+        for extra in (
+            {"id": "unknown"},
+            {"split": "train"},
+            {"repair": {}},
+            {"cases_sha256": "0" * 64},
+            {"trial": True},
+        ):
             self.src.unlink()
             dump(self.src, [dict(records[0], **extra)], lines=True)
             with self.assertRaises(ValueError):
@@ -171,9 +187,15 @@ class StageTests(unittest.TestCase):
 
     @patch("codeforge.generation.load_generator")
     def test_repair_keeps_the_first_program_fixed(self, load):
-        rows = [dict(id="a", trial=0, first=dict(BAD, code="print(1)"),
-                     repair=dict(GOOD, code="print(2)")),
-                dict(id="b", trial=0, first=dict(HIDDEN, code="print(3)"))]
+        rows = [
+            {
+                "id": "a",
+                "trial": 0,
+                "first": dict(BAD, code="print(1)"),
+                "repair": dict(GOOD, code="print(2)"),
+            },
+            {"id": "b", "trial": 0, "first": dict(HIDDEN, code="print(3)")},
+        ]
         dump(self.src, rows, lines=True)
         with self.assertRaisesRegex(ValueError, "--replace-repairs"):
             self.stage("repair")
@@ -186,10 +208,13 @@ class StageTests(unittest.TestCase):
         self.assertEqual(load.return_value.call_count, 1)
 
     def test_catalog_checks(self):
-        for rows in ([TASK, TASK], [dict(TASK, hidden=[])],
-                     [dict(TASK, hidden=TASK["public"])],
-                     [dict(TASK, public=[*TASK["public"], {"input": "", "output": "0"}])],
-                     [TASK, dict(TASK, id="other", problem="Print  two. ", split="test")]):
+        for rows in (
+            [TASK, TASK],
+            [dict(TASK, hidden=[])],
+            [dict(TASK, hidden=TASK["public"])],
+            [dict(TASK, public=[*TASK["public"], {"input": "", "output": "0"}])],
+            [TASK, dict(TASK, id="other", problem="Print  two. ", split="test")],
+        ):
             self.catalog.unlink()
             dump(self.catalog, rows, lines=True)
             with self.assertRaises(ValueError):

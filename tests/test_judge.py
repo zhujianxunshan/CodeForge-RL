@@ -8,7 +8,6 @@ from unittest.mock import patch
 
 from codeforge import judge
 
-
 TASK = {
     "id": "double",
     "problem": "Read an integer and print twice its value.",
@@ -71,9 +70,18 @@ class VerdictTests(unittest.TestCase):
 class IsolationTests(unittest.TestCase):
     def test_container_flags(self):
         args = judge._create_args("python:3.12-alpine", "demo")
-        for flag in ("--pull=never", "--read-only", "--user=65534:65534",
-                     "--network=none", "--cap-drop=ALL", "--security-opt=no-new-privileges",
-                     "--pids-limit=32", "--memory=256m", "--cpus=1", "--log-driver=none"):
+        for flag in (
+            "--pull=never",
+            "--read-only",
+            "--user=65534:65534",
+            "--network=none",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--pids-limit=32",
+            "--memory=256m",
+            "--cpus=1",
+            "--log-driver=none",
+        ):
             self.assertIn(flag, args)
         self.assertNotIn("--privileged", args)
 
@@ -96,7 +104,9 @@ class IsolationTests(unittest.TestCase):
         # Fixed test fixture speaks the transport protocol and discards all input.
         with subprocess.Popen(
             [sys.executable, "-I", "-u", "-c", stub],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             bufsize=0,
         ) as proc:
             try:
@@ -105,10 +115,21 @@ class IsolationTests(unittest.TestCase):
                 if proc.poll() is None:
                     proc.kill()
 
-    def test_missing_image_fails_closed(self):
-        with patch.object(judge.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)):
-            with self.assertRaisesRegex(RuntimeError, "Docker create"):
-                judge.DockerJudge()(TASK, "demo")
+    @patch.object(judge.subprocess, "run", return_value=subprocess.CompletedProcess([], 1))
+    def test_missing_image_fails_closed(self, run):
+        with self.assertRaisesRegex(RuntimeError, "Docker create"):
+            judge.DockerJudge()(TASK, "demo")
+        run.assert_called_once()
+
+    @patch.object(judge, "_control")
+    def test_preflight_pins_an_immutable_id(self, control):
+        client = judge.DockerJudge()
+        control.return_value = b"sha256:" + b"a" * 64 + b"\n"
+        client.preflight()
+        self.assertEqual(client.image, "sha256:" + "a" * 64)
+        control.return_value = b"unexpected output"
+        with self.assertRaisesRegex(RuntimeError, "invalid image ID"):
+            client.preflight()
 
     def test_transport(self):
         self.assertEqual(
@@ -129,14 +150,17 @@ class IsolationTests(unittest.TestCase):
             self.exchange('print("bad")')
 
 
-@unittest.skipUnless(os.environ.get("CODEFORGE_DOCKER_TESTS") == "1",
-                     "Docker tests require a pre-pulled python:3.12-alpine image")
+@unittest.skipUnless(
+    os.environ.get("CODEFORGE_DOCKER_TESTS") == "1",
+    "Docker tests require a pre-pulled python:3.12-alpine image",
+)
 class DockerIntegrationTests(unittest.TestCase):
     def test_python_container(self):
         client = judge.DockerJudge()
         self.assertEqual(client(TASK, "print(2 * int(input()))")["status"], "pass")
-        self.assertEqual(client(TASK, "print(4)"),
-                         {"status": "wrong_answer", "public_ok": True, "feedback": ""})
+        self.assertEqual(
+            client(TASK, "print(4)"), {"status": "wrong_answer", "public_ok": True, "feedback": ""}
+        )
         self.assertEqual(client(TASK, "raise ValueError()")["status"], "runtime_error")
         self.assertEqual(client(TASK, "print('x' * 100000)")["status"], "output_limit")
         short = judge.DockerJudge(timeout=0.35)

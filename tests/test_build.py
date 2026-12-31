@@ -7,13 +7,23 @@ from codeforge.build import build
 def attempt(code, status="pass", public=None):
     if public is None:
         public = status == "pass"
-    return dict(code=code, status=status, public_ok=public,
-                feedback="" if public else "Wrong answer on the public example")
+    return {
+        "code": code,
+        "status": status,
+        "public_ok": public,
+        "feedback": "" if public else "Wrong answer on the public example",
+    }
 
 
 def trial(number, first, repair=None, task="a", split="train"):
-    return dict(id=task, problem=f"Problem {task}", split=split, trial=number,
-                first=first, repair=repair)
+    return {
+        "id": task,
+        "problem": f"Problem {task}",
+        "split": split,
+        "trial": number,
+        "first": first,
+        "repair": repair,
+    }
 
 
 class BuildTests(unittest.TestCase):
@@ -27,38 +37,56 @@ class BuildTests(unittest.TestCase):
         out = build(rows)
         self.assertEqual([s["kind"] for s in out["sft"]], ["first", "repair"] * 2)
         self.assertEqual([s["trial"] for s in out["grpo"]], [1, 3])
-        self.assertEqual([(d["trial"], d["rejected_trial"]) for d in out["dpo"]],
-                         [(0, 1), (2, 3)])
+        self.assertEqual([(d["trial"], d["rejected_trial"]) for d in out["dpo"]], [(0, 1), (2, 3)])
         self.assertEqual(out, build(reversed(rows)))
-        self.assertEqual({k: len(v) for k, v in build(rows, per_task=1).items()},
-                         {"sft": 1, "dpo": 1, "grpo": 1, "review": 0})
+        self.assertEqual(
+            {k: len(v) for k, v in build(rows, per_task=1).items()},
+            {"sft": 1, "dpo": 1, "grpo": 1, "review": 0},
+        )
 
     def test_nontraining_trials_and_extra_fields_never_emitted(self):
-        rows = [trial(0, attempt("print(0)"), task=s, split=s)
-                for s in ("dev", "test", "train")]
+        rows = [trial(0, attempt("print(0)"), task=s, split=s) for s in ("dev", "test", "train")]
         rows[2]["hidden"] = ["private value"]
         rows[2]["first"]["secret"] = "private value"
         out = build(rows)
-        self.assertEqual(out["sft"], [dict(id="train", problem="Problem train",
-                                           split="train", trial=0, target="print(0)",
-                                           kind="first")])
+        self.assertEqual(
+            out["sft"],
+            [
+                {
+                    "id": "train",
+                    "problem": "Problem train",
+                    "split": "train",
+                    "trial": 0,
+                    "target": "print(0)",
+                    "kind": "first",
+                }
+            ],
+        )
         self.assertNotIn("private value", json.dumps(out))
         self.assertFalse(out["review"])
 
     def test_ambiguous_identity_or_split_is_an_error(self):
         row = trial(0, attempt("print(1)"))
-        for other in (row, dict(row, split="test"), dict(row, problem="Changed"),
-                      dict(row, split="dev", id="q", problem="  Problem  a\n"),
-                      dict(row, split="oops")):
+        for other in (
+            row,
+            dict(row, split="test"),
+            dict(row, problem="Changed"),
+            dict(row, split="dev", id="q", problem="  Problem  a\n"),
+            dict(row, split="oops"),
+        ):
             with self.subTest(other=other), self.assertRaises(ValueError):
                 build([row, other])
 
     def test_hidden_negative_prioritized_but_feedback_excluded(self):
         neg = attempt("print(0)", "wrong_answer", public=True)
         neg["hidden_details"] = "do not leak this"
-        out = build([trial(0, attempt("print(1)")),
-                     trial(1, attempt("print(3)", "wrong_answer")),
-                     trial(2, neg)])
+        out = build(
+            [
+                trial(0, attempt("print(1)")),
+                trial(1, attempt("print(3)", "wrong_answer")),
+                trial(2, neg),
+            ]
+        )
         self.assertEqual(out["dpo"][0]["rejected"], "print(0)")
         self.assertEqual([s["code"] for s in out["grpo"]], ["print(3)"])
         self.assertEqual(len(out["sft"]), 1)
@@ -78,12 +106,16 @@ class BuildTests(unittest.TestCase):
             self.assertTrue(out["review"])
 
     def test_ast_dedup_conflict_and_repeated_failure(self):
-        out = build([trial(0, attempt("print(1)")),
-                     trial(1, attempt("print( 1 ) # same program")),
-                     trial(2, attempt("print(2)", "wrong_answer")),
-                     trial(3, attempt("print(2)\n", "wrong_answer"), attempt("print(1)")),
-                     trial(4, attempt("print(3)")),
-                     trial(5, attempt("print(3)", "wrong_answer"))])
+        out = build(
+            [
+                trial(0, attempt("print(1)")),
+                trial(1, attempt("print( 1 ) # same program")),
+                trial(2, attempt("print(2)", "wrong_answer")),
+                trial(3, attempt("print(2)\n", "wrong_answer"), attempt("print(1)")),
+                trial(4, attempt("print(3)")),
+                trial(5, attempt("print(3)", "wrong_answer")),
+            ]
+        )
         self.assertEqual([s["trial"] for s in out["sft"]], [0, 3])
         self.assertEqual([s["trial"] for s in out["grpo"]], [2])
         self.assertEqual(len(out["dpo"]), 1)
@@ -120,11 +152,13 @@ class BuildTests(unittest.TestCase):
             build([dict(row, retry_strategy="unknown")])
 
     def test_token_ratio_and_non_answer_failures(self):
-        rows = [trial(0, attempt("print(2)")),
-                trial(1, attempt("print(2+1)", "wrong_answer")),
-                trial(2, attempt("print(3)", "runtime_error"))]
+        rows = [
+            trial(0, attempt("print(2)")),
+            trial(1, attempt("print(2+1)", "wrong_answer")),
+            trial(2, attempt("print(3)", "runtime_error")),
+        ]
         self.assertFalse(build(rows)["dpo"])
-        pair, = build(rows, max_ratio=1.5)["dpo"]
+        (pair,) = build(rows, max_ratio=1.5)["dpo"]
         self.assertEqual((pair["target_tokens"], pair["rejected_tokens"]), (4, 6))
         self.assertEqual(pair["rejected_trial"], 1)
 

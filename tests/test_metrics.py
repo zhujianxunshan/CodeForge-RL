@@ -7,13 +7,23 @@ from codeforge.metrics import markdown, report
 
 def result(status, code="print(0)", hidden=False):
     public_ok = hidden or status == "pass"
-    return dict(status=status, code=code, public_ok=public_ok,
-                feedback="" if public_ok else "public feedback")
+    return {
+        "status": status,
+        "code": code,
+        "public_ok": public_ok,
+        "feedback": "" if public_ok else "public feedback",
+    }
 
 
 def trial(problem, number, first, retry=None, split="dev"):
-    return dict(id=problem, problem="Task " + problem, split=split,
-                trial=number, first=first, repair=retry)
+    return {
+        "id": problem,
+        "problem": "Task " + problem,
+        "split": split,
+        "trial": number,
+        "first": first,
+        "repair": retry,
+    }
 
 
 PASS = result("pass", "print(1)")
@@ -24,9 +34,12 @@ HIDDEN = result("wrong_answer", hidden=True)
 class MetricsTests(unittest.TestCase):
     def test_coverage_and_macro_weights(self):
         rows = [
-            trial("a", 0, FAIL, PASS), trial("b", 0, FAIL, FAIL),
-            trial("b", 1, FAIL, FAIL), trial("b", 2, PASS),
-            trial("c", 0, HIDDEN), trial("c", 1, result("timeout")),
+            trial("a", 0, FAIL, PASS),
+            trial("b", 0, FAIL, FAIL),
+            trial("b", 1, FAIL, FAIL),
+            trial("b", 2, PASS),
+            trial("c", 0, HIDDEN),
+            trial("c", 1, result("timeout")),
             trial("z", 0, PASS, split="test"),
         ]
         data = report(rows)
@@ -86,8 +99,14 @@ class MetricsTests(unittest.TestCase):
 
     def test_mismatches_are_errors(self):
         row = dict(trial("a", 0, PASS), cases_sha256="a" * 64)
-        for update in ({"trial": 2}, {"id": "b"}, {"problem": "changed"},
-                       {"split": "test"}, {"cases_sha256": "b" * 64}, {"cases_sha256": None}):
+        for update in (
+            {"trial": 2},
+            {"id": "b"},
+            {"problem": "changed"},
+            {"split": "test"},
+            {"cases_sha256": "b" * 64},
+            {"cases_sha256": None},
+        ):
             with self.subTest(update=update), self.assertRaises(ValueError):
                 report([row], [dict(row, **update)])
         with self.assertRaises(ValueError):

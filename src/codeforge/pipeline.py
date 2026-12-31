@@ -1,4 +1,5 @@
 """Generate first attempts, judge them and conditionally collect one repair."""
+
 import json
 import math
 import os
@@ -12,12 +13,17 @@ from .prompts import extract, prompt
 
 
 def identity(task, trial):
-    return dict(id=task["id"], split=task["split"], problem=task["problem"], trial=trial,
-                cases_sha256=task.get("cases_sha256") or case_digest(task))
+    return {
+        "id": task["id"],
+        "split": task["split"],
+        "problem": task["problem"],
+        "trial": trial,
+        "cases_sha256": task.get("cases_sha256") or case_digest(task),
+    }
 
 
 def generate_one(generate, row, seed, first=None, strategy="repair"):
-    request = dict(kind="first", problem=row["problem"])
+    request = {"kind": "first", "problem": row["problem"]}
     if first is not None and strategy == "repair":
         request.update(kind="repair", code=first["code"], feedback=first["feedback"])
     # Use a fresh draw for the second attempt, paired across both retry strategies.
@@ -33,7 +39,7 @@ def score(judge, task, code):
     if not isinstance(code, str):
         raise ValueError("Candidate code must be a string")
     if not code.strip():
-        return dict(code="", status="invalid", public_ok=False, feedback="")
+        return {"code": "", "status": "invalid", "public_ok": False, "feedback": ""}
     return dict(code=code, **judge(task, code))
 
 
@@ -79,10 +85,13 @@ def _jobs(args, tasks):
                     raise ValueError(f"Candidate {key} conflicts with the task catalog")
             if args.command == "judge":
                 if not isinstance(r.get("first"), str) or (
-                        r.get("repair") is not None and not isinstance(r["repair"], str)):
+                    r.get("repair") is not None and not isinstance(r["repair"], str)
+                ):
                     raise ValueError("judge expects raw answers as source strings")
             elif r.get("repair") is not None and not args.replace_repairs:
-                raise ValueError("Input already has repairs. Pass --replace-repairs to regenerate them")
+                raise ValueError(
+                    "Input already has repairs. Pass --replace-repairs to regenerate them"
+                )
         return validate(rows) if args.command == "repair" else check_trials(rows)
     if args.samples <= 0:
         raise ValueError("--samples must be positive")
@@ -108,8 +117,7 @@ def _checkpoint(args, tasks, jobs, judge):
     if target.exists():
         raise FileExistsError(f"Output already exists: {target}")
     directory = target.with_name(target.name + ".partial")
-    options = {k: v for k, v in vars(args).items()
-               if k not in ("resume", "out", "workers", "func")}
+    options = {k: v for k, v in vars(args).items() if k not in ("resume", "out", "workers", "func")}
     if judge is not None:
         options["image"] = judge.image
     for key in ("model", "adapter"):
@@ -167,13 +175,17 @@ def run_stage(args):
         judge = DockerJudge(image=args.image, timeout=args.timeout)
         judge.preflight()
     if args.command != "judge" and (
-            not math.isfinite(args.temperature) or args.temperature < 0 or args.max_new_tokens < 1):
+        not math.isfinite(args.temperature) or args.temperature < 0 or args.max_new_tokens < 1
+    ):
         raise ValueError("Invalid generation limits")
     directory = _checkpoint(args, tasks, jobs, judge)
     if args.command != "judge" and any(
-            not (directory / f"{i}.json").exists() and (
-                args.command != "repair" or eligible(job["first"])) for i, job in enumerate(jobs)):
+        not (directory / f"{i}.json").exists()
+        and (args.command != "repair" or eligible(job["first"]))
+        for i, job in enumerate(jobs)
+    ):
         from .generation import load_generator
+
         try:
             generate = load_generator(args)
         except (ValueError, RuntimeError, OSError, ImportError):
@@ -189,15 +201,25 @@ def run_stage(args):
         if path.is_file():
             saved = json.loads(path.read_text(encoding="utf-8"))
             row = saved.get("row") if isinstance(saved, dict) else None
-            if (not isinstance(row, dict) or digest(row) != saved.get("sha256")
-                    or any(row.get(k) != v for k, v in identity(job, job["trial"]).items())):
+            if (
+                not isinstance(row, dict)
+                or digest(row) != saved.get("sha256")
+                or any(row.get(k) != v for k, v in identity(job, job["trial"]).items())
+            ):
                 raise ValueError(f"Corrupted checkpoint at {path}")
             return row
-        row = collect(tasks[job["id"]], job, judge, generate, getattr(args, "seed", 17),
-                      getattr(args, "strategy", "repair"))
+        row = collect(
+            tasks[job["id"]],
+            job,
+            judge,
+            generate,
+            getattr(args, "seed", 17),
+            getattr(args, "strategy", "repair"),
+        )
         temp = path.with_suffix(".tmp")
-        temp.write_text(json.dumps({"sha256": digest(row), "row": row}, ensure_ascii=False),
-                        encoding="utf-8")
+        temp.write_text(
+            json.dumps({"sha256": digest(row), "row": row}, ensure_ascii=False), encoding="utf-8"
+        )
         os.replace(temp, path)
         return row
 

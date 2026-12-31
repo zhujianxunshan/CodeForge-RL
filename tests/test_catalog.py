@@ -33,7 +33,7 @@ class CatalogTests(unittest.TestCase):
         sources = {"train": self.source(EXAMPLE)}
         summary = import_contests(sources, self.out)
         self.assertEqual(summary["tasks"], {"train": 1})
-        task, = load_tasks(self.out)
+        (task,) = load_tasks(self.out)
         self.assertEqual(task["hidden"], [{"input": "3\n", "output": "6\n"}])
         self.assertNotIn("do not copy", json.dumps(task))
         with self.assertRaises(FileExistsError):
@@ -45,24 +45,34 @@ class CatalogTests(unittest.TestCase):
             import_contests(sources, self.out)
         self.assertFalse(self.out.exists())
         import_contests(sources, self.out, include_generated=True)
-        task, = load_tasks(self.out)
+        (task,) = load_tasks(self.out)
         self.assertEqual(task["split"], "dev")
         self.assertEqual(task["hidden"], EXAMPLE["generated_tests"])
 
     def test_skip_counters_and_usable_limit(self):
-        rows = [dict(EXAMPLE, public_tests=[]),
-                dict(EXAMPLE, private_tests=[{"input": "1\n", "output": "8"}]),
-                dict(EXAMPLE, private_tests=[{"input": "3", "output": "x" * 65537}]),
-                EXAMPLE, EXAMPLE]
+        rows = [
+            dict(EXAMPLE, public_tests=[]),
+            dict(EXAMPLE, private_tests=[{"input": "1\n", "output": "8"}]),
+            dict(EXAMPLE, private_tests=[{"input": "3", "output": "x" * 65537}]),
+            EXAMPLE,
+            EXAMPLE,
+        ]
         summary = import_contests({"train": self.source(*rows)}, self.out, limit=1)
-        self.assertEqual(summary["skipped"],
-                         {"no_public_cases": 1, "conflicting_outputs": 1, "oversized_case": 1})
+        self.assertEqual(
+            summary["skipped"],
+            {"no_public_cases": 1, "conflicting_outputs": 1, "oversized_case": 1},
+        )
         self.assertEqual(len(load_tasks(self.out)), 1)
 
     def test_leakage_and_malformed_sources_do_not_publish_partial_files(self):
         base = self.source(EXAMPLE)
-        for i, bad in enumerate([EXAMPLE, dict(EXAMPLE, name="changed"),
-                                 dict(EXAMPLE, public_tests={"input": [""], "output": []})]):
+        for i, bad in enumerate(
+            [
+                EXAMPLE,
+                dict(EXAMPLE, name="changed"),
+                dict(EXAMPLE, public_tests={"input": [""], "output": []}),
+            ]
+        ):
             sources = {"train": base, "test": self.source(bad, name=str(i))}
             with self.assertRaises(ValueError):
                 import_contests(sources, self.out)

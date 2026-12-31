@@ -13,7 +13,11 @@ def _cases(group, field, name):
         return
     if isinstance(group, dict):
         inputs, outputs = group.get("input"), group.get("output")
-        if not isinstance(inputs, list) or not isinstance(outputs, list) or len(inputs) != len(outputs):
+        if (
+            not isinstance(inputs, list)
+            or not isinstance(outputs, list)
+            or len(inputs) != len(outputs)
+        ):
             raise ValueError(f"Expected equal input/output arrays in {field} for {name}")
         pairs = zip(inputs, outputs)
     elif isinstance(group, list) and all(isinstance(row, dict) for row in group):

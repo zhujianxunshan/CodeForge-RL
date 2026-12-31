@@ -39,8 +39,11 @@ def _control(*args):
     """Run a Docker management command without exposing daemon diagnostics."""
     try:
         result = subprocess.run(
-            ["docker", *args], stdin=subprocess.DEVNULL, capture_output=True,
-            timeout=_STARTUP, check=False,
+            ["docker", *args],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=_STARTUP,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError("Docker unavailable or unresponsive") from exc
@@ -55,15 +58,34 @@ def _create_args(image, name):
     # Override Docker client proxy defaults so no proxy credentials are forwarded.
     proxies = ("HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "NO_PROXY", "ALL_PROXY")
     return [
-        "create", "--pull=never", "--name", name, "--interactive",
-        "--network=none", "--read-only", "--user=65534:65534",
-        "--cap-drop=ALL", "--security-opt=no-new-privileges",
-        "--pids-limit=32", "--memory=256m", "--memory-swap=256m", "--cpus=1",
-        "--ulimit=nofile=64:64", "--ulimit=fsize=1048576:1048576",
-        "--ulimit=core=0:0", "--log-driver=none",
-        "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777", "--workdir=/tmp",
+        "create",
+        "--pull=never",
+        "--name",
+        name,
+        "--interactive",
+        "--network=none",
+        "--read-only",
+        "--user=65534:65534",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--pids-limit=32",
+        "--memory=256m",
+        "--memory-swap=256m",
+        "--cpus=1",
+        "--ulimit=nofile=64:64",
+        "--ulimit=fsize=1048576:1048576",
+        "--ulimit=core=0:0",
+        "--log-driver=none",
+        "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777",
+        "--workdir=/tmp",
         *(f"--env={key}=" for env in proxies for key in (env, env.lower())),
-        "--entrypoint=python", image, "-I", "-B", "-u", "-c", _RUNNER,
+        "--entrypoint=python",
+        image,
+        "-I",
+        "-B",
+        "-u",
+        "-c",
+        _RUNNER,
     ]
 
 
@@ -114,7 +136,7 @@ def _exchange(process, payload, timeout):
                     if not ready and len(output) >= len(_READY):
                         if not output.startswith(_READY):
                             raise RuntimeError("Unexpected container startup output")
-                        del output[:len(_READY)]
+                        del output[: len(_READY)]
                         ready = True
                         deadline = time.monotonic() + timeout
                         os.set_blocking(process.stdin.fileno(), False)
@@ -144,7 +166,9 @@ def _run_case(image, timeout, source, case_input):
     try:
         with subprocess.Popen(
             ["docker", "start", "--attach", "--interactive", name],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             bufsize=0,
         ) as process:
             try:
@@ -198,8 +222,11 @@ class DockerJudge:
         if not task["public"]:
             raise ValueError("At least one public case is required")
         if not code.strip() or len(source) > _MAX_SOURCE:
-            return {"status": "runtime_error", "public_ok": False,
-                    "feedback": "Empty program or source exceeds 128 KiB"}
+            return {
+                "status": "runtime_error",
+                "public_ok": False,
+                "feedback": "Empty program or source exceeds 128 KiB",
+            }
         for group in ("public", "hidden"):
             for case in task[group]:
                 given = case["input"].encode("utf-8")
@@ -216,6 +243,8 @@ class DockerJudge:
                     feedback = f"{status}\nInput: {_excerpt(case['input'])}"
                     if status == "wrong_answer":
                         actual = output.decode("utf-8", errors="replace")
-                        feedback += f"\nExpected: {_excerpt(case['output'])}\nGot: {_excerpt(actual)}"
+                        feedback += (
+                            f"\nExpected: {_excerpt(case['output'])}\nGot: {_excerpt(actual)}"
+                        )
                 return {"status": status, "public_ok": group == "hidden", "feedback": feedback}
         return {"status": "pass", "public_ok": True, "feedback": ""}

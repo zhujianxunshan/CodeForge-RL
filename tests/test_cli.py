@@ -65,11 +65,22 @@ class CommandTests(unittest.TestCase):
         self.assertIn("No training", error)
         self.assertFalse(output.exists())
 
-    @unittest.skipUnless(os.environ.get("CODEFORGE_DOCKER_TESTS") == "1",
-                         "Opt in to rejudging the full example in Docker")
+    @unittest.skipUnless(
+        os.environ.get("CODEFORGE_DOCKER_TESTS") == "1",
+        "Opt in to rejudging the full example in Docker",
+    )
     def test_docker_replays_all_bundled_examples(self):
         self.cli("demo", "--out", self.demo)
         out = self.root / "judged.jsonl"
-        self.cli("judge", "--tasks", self.demo / "tasks.jsonl", "--workers", "2",
-                 "--input", self.demo / "candidates.jsonl", "--out", out)
+        self.cli(
+            "judge",
+            "--tasks",
+            self.demo / "tasks.jsonl",
+            "--workers",
+            "2",
+            "--input",
+            self.demo / "candidates.jsonl",
+            "--out",
+            out,
+        )
         self.assertEqual(read_jsonl(out), read_jsonl(self.demo / "trajectories.jsonl"))

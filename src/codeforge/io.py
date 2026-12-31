@@ -1,4 +1,5 @@
 """Strict JSONL boundaries shared by the pipeline and training commands."""
+
 import hashlib
 import json
 import re
@@ -25,9 +26,17 @@ def read_jsonl(path):
 
 def dump(path, data, *, lines=False):
     with Path(path).open("x", encoding="utf-8") as stream:
-        for row in (data if lines else [data]):
-            print(json.dumps(row, ensure_ascii=False, sort_keys=True, allow_nan=False,
-                             indent=None if lines else 2), file=stream)
+        for row in data if lines else [data]:
+            print(
+                json.dumps(
+                    row,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    allow_nan=False,
+                    indent=None if lines else 2,
+                ),
+                file=stream,
+            )
 
 
 def digest(data):
@@ -38,8 +47,12 @@ def digest(data):
 
 
 def case_digest(task):
-    return digest([[{k: c[k] for k in ("input", "output")} for c in task[group]]
-                   for group in ("public", "hidden")])
+    return digest(
+        [
+            [{k: c[k] for k in ("input", "output")} for c in task[group]]
+            for group in ("public", "hidden")
+        ]
+    )
 
 
 def identities(rows):
@@ -54,7 +67,9 @@ def identities(rows):
         if split not in ("train", "dev", "test"):
             raise ValueError(f"Unknown split for {name}")
         cases = row.get("cases_sha256")
-        if cases is not None and (not isinstance(cases, str) or not re.fullmatch("[0-9a-f]{64}", cases)):
+        if cases is not None and (
+            not isinstance(cases, str) or not re.fullmatch("[0-9a-f]{64}", cases)
+        ):
             raise ValueError(f"Invalid cases_sha256 for {name}")
         if tasks.setdefault(name, (text, split, cases)) != (text, split, cases):
             raise ValueError(f"Conflicting task identity for {name}")
@@ -74,8 +89,9 @@ def load_tasks(path):
             if not isinstance(cases, list) or not cases:
                 raise ValueError(f"{task['id']} requires nonempty {key} cases")
             for case in cases:
-                if not isinstance(case, dict) or not all(isinstance(case.get(k), str)
-                                                         for k in ("input", "output")):
+                if not isinstance(case, dict) or not all(
+                    isinstance(case.get(k), str) for k in ("input", "output")
+                ):
                     raise ValueError(f"{task['id']} expects input/output strings")
                 if len(case["input"].encode()) > 1048576 or len(case["output"].encode()) > 65536:
                     raise ValueError(f"Test case exceeds judge size limits for {task['id']}")
@@ -95,7 +111,9 @@ def check_trials(rows):
         if type(key[1]) is not int or key[1] < 0 or key in seen:
             raise ValueError(f"Invalid or duplicate trial {key}")
         strategy = row.get("retry_strategy", "repair")
-        if strategy not in ("repair", "resample") or (strategy == "resample" and row.get("repair") is None):
+        if strategy not in ("repair", "resample") or (
+            strategy == "resample" and row.get("repair") is None
+        ):
             raise ValueError(f"Invalid retry strategy for {key}")
         seen.add(key)
     return rows
@@ -104,18 +122,28 @@ def check_trials(rows):
 def _verdict(result):
     if not isinstance(result, dict):
         raise ValueError("Missing verdict")
-    if result.get("status") not in ("pass", "wrong_answer", "timeout", "runtime_error",
-                                    "output_limit", "invalid"):
+    if result.get("status") not in (
+        "pass",
+        "wrong_answer",
+        "timeout",
+        "runtime_error",
+        "output_limit",
+        "invalid",
+    ):
         raise ValueError("Unknown verdict")
-    if (type(result.get("public_ok")) is not bool or
-            not isinstance(result.get("feedback"), str) or not isinstance(result.get("code"), str)):
+    if (
+        type(result.get("public_ok")) is not bool
+        or not isinstance(result.get("feedback"), str)
+        or not isinstance(result.get("code"), str)
+    ):
         raise ValueError("Expected public_ok, feedback and code")
     if result["status"] != "invalid" and not result["code"].strip():
         raise ValueError("Missing judged source")
     if result["public_ok"] and result["feedback"]:
         raise ValueError("Only public failures may carry feedback")
     if (result["status"] == "pass" and not result["public_ok"]) or (
-            result["status"] == "invalid" and result["public_ok"]):
+        result["status"] == "invalid" and result["public_ok"]
+    ):
         raise ValueError("Inconsistent public check flag")
 
 

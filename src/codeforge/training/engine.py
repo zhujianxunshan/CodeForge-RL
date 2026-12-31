@@ -17,7 +17,7 @@ from transformers import GenerationConfig
 from codeforge import __version__
 from codeforge.generation import load_local
 from codeforge.io import case_digest, digest, dump
-from codeforge.prompts import prompt, extract
+from codeforge.prompts import extract, prompt
 
 
 def load(args):
@@ -35,8 +35,13 @@ def load(args):
             base, str(args.adapter), is_trainable=True, local_files_only=True
         )
     else:
-        cfg = LoraConfig(task_type="CAUSAL_LM", r=args.rank, lora_alpha=2 * args.rank,
-                         target_modules=["q_proj", "v_proj"], lora_dropout=0.0)
+        cfg = LoraConfig(
+            task_type="CAUSAL_LM",
+            r=args.rank,
+            lora_alpha=2 * args.rank,
+            target_modules=["q_proj", "v_proj"],
+            lora_dropout=0.0,
+        )
         model = get_peft_model(base, cfg)
     # Keep dropout disabled for deterministic reference and rollout probabilities.
     model.eval()
@@ -45,8 +50,7 @@ def load(args):
 
 def encode(tok, row, args):
     prefix = tok.apply_chat_template(
-        [{"role": "user", "content": prompt(row)}], tokenize=True,
-        add_generation_prompt=True
+        [{"role": "user", "content": prompt(row)}], tokenize=True, add_generation_prompt=True
     )
     if not prefix:
         raise ValueError("Empty prompt")
@@ -76,7 +80,9 @@ def encode(tok, row, args):
             if old == target:
                 raise ValueError(f"No token changes in repair for {row['id']}")
             # Pure deletions receive supervision on the following target token.
-            for op, _, _, i, j in difflib.SequenceMatcher(None, old, target, autojunk=False).get_opcodes():
+            for op, _, _, i, j in difflib.SequenceMatcher(
+                None, old, target, autojunk=False
+            ).get_opcodes():
                 if op != "equal":
                     for k in range(i, max(i + 1, j)):
                         item["weights"][min(k, len(target) - 1)] = args.edit_weight
@@ -95,7 +101,7 @@ def logits(model, prefix, answer):
             kwargs[key] = len(answer)
             break
     out = model(input_ids=ids, use_cache=False, **kwargs)
-    return out.logits[0, -len(answer):].float()
+    return out.logits[0, -len(answer) :].float()
 
 
 def log_probs(model, prefix, answer, temperature=1.0):
@@ -124,20 +130,27 @@ def pair_margin(model, row):
 @torch.no_grad()
 def sample(model, tok, prefix, args):
     config = GenerationConfig(
-        do_sample=True, num_return_sequences=args.samples, max_new_tokens=args.max_new_tokens,
-        temperature=args.temperature, top_p=1.0, top_k=0, eos_token_id=tok.eos_token_id,
-        pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+        do_sample=True,
+        num_return_sequences=args.samples,
+        max_new_tokens=args.max_new_tokens,
+        temperature=args.temperature,
+        top_p=1.0,
+        top_k=0,
+        eos_token_id=tok.eos_token_id,
+        pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id,
     )
     ids = torch.tensor([prefix], device=model.device)
     # Prevent a checkpoint's sampling defaults from silently changing the policy.
     sequences = model.generate(
-        input_ids=ids, attention_mask=torch.ones_like(ids), generation_config=config,
-        use_model_defaults=False
+        input_ids=ids,
+        attention_mask=torch.ones_like(ids),
+        generation_config=config,
+        use_model_defaults=False,
     )
     responses = []
-    for answer in sequences[:, len(prefix):].tolist():
+    for answer in sequences[:, len(prefix) :].tolist():
         if tok.eos_token_id in answer:
-            answer = answer[:answer.index(tok.eos_token_id) + 1]
+            answer = answer[: answer.index(tok.eos_token_id) + 1]
         responses.append(answer)
     return responses
 
@@ -194,16 +207,26 @@ def _file_hash(path):
 def _manifest(args, rows, tasks, model, judge):
     """Record settings and input identities without writing prompts or local paths."""
     keys = ["seed", "epochs", "batch", "lr", "max_length"]
-    keys += {"sft": ["edit_weight", "copy_penalty"], "dpo": ["beta"],
-             "grpo": ["samples", "max_new_tokens", "temperature", "timeout"]}[args.method]
+    keys += {
+        "sft": ["edit_weight", "copy_penalty"],
+        "dpo": ["beta"],
+        "grpo": ["samples", "max_new_tokens", "temperature", "timeout"],
+    }[args.method]
     options = {k: getattr(args, k) for k in keys}
     options["rank"] = model.peft_config["default"].r
     record = {
-        "version": __version__, "method": args.method, "options": options,
-        "device": str(model.device), "dtype": str(model.dtype), "model_type": model.config.model_type,
+        "version": __version__,
+        "method": args.method,
+        "options": options,
+        "device": str(model.device),
+        "dtype": str(model.dtype),
+        "model_type": model.config.model_type,
         "dependencies": {name: version(name) for name in ("torch", "peft", "transformers")},
-        "normalized_rows_sha256": digest(rows), "kinds": dict(Counter(r["kind"] for r in rows)),
-        "parent_adapter_sha256": _file_hash(args.adapter / "adapter_model.safetensors") if args.adapter else None,
+        "normalized_rows_sha256": digest(rows),
+        "kinds": dict(Counter(r["kind"] for r in rows)),
+        "parent_adapter_sha256": _file_hash(args.adapter / "adapter_model.safetensors")
+        if args.adapter
+        else None,
     }
     if tasks:
         ids = sorted({r["id"] for r in rows})
@@ -239,7 +262,7 @@ def run(args, rows, tasks):
     for epoch in range(args.epochs):
         rng.shuffle(data)
         for start in range(0, len(data), args.batch):
-            batch = data[start:start + args.batch]
+            batch = data[start : start + args.batch]
             if args.method == "grpo":
                 samples = []
                 successes = 0
@@ -250,8 +273,12 @@ def run(args, rows, tasks):
                 if samples:
                     grpo_batch(model, optimizer, samples, args)
                     steps += 2
-                stats = {"mixed_groups": len(samples) // args.samples, "groups": len(batch),
-                         "passes": successes, "rollouts": len(batch) * args.samples}
+                stats = {
+                    "mixed_groups": len(samples) // args.samples,
+                    "groups": len(batch),
+                    "passes": successes,
+                    "rollouts": len(batch) * args.samples,
+                }
                 totals.update(stats)
             else:
                 total = 0.0
@@ -266,17 +293,26 @@ def run(args, rows, tasks):
                 step(model, optimizer)
                 steps += 1
                 stats = {"loss": total / len(batch)}
-            print(json.dumps(dict(epoch=epoch + 1, steps=steps, **stats)), file=sys.stderr, flush=True)
+            print(
+                json.dumps(dict(epoch=epoch + 1, steps=steps, **stats)), file=sys.stderr, flush=True
+            )
 
     if not steps:
-        raise ValueError(f"No mixed-reward groups. {totals['passes']}/{totals['rollouts']} rollouts "
-                         "passed. GRPO performed no updates")
+        raise ValueError(
+            f"No mixed-reward groups. {totals['passes']}/{totals['rollouts']} rollouts "
+            "passed. GRPO performed no updates"
+        )
     if any(not torch.isfinite(p).all() for p in params):
         raise FloatingPointError("Non-finite adapter parameters")
     args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
     model.save_pretrained(args.out, safe_serialization=True)
-    result = {"method": args.method, "rows": len(data), "steps": steps,
-              "trainable": sum(p.numel() for p in params), **totals}
+    result = {
+        "method": args.method,
+        "rows": len(data),
+        "steps": steps,
+        "trainable": sum(p.numel() for p in params),
+        **totals,
+    }
     manifest.update(result, adapter_sha256=_file_hash(args.out / "adapter_model.safetensors"))
     dump(args.out / "training.json", manifest)
     return dict(result, out=str(args.out))

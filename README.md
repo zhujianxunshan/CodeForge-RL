@@ -18,7 +18,7 @@ Problems ──► first answers ──► Docker tests ──► one repair on 
 
 ## Try it offline
 
-The core package needs Python 3.9+ and has no runtime dependencies. From a terminal with Git and Python installed, run the following commands.
+The core package needs Python 3.9+ and has no runtime dependencies. For an offline install, download the wheel from [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) and run `python -m pip install --no-index codeforge_rl-0.1.0-py3-none-any.whl` in its directory. To install from source, use Git and Python as follows.
 
 ```bash
 git clone https://github.com/zhujianxunshan/CodeForge-RL.git

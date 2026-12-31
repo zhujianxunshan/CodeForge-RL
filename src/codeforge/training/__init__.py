@@ -16,9 +16,13 @@ def add_arguments(parser):
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--batch", type=int, default=1, help="Rows per optimizer batch")
     parser.add_argument("--lr", type=float, help="Default SFT 1e-4, DPO 4e-5, GRPO 5e-6")
-    parser.add_argument("--max-length", type=int, default=4096, help="Prompt and answer token limit")
+    parser.add_argument(
+        "--max-length", type=int, default=4096, help="Prompt and answer token limit"
+    )
     parser.add_argument("--edit-weight", type=float, default=4.0, help="SFT repair edit weight")
-    parser.add_argument("--copy-penalty", type=float, default=0.02, help="SFT first-divergence penalty")
+    parser.add_argument(
+        "--copy-penalty", type=float, default=0.02, help="SFT first-divergence penalty"
+    )
     parser.add_argument("--beta", type=float, default=0.1, help="DPO scale")
     group = parser.add_argument_group("GRPO")
     group.add_argument("--tasks", type=Path, help="Original tasks JSONL for isolated judging")
@@ -30,7 +34,7 @@ def add_arguments(parser):
 
 
 def _read_training(args):
-    from codeforge.io import case_digest, identities, read_jsonl, load_tasks
+    from codeforge.io import case_digest, identities, load_tasks, read_jsonl
 
     if args.method == "grpo" and not args.tasks:
         raise ValueError("GRPO requires --tasks and an isolated Docker judge")
@@ -78,8 +82,18 @@ def train(args):
         raise ValueError("--model and optional --adapter must be local directories")
     if args.lr is None:
         args.lr = {"sft": 1e-4, "dpo": 4e-5, "grpo": 5e-6}[args.method]
-    for key in ("lr", "rank", "batch", "epochs", "max_length", "max_new_tokens",
-                "temperature", "edit_weight", "beta", "timeout"):
+    for key in (
+        "lr",
+        "rank",
+        "batch",
+        "epochs",
+        "max_length",
+        "max_new_tokens",
+        "temperature",
+        "edit_weight",
+        "beta",
+        "timeout",
+    ):
         value = getattr(args, key)
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"--{key.replace('_', '-')} must be positive and finite")
@@ -89,5 +103,7 @@ def train(args):
     try:
         from .engine import run
     except ImportError as exc:
-        raise RuntimeError("Install the optional training dependencies with pip install '.[train]'") from exc
+        raise RuntimeError(
+            "Install the optional training dependencies with pip install '.[train]'"
+        ) from exc
     return run(args, rows, tasks)

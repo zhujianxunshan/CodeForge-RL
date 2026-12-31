@@ -10,8 +10,14 @@ from itertools import islice, zip_longest
 
 from .io import validate
 
-_SKIP = {tokenize.COMMENT, tokenize.ENDMARKER, tokenize.NEWLINE, tokenize.NL,
-         tokenize.INDENT, tokenize.DEDENT}
+_SKIP = {
+    tokenize.COMMENT,
+    tokenize.ENDMARKER,
+    tokenize.NEWLINE,
+    tokenize.NL,
+    tokenize.INDENT,
+    tokenize.DEDENT,
+}
 _PUBLIC_FAILURES = {"wrong_answer", "runtime_error", "timeout", "output_limit"}
 
 
@@ -48,9 +54,15 @@ def _pairs(positives, negatives, max_ratio, limit):
         if matches:
             key = min(matches)[-1]
             other, rejected, length, _ = available.pop(key)
-            yield dict(kind="first", trial=trial, rejected_trial=other,
-                       target=code, rejected=rejected, target_tokens=size,
-                       rejected_tokens=length)
+            yield {
+                "kind": "first",
+                "trial": trial,
+                "rejected_trial": other,
+                "target": code,
+                "rejected": rejected,
+                "target_tokens": size,
+                "rejected_tokens": length,
+            }
             limit -= 1
 
 
@@ -88,28 +100,33 @@ def _select(trials, max_ratio, limit):
             continue
         if not first["feedback"].strip():
             continue
-        state = dict(kind="repair", trial=trial, code=code, feedback=first["feedback"])
+        state = {"kind": "repair", "trial": trial, "code": code, "feedback": first["feedback"]}
         states.setdefault(key, state)
         repair = row.get("repair")
-        if (fixed and fixed[0] != key and len(labels[fixed[0]]) == 1
-                and repair["status"] == "pass" and repair["public_ok"]):
+        if (
+            fixed
+            and fixed[0] != key
+            and len(labels[fixed[0]]) == 1
+            and repair["status"] == "pass"
+            and repair["public_ok"]
+        ):
             repairs.setdefault(key, dict(state, target=repair["code"]))
 
-    firsts = (dict(kind="first", trial=t, target=c) for t, c, _ in positives.values())
-    mixed = (item for pair in zip_longest(firsts, repairs.values())
-             for item in pair if item is not None)
+    firsts = ({"kind": "first", "trial": t, "target": c} for t, c, _ in positives.values())
+    mixed = (
+        item for pair in zip_longest(firsts, repairs.values()) for item in pair if item is not None
+    )
     yield "sft", islice(mixed, limit)
     yield "dpo", _pairs(positives, negatives, max_ratio, limit)
     yield "grpo", islice(states.values(), limit)
     if not (positives or repairs):
         counts = Counter(row["first"]["status"] for row in trials)
-        yield "review", [dict(reason="no_verified_solution", first_statuses=dict(counts))]
+        yield "review", [{"reason": "no_verified_solution", "first_statuses": dict(counts)}]
 
 
 def build(rows, max_ratio=1.4, per_task=6):
     """Build four deterministic pools from validated trajectories, capped per task."""
-    if (type(max_ratio) not in (int, float) or not math.isfinite(max_ratio)
-            or max_ratio < 1):
+    if type(max_ratio) not in (int, float) or not math.isfinite(max_ratio) or max_ratio < 1:
         raise ValueError("max_ratio must be finite and at least 1")
     if type(per_task) is not int or per_task < 1:
         raise ValueError("per_task must be a positive integer")
@@ -122,7 +139,7 @@ def build(rows, max_ratio=1.4, per_task=6):
     pools = {key: [] for key in ("sft", "dpo", "grpo", "review")}
     for task in sorted(grouped):
         trials = sorted(grouped[task], key=lambda row: row["trial"])
-        common = dict(id=task, problem=trials[0]["problem"], split="train")
+        common = {"id": task, "problem": trials[0]["problem"], "split": "train"}
         if trials[0].get("cases_sha256"):
             common["cases_sha256"] = trials[0]["cases_sha256"]
         for name, items in _select(trials, max_ratio, per_task):
