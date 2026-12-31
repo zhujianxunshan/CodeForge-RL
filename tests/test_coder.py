@@ -3,9 +3,13 @@
 import copy
 import importlib.util
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from codeforge import coder
 from codeforge.cli import configure
@@ -24,6 +28,8 @@ def recipe(name):
 
 replay = recipe("replay")
 compare = recipe("compare")
+with patch.dict("sys.modules", compare=compare):
+    summarize = recipe("summarize")
 predict = recipe("predict")
 prepare = recipe("prepare")
 curate = recipe("curate")
@@ -123,6 +129,76 @@ class PromptTests(unittest.TestCase):
 
 
 class RecipeTests(unittest.TestCase):
+    def test_published_counts_without_install(self):
+        folder = Path(compare.__file__).parent / "results"
+        env = {k: v for k, v in os.environ.items() if k not in {"PYTHONPATH", "PYTHONHOME"}}
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-S",
+                str(folder.parent / "summarize.py"),
+                str(folder / "contest-counts.json"),
+                "--json",
+            ],
+            cwd=folder,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        result = json.loads(proc.stdout)
+        expected = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+        intervals = json.loads((folder / "paired.json").read_text(encoding="utf-8"))
+        for k in ("tasks", "contests", "fixed_tasks", "fixed_contests", "draws", "seed"):
+            self.assertEqual(result["paired"][k], intervals[k])
+        for key, bounds in intervals["ci95_pp"].items():
+            self.assertAlmostEqual(
+                result["paired"]["delta_pp"][key], intervals["delta_pp"][key], places=8
+            )
+            for a, b in zip(result["paired"]["ci95_pp"][key], bounds):
+                self.assertAlmostEqual(a, b, places=8)
+        for name in ("base", "adapter"):
+            for field, source in (
+                ("first", "first_passes"),
+                ("final", "final_passes"),
+                ("covered", "first_covered_tasks"),
+                ("eligible", "visible_failures"),
+                ("fixed", "repair_passes"),
+                ("copies", "copies"),
+            ):
+                self.assertEqual(result[name][field], expected[name][source])
+            self.assertEqual(result[name]["timeouts"], expected[name]["first_statuses"]["timeout"])
+        frozen = expected["adapter_on_base"]
+        self.assertEqual(result["fixed"]["adapter_successes"], frozen["repair_passes"])
+        self.assertAlmostEqual(result["fixed"]["adapter_macro"], frozen["repair_task_macro"])
+        self.assertEqual(result["fixed"]["adapter_copies"], frozen["copies"])
+
+    def test_public_counts_reconstruct_primary_results(self):
+        counts = dict(first=0, greedy=0, attempts=2, eligible=2, fixed=0, timeouts=0, copies=1)
+        row = dict(
+            base=counts,
+            adapter=dict(counts, first=1, eligible=1, fixed=1),
+            adapter_fixed=1,
+            adapter_fixed_copies=0,
+        )
+        result = summarize.aggregate([[row], [row]], 100)
+        self.assertEqual(result["adapter"]["final"], 4)
+        self.assertEqual(result["adapter"]["final_covered"], 2)
+        self.assertEqual(result["paired"]["delta_pp"]["final_coverage"], 100.0)
+        self.assertEqual(result["fixed"]["adapter_macro"], 0.5)
+        self.assertEqual(result["coverage"]["gained"], 2)
+        self.assertIn("2/4 (50.00%)", summarize.display(result))
+        for data in (
+            [],
+            [[]],
+            [[{}]],
+            [[dict(row, adapter_fixed=3)]],
+            [[dict(row, adapter=dict(counts, greedy=1))]],
+            [[dict(row, base=dict(counts, first=True))]],
+        ):
+            with self.assertRaises(ValueError):
+                summarize.aggregate(data, 100)
+
     def test_raw_first_pool_and_verified_self_repairs(self):
         task = dict(TASK, split="train")
         checks = [
@@ -135,6 +211,7 @@ class RecipeTests(unittest.TestCase):
         ]
         data, _ = review.pools(raw, checks, copy.deepcopy(checks), self_repairs=True)
         self.assertEqual([len(data[k]) for k in ("first", "states", "self")], [3, 1, 1])
+        self.assertEqual(data["states"][0]["cases_sha256"], case_digest(task))
         self.assertNotIn("hidden", str(data))
         self.assertEqual(curate.repairs(data["self"], (1, 0, 0))[0]["target"], PASS["code"])
         self.assertEqual(curate.preferences(data["first"], 1)[0]["target"], PASS["code"])
@@ -198,6 +275,17 @@ class RecipeTests(unittest.TestCase):
             }
             dump(path / "00.jsonl", [row], lines=True)
             self.assertEqual(replay.combine(path, inputs, "first"), [row])
+            (path / "run.json").write_text(
+                json.dumps(dict(meta, base_files_sha256="f" * 64)), encoding="ascii"
+            )
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                replay.combine(path, inputs, "first")
+            marker = path / "00.sha256"
+            marker.write_text(predict.file_hash(path / "00.jsonl"), encoding="ascii")
+            self.assertEqual(replay.combine(path, inputs, "first"), [row])
+            marker.write_text("0" * 64, encoding="ascii")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                replay.combine(path, inputs, "first")
             with self.assertRaises(ValueError):
                 replay.combine(path, [dict(inputs[0], problem="other")], "first")
             for wrong in (
@@ -261,6 +349,89 @@ class RecipeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 curate.preferences([good, bad], 1)
 
+    def test_curation_verdicts_survive_conversion(self):
+        good = dict(
+            BASE,
+            kind="first",
+            code="print(2)",
+            status="pass",
+            tokens_out=10,
+            public_ok=True,
+            checks=2,
+        )
+        wrong = dict(good, code="print(3)", status="wrong_answer", public_ok=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            paths = {k: folder / k for k in ("sft", "grpo", "dpo", "tasks", "evidence")}
+            dump(paths["sft"], [REPAIR], lines=True)
+            dump(paths["grpo"], [REPAIR], lines=True)
+            dump(paths["tasks"], [dict(TASK, **BASE)], lines=True)
+            pool = folder / "first"
+            dump(pool, [good, wrong], lines=True)
+            cmd = [
+                curate.__file__,
+                "dpo",
+                "--pool",
+                str(pool),
+                "--limit",
+                "1",
+                "--out",
+                str(paths["dpo"]),
+                "--evidence",
+                str(paths["evidence"]),
+            ]
+            with patch("sys.argv", cmd):
+                curate.main()
+            proofs = read_jsonl(paths["evidence"])
+            self.assertEqual(len(proofs), 1)
+            self.assertNotIn("print(", json.dumps(proofs))
+            self.assertTrue(proofs[0]["rejected"]["confirmed"])
+            stats = prepare.convert(paths, folder / "result")
+            self.assertTrue(stats["verified_generation_lengths"])
+            self.assertEqual(stats["hidden_only_negatives"], 0)
+            with patch("sys.argv", cmd), self.assertRaises(SystemExit), patch("sys.stderr"):
+                curate.main()
+            self.assertEqual(read_jsonl(paths["evidence"]), proofs)
+
+    def test_preference_proof_rejects_altered_lengths_and_labels(self):
+        good = dict(
+            BASE,
+            kind="first",
+            code="print(2)",
+            status="pass",
+            tokens_out=10,
+            public_ok=True,
+            checks=2,
+        )
+        hidden = dict(good, code="print(1)", status="wrong_answer", tokens_out=11, checks=1)
+        proofs = []
+        pairs = curate.preferences([hidden, good], 1, evidence=proofs)
+        self.assertEqual(prepare.pair_evidence(pairs, proofs), 1)
+        self.assertFalse(proofs[0]["rejected"]["confirmed"])
+        for key, value in (
+            ("tokens_out", 12),
+            ("ast_sha", "0" * 64),
+            ("code_sha", "0" * 64),
+            ("public_ok", False),
+            ("status", "pass"),
+            ("confirmed", 1),
+        ):
+            altered = copy.deepcopy(proofs)
+            altered[0]["rejected"][key] = value
+            with self.assertRaises(ValueError):
+                prepare.pair_evidence(pairs, altered)
+        with self.assertRaises(ValueError):
+            prepare.pair_evidence([dict(pairs[0], target_tokens=9)], proofs)
+        with self.assertRaises(ValueError):
+            prepare.pair_evidence(pairs * 2, proofs * 2)
+        left = []
+        with self.assertRaises(ValueError):
+            curate.preferences([good, hidden], 2, evidence=left)
+        self.assertEqual(left, [])
+        conflicting = dict(hidden, code="print( 2 )")
+        with self.assertRaises(ValueError):
+            curate.preferences([good, conflicting, hidden], 1)
+
     def test_prepare_and_overlap_guards(self):
         with tempfile.TemporaryDirectory() as d:
             here = Path(d)
@@ -278,6 +449,13 @@ class RecipeTests(unittest.TestCase):
             self.assertEqual(result["rows"], {"sft": 1, "grpo": 1, "dpo": 1})
             self.assertFalse(result["verified_generation_lengths"])
             self.assertIn("cases_sha256", read_jsonl(here / "out/grpo.jsonl")[0])
+            (here / "grpo").write_text(
+                json.dumps(dict(REPAIR, cases_sha256="0" * 64)), encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ValueError, "original judged failure"):
+                prepare.convert(paths, here / "wrong-cases")
+            self.assertFalse((here / "wrong-cases").exists())
+            (here / "grpo").write_text(json.dumps(REPAIR), encoding="utf-8")
             hold = here / "hold"
             dump(hold, [dict(TASK, problem=BASE["problem"])], lines=True)
             with self.assertRaises(ValueError):
@@ -303,6 +481,9 @@ class RecipeTests(unittest.TestCase):
         }
         null = copy.deepcopy(row)
         null["adapter"]["first"] = 0
+        with self.assertRaisesRegex(ValueError, "Impossible"):
+            compare.bootstrap([[row, row], [null]], 100, 17)
+        null["adapter"]["greedy"] = 0
         stats = compare.bootstrap([[row, row], [null]], 100, 17)
         self.assertAlmostEqual(stats["delta_pp"]["first_rate"], 200 / 3)
         self.assertNotIn("fixed_repair_macro", stats["delta_pp"])

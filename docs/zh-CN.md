@@ -16,7 +16,18 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持单�
 
 **Built with Qwen**。约 14 MB 的 CodeForge-Coder-3B 是原项目最终的 LoRA 适配器，叠加到 Qwen2.5-Coder-3B-Instruct 上即可使用。它先学习修复错误，再用 GRPO 按执行结果训练，最后通过 2,048 对独立首答做偏好训练。按[基座许可](https://huggingface.co/shiyunliu/CodeForge-Coder-3B/blob/main/LICENSE.txt)，模型仅供非商业研究和评测。
 
-使用 `--profile coder-3b` 可以复用原实验的提示词、代码块起始标记和训练设置。想先了解文件格式和评测结果，也可以直接运行下面的离线演示。
+使用 `--profile coder-3b` 可以复用原实验的提示词、代码块起始标记和训练设置。
+
+### 109 道题上，模型进步在哪里？
+
+同一批 109 道 Codeforces 题，每题首答 9 次。基座通过 45/981 次，适配器通过 **79/981** 次，允许修复一次后分别通过 45 和 **90** 次。适配器首答超时也从 36 次升到 109 次。单独让两个模型修复基座的 854 次公开失败，基座修对 0 次，适配器修对 12 次。[中文报告](../recipes/codeforge-coder-3b/results/zh-CN.md)列出了覆盖题数、题均修复率和不确定性。
+
+下载源码后，在仓库根目录执行以下命令，即可从匿名数据复算表格和 95% 区间。只需要 Python 3.9 及以上版本。
+
+```bash
+R=recipes/codeforge-coder-3b
+python3 "$R/summarize.py" "$R/results/contest-counts.json"
+```
 
 ## 一次离线体验
 

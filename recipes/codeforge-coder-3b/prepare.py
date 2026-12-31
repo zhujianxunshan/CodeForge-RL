@@ -8,6 +8,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+from codeforge.build import _signature
 from codeforge.io import case_digest, dump, identities, load_tasks
 
 # Missing split tags are accepted only for the archived inputs with these exact digests.
@@ -43,26 +44,42 @@ def read(path, key):
     return rows, checksum
 
 
-def pair_evidence(pairs, proofs):
+def pair_evidence(pairs, proofs, *, archived=False):
     """Check program hashes, recorded verdicts, original generation lengths and uniqueness."""
     if len(proofs) != len(pairs):
         raise ValueError("One evidence record is required per DPO pair")
-    seen = set()
+    seen, parsed = set(), set()
     for r, evidence in zip(pairs, proofs):
         if r["id"] != evidence["id"] or sha(r["problem"].encode()) != evidence["problem_sha"]:
             raise ValueError("Pair evidence belongs to a different problem")
         lengths = []
         for key, status in (("target", "pass"), ("rejected", "wrong_answer")):
             item = evidence[key]
+            signature = _signature(r[key])
+            # The exact legacy files used a Python version with a different AST dump.
+            # Always check uniqueness again with the current parser.
+            if not signature or signature[0] in parsed:
+                raise ValueError("Invalid or duplicate DPO program")
+            if not archived and signature[0].hex() != item.get("ast_sha"):
+                raise ValueError("DPO syntax digest mismatch. Use the selector's Python version")
+            parsed.add(signature[0])
             if (
                 item["status"] != status
                 or type(item["public_ok"]) is not bool
+                or type(item.get("confirmed")) is not bool
                 or (key == "target" and not item["public_ok"])
                 or ((key == "target" or not item["public_ok"]) and item["confirmed"] is not True)
                 or item["code_sha"] != sha(r[key].encode())
                 or item["ast_sha"] in seen
                 or type(item["tokens_out"]) is not int
                 or not 1 <= item["tokens_out"] <= 768
+                or (
+                    key + "_tokens" in r
+                    and (
+                        type(r[key + "_tokens"]) is not int
+                        or r[key + "_tokens"] != item["tokens_out"]
+                    )
+                )
             ):
                 raise ValueError("Invalid or reused DPO evidence")
             lengths.append(item["tokens_out"])
@@ -152,7 +169,10 @@ def convert(paths, output, heldout=None):
         "verified_generation_lengths": False,
     }
     if "evidence" in inputs:
-        stats["hidden_only_negatives"] = pair_evidence(data["dpo"], inputs["evidence"])
+        original = all(hashes[k] == ARCHIVE[k] for k in ("dpo", "evidence"))
+        stats["hidden_only_negatives"] = pair_evidence(
+            inputs["dpo"], inputs["evidence"], archived=original
+        )
         stats["verified_generation_lengths"] = True
     if hashes == ARCHIVE and (
         stats["rows"] != {"sft": 8192, "grpo": 384, "dpo": 2048}
@@ -170,8 +190,11 @@ def convert(paths, output, heldout=None):
         taskfile = stage / "tasks.jsonl"
         dump(taskfile, grpo_tasks(inputs["tasks"], data["grpo"]), lines=True)
         cases = {r["id"]: case_digest(r) for r in load_tasks(taskfile)}
-        for r in data["grpo"]:
-            r["cases_sha256"] = cases[r["id"]]
+        for r, state in zip(data["grpo"], inputs["grpo"]):
+            fingerprint = cases[r["id"]]
+            if "cases_sha256" in state and state["cases_sha256"] != fingerprint:
+                raise ValueError("GRPO cases differ from the original judged failure")
+            r["cases_sha256"] = fingerprint
         for k, v in data.items():
             dump(stage / (k + ".jsonl"), v, lines=True)
         dump(stage / "audit.json", stats)

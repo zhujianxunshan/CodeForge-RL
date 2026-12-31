@@ -1,6 +1,7 @@
 """Move only allowlisted records between the inference machine and trusted judge."""
 
 import argparse
+import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -93,7 +94,17 @@ def combine(directory, inputs, stage):
     result = []
     for i in range(config["trials"]):
         expected = {r["id"] for r in inputs if stage == "first" or r["trial"] == i}
-        records = read_jsonl(directory / f"{i:02}.jsonl")
+        path = directory / f"{i:02}.jsonl"
+        marker = path.with_suffix(".sha256")
+        # Older runs predate the per-trial digests. Current exports must include them.
+        require_marker = "base_files_sha256" in config or marker.exists()
+        if require_marker and (
+            not marker.is_file()
+            or hashlib.sha256(path.read_bytes()).hexdigest()
+            != marker.read_text(encoding="ascii").strip()
+        ):
+            raise ValueError(f"Missing or mismatched checksum in trial {i}")
+        records = read_jsonl(path)
         check_part(records, expected, i, stage, config["budget"])
         result.extend(
             {k: r[k] for k in ("id", "trial", stage, "tokens_out", "stop")} for r in records

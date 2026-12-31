@@ -69,7 +69,7 @@ def pools(predictions, original, repeat, *, self_repairs=False):
         if not eligible(result) or not result["feedback"].strip():
             continue
         state = dict(description, kind="repair", code=result["code"], feedback=result["feedback"])
-        states.setdefault(x["id"], state)
+        states.setdefault(x["id"], dict(state, cases_sha256=x["cases_sha256"]))
         if self_repairs and x.get("repair") is not None:
             retry = x["repair"]
             if (

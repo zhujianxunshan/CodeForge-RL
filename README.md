@@ -22,6 +22,17 @@ Problems ──► first answers ──► Docker tests ──► one repair on 
 
 **Built with Qwen.** Load the 14 MB PEFT adapter once on Qwen2.5-Coder-3B-Instruct. The original experiment trained it on execution-verified repairs, sampled new corrections with GRPO, then used 2,048 pairs of first answers for DPO. The recipe shows how to run the released checkpoint, prepare your own data and compare two models on identical failures. The adapter and base are for non-commercial research and evaluation under the [Qwen Research License](https://huggingface.co/shiyunliu/CodeForge-Coder-3B/blob/main/LICENSE.txt).
 
+### What changed on 109 Codeforces problems?
+
+On a replay of 85 contests, the adapter passed **79/981 first attempts**, up from 45/981. After one allowed repair, it passed **90/981**. It also timed out more often, from 36 to 109 first attempts. Both models saw the same 854 failures in a separate repair test. The base fixed none and the adapter fixed 12. See the [paired report and limitations](recipes/codeforge-coder-3b/results/README.md).
+
+Recalculate the table and 95% intervals from anonymous contest counts with only Python 3.9+ in a source checkout.
+
+```bash
+R=recipes/codeforge-coder-3b
+python3 "$R/summarize.py" "$R/results/contest-counts.json"
+```
+
 ## Try it offline
 
 The core package needs Python 3.9+ and has no runtime dependencies. For an offline install, download the wheel from [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) and run `python -m pip install --no-index codeforge_rl-0.2.0-py3-none-any.whl` in its directory. To install from source, use Git and Python as follows.

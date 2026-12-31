@@ -81,7 +81,19 @@ def repairs(rows, counts=(2048, 2048, 4096)):
     return result
 
 
-def preferences(rows, limit=2048, rounds=6):
+def _verdict(row, syntax):
+    """Keep the supplied judgment and generation length, never the tests or feedback."""
+    return {
+        "status": row["status"],
+        "public_ok": row["public_ok"],
+        "confirmed": row["checks"] >= 2,
+        "tokens_out": row["tokens_out"],
+        "code_sha": _hash(row["code"]),
+        "ast_sha": syntax.hex(),
+    }
+
+
+def preferences(rows, limit=2048, rounds=6, *, evidence=None):
     """Cost-match pre-screened first attempts by generated length and hidden-only errors."""
     _check(rows, ("code",))
     if min(limit, rounds) < 1:
@@ -113,6 +125,9 @@ def preferences(rows, limit=2048, rounds=6):
     edges = defaultdict(list)
     for task, (bad, good) in groups.items():
         for i, x in good.items():
+            if i in bad:
+                # The same program cannot supply a positive if its verdict was unstable.
+                continue
             for j, y in bad.items():
                 n, m = x["tokens_out"], y["tokens_out"]
                 if j in positive or 5 * max(n, m) > 7 * min(n, m):
@@ -122,6 +137,7 @@ def preferences(rows, limit=2048, rounds=6):
         edges[task].sort()
     taken = set()
     result = []
+    proofs = []
     for turn in range(rounds):
         for key in sorted(edges, key=lambda k: _hash(f"pair1 {turn} {k}")):
             for _, _, _, i, j in edges[key]:
@@ -141,8 +157,20 @@ def preferences(rows, limit=2048, rounds=6):
                         rejected_tokens=y["tokens_out"],
                     )
                 )
+                if evidence is not None:
+                    proofs.append(
+                        {
+                            "id": key,
+                            "split": "train",
+                            "problem_sha": _hash(x["problem"]),
+                            "target": _verdict(x, i),
+                            "rejected": _verdict(y, j),
+                        }
+                    )
                 taken.update((i, j))
                 if len(result) == limit:
+                    if evidence is not None:
+                        evidence.extend(proofs)
                     return result
                 break
     raise ValueError(f"Found {len(result)} distinct pairs, need {limit}")
@@ -166,14 +194,26 @@ def main():
         else:
             cmd.add_argument("--limit", type=int, default=2048)
             cmd.add_argument("--rounds", type=int, default=6)
+            cmd.add_argument(
+                "--evidence", type=Path, help="New JSONL of aligned verdicts, lengths and hashes"
+            )
     args = p.parse_args()
+    proof_path = getattr(args, "evidence", None)
+    if proof_path is not None:
+        if proof_path.resolve() == args.out.resolve() or proof_path.exists():
+            p.error("--evidence needs a distinct, unused file")
+        if not proof_path.parent.is_dir():
+            p.error("Create the evidence directory first")
     rows = read_jsonl(args.pool)
+    proofs = [] if proof_path is not None else None
     selected = (
         repairs(rows, args.counts)
         if args.stage == "sft"
-        else preferences(rows, args.limit, args.rounds)
+        else preferences(rows, args.limit, args.rounds, evidence=proofs)
     )
     dump(args.out, selected, lines=True)
+    if proof_path is not None:
+        dump(proof_path, proofs, lines=True)
     print(
         f"Selected {len(selected)} {args.stage} rows over {len({r['id'] for r in selected})} tasks"
     )

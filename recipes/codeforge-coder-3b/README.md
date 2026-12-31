@@ -4,6 +4,15 @@
 
 Use this recipe to try a real adapter, collect comparable solutions and repairs, or train a new adapter on your own data. The published checkpoint is the original research model `dpo43` converted to PEFT. CodeForge-RL implements the training objectives and evaluates those existing weights. The model and base are restricted to non-commercial research and evaluation under the [Qwen Research License](https://huggingface.co/shiyunliu/CodeForge-Coder-3B/blob/main/LICENSE.txt). The toolkit's MIT license covers the software.
 
+## Inspect the results first
+
+The [109-task report](results/README.md) separates first answers, one allowed retry and repairs of identical failures. Run this offline at the repository root with Python 3.9+ to verify the published rates and intervals.
+
+```bash
+R=recipes/codeforge-coder-3b
+python3 "$R/summarize.py" "$R/results/contest-counts.json"
+```
+
 ## Start with the released weights
 
 Run these commands in Bash at the root of a source checkout. Install PyTorch 2.10.0 for your device first. The reference inference environment used CUDA 12.8 and a 40 GB A100 per model process. The core commands work offline once the files are local. Download the model only after reviewing its license.
@@ -82,6 +91,7 @@ codeforge evaluate --baseline "$D/base-judged.jsonl" --input "$D/fixed-judged.js
     --out "$D/fixed-repair"
 python "$R/compare.py" --base "$D/base-judged.jsonl" --adapter "$D/adapter-judged.jsonl" \
     --fixed "$D/fixed-judged.jsonl" --out "$D/aggregate"
+python "$R/summarize.py" "$D/aggregate/contest-counts.json"
 ```
 
 This full comparison assumes both models have observable failures. For a perfect run or one with only hidden failures, report first answers using `codeforge evaluate`. A fixed repair estimate requires eligible observations. For other problem ID schemes, use the standard [task-level paired report](../../docs/evaluation.md).

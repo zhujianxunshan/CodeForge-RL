@@ -8,12 +8,57 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from codeforge.io import dump, read_jsonl, validate
-from codeforge.metrics import report
-from codeforge.pipeline import eligible
+FIELDS = {"first", "greedy", "attempts", "eligible", "fixed", "copies", "timeouts"}
+
+
+def _check(row):
+    if not isinstance(row, dict) or set(row) != FIELDS:
+        raise ValueError("Expected one complete set of counters per task and model")
+    if any(type(v) is not int or v < 0 for v in row.values()):
+        raise ValueError("Expected nonnegative integer counts")
+    possible = row["attempts"] - row["first"]
+    if (
+        row["attempts"] < 1
+        or row["greedy"] > min(1, row["first"])
+        or row["first"] - row["greedy"] >= row["attempts"]
+        or max(row["timeouts"], row["eligible"]) > possible
+        or max(row["copies"], row["fixed"]) > row["eligible"]
+    ):
+        raise ValueError("Impossible first or repair counts")
+
+
+def validate_counts(groups):
+    if not isinstance(groups, list) or not groups:
+        raise ValueError("Expected a nonempty list of contests")
+    n = None
+    for block in groups:
+        if not isinstance(block, list) or not block:
+            raise ValueError("Empty or malformed contest block")
+        for row in block:
+            if not isinstance(row, dict) or set(row) != {
+                "base",
+                "adapter",
+                "adapter_fixed",
+                "adapter_fixed_copies",
+            }:
+                raise ValueError("Unexpected count fields")
+            for name in ("base", "adapter"):
+                _check(row[name])
+                if n is None:
+                    n = row[name]["attempts"]
+                if row[name]["attempts"] != n:
+                    raise ValueError("Unequal sampling budgets")
+            if any(
+                type(row[k]) is not int or not 0 <= row[k] <= row["base"]["eligible"]
+                for k in ("adapter_fixed", "adapter_fixed_copies")
+            ):
+                raise ValueError("Invalid fixed-repair counts")
 
 
 def _group(rows, trials):
+    from codeforge.io import validate
+    from codeforge.pipeline import eligible
+
     tasks = defaultdict(dict)
     for r in validate(rows):
         if r["split"] != "test" or not r.get("cases_sha256"):
@@ -52,6 +97,8 @@ def _counts(rows):
 
 def paired(base, candidate, fixed, trials):
     """Return only anonymous counts. Never include an ID, source program or test in exports."""
+    from codeforge.metrics import report
+
     a, b, c = (_group(rows, trials) for rows in (base, candidate, fixed))
     own = report(candidate, base)["splits"]["test"]
     same = report(fixed, base)["splits"]["test"]
@@ -90,7 +137,7 @@ def _percentile(values, q):
 
 
 def _block(rows):
-    first = final = coverage = timeout = count = greedy = 0
+    first = final = coverage = final_coverage = timeout = count = greedy = 0
     fixed = copies = 0.0
     for row in rows:
         a, b = row["base"], row["adapter"]
@@ -100,21 +147,23 @@ def _block(rows):
         first += (b["first"] - a["first"]) / n
         final += (b["first"] + b["fixed"] - a["first"] - a["fixed"]) / n
         coverage += bool(b["first"]) - bool(a["first"])
+        final_coverage += bool(b["first"] + b["fixed"]) - bool(a["first"] + a["fixed"])
         greedy += b["greedy"] - a["greedy"]
         timeout += (b["timeouts"] - a["timeouts"]) / n
         if a["eligible"]:
             fixed += (row["adapter_fixed"] - a["fixed"]) / a["eligible"]
             copies += (row["adapter_fixed_copies"] - a["copies"]) / a["eligible"]
             count += 1
-    return len(rows), first, final, coverage, greedy, timeout, count, fixed, copies
+    return len(rows), first, final, coverage, greedy, timeout, count, fixed, copies, final_coverage
 
 
 def _deltas(sample):
-    n, a, b, c, d, e, m, f, g = map(sum, zip(*sample))
+    n, a, b, c, d, e, m, f, g, h = map(sum, zip(*sample))
     out = dict(
         first_rate=100 * a / n,
         final_rate=100 * b / n,
         coverage=100 * c / n,
+        final_coverage=100 * h / n,
         greedy_first=100 * d / n,
         first_timeout_rate=100 * e / n,
     )
@@ -127,6 +176,7 @@ def bootstrap(contests, draws=10000, seed=17):
     """Resample whole contests. Divide by the number of eligible tasks in each draw."""
     if not contests or any(not c for c in contests) or not 100 <= draws <= 10000:
         raise ValueError("Expected contest groups and 100 to 10000 draws")
+    validate_counts(contests)
     blocks = [_block(c) for c in contests]
     rng = random.Random(seed)
     values = defaultdict(list)
@@ -171,6 +221,8 @@ def main():
     else:
         if not all(sources) or not args.out or args.trials < 1:
             p.error("Supply --base, --adapter, --fixed, --out and a positive number of trials")
+        from codeforge.io import dump, read_jsonl
+
         counts, metrics = paired(*(read_jsonl(f) for f in sources), args.trials)
         args.out.mkdir(parents=True, exist_ok=False)
         dump(args.out / "contest-counts.json", counts)

@@ -1,0 +1,62 @@
+{
+  "ci95_pp": {
+    "coverage": [
+      -0.9523809523809523,
+      6.838235294117638
+    ],
+    "final_coverage": [
+      1.9801980198019802,
+      12.871287128712872
+    ],
+    "final_rate": [
+      1.5732546705998034,
+      8.405862384123253
+    ],
+    "first_rate": [
+      0.6944444444444444,
+      7.226760859841607
+    ],
+    "first_timeout_rate": [
+      4.519774011299434,
+      10.829125702507516
+    ],
+    "fixed_copy_macro": [
+      -89.49190980022371,
+      -84.3210603054353
+    ],
+    "fixed_repair_macro": [
+      0.31247566199376947,
+      5.6726486091069415
+    ],
+    "greedy_first": [
+      -1.6810283435408058,
+      7.758620689655173
+    ]
+  },
+  "contests": 85,
+  "delta_pp": {
+    "coverage": 2.7522935779816513,
+    "final_coverage": 7.339449541284404,
+    "final_rate": 4.587155963302752,
+    "first_rate": 3.4658511722731906,
+    "first_timeout_rate": 7.441386340468909,
+    "fixed_copy_macro": -86.93851060673492,
+    "fixed_repair_macro": 2.610517727340157,
+    "greedy_first": 2.7522935779816513
+  },
+  "draws": 10000,
+  "fixed_contests": 83,
+  "fixed_tasks": 107,
+  "seed": 17,
+  "tasks": 109,
+  "usable_draws": {
+    "coverage": 10000,
+    "final_coverage": 10000,
+    "final_rate": 10000,
+    "first_rate": 10000,
+    "first_timeout_rate": 10000,
+    "fixed_copy_macro": 10000,
+    "fixed_repair_macro": 10000,
+    "greedy_first": 10000
+  }
+}

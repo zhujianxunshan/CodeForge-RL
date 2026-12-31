@@ -1,0 +1,32 @@
+{
+  "base-hidden": {
+    "cases": 6,
+    "rerun_status": {
+      "timeout": 6
+    },
+    "same_status_and_group": 6
+  },
+  "base-public": {
+    "cases": 6,
+    "rerun_status": {
+      "runtime_error": 1,
+      "timeout": 5
+    },
+    "same_status_and_group": 5
+  },
+  "dpo-hidden": {
+    "cases": 6,
+    "rerun_status": {
+      "runtime_error": 2,
+      "timeout": 4
+    },
+    "same_status_and_group": 4
+  },
+  "dpo-public": {
+    "cases": 6,
+    "rerun_status": {
+      "timeout": 6
+    },
+    "same_status_and_group": 6
+  }
+}

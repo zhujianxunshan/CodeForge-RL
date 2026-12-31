@@ -84,9 +84,9 @@ codeforge judge --tasks "$TASKS" --input runs/with-repairs.jsonl --out runs/scor
 codeforge build-data --input runs/scored.jsonl --out runs/train
 ```
 
-The last judge call checks first programs again. For a single-machine workflow, `codeforge run` combines generation, judging and repair while scoring the first program only once. All four collection commands support `--resume`. Generation accepts `--adapter`, `--device cpu|cuda|mps|auto`, `--temperature`, `--seed` and `--max-new-tokens`. A temperature of zero is greedy. Repeating greedy trials usually gives identical results.
+The last judge call checks first programs again. To freeze trusted first verdicts and run only the retries, add `--first-verdicts runs/first-scored.jsonl` to that call. This is the [recommended option for a fixed-failure comparison](evaluation.md). For a single-machine workflow, `codeforge run` combines generation, judging and repair while scoring the first program only once. All four collection commands support `--resume`. Generation accepts `--adapter`, `--device cpu|cuda|mps|auto`, `--temperature`, `--seed` and `--max-new-tokens`. A temperature of zero is greedy. Repeating greedy trials usually gives identical results.
 
-The model sees the problem only on first attempts. A repair includes the original code and the first public failure. The parser accepts one complete Python fence or unfenced source. A completion missing EOS, containing malformed fences or exceeding 128 KiB becomes an empty program with an invalid verdict. Keep enough context for both prompt and generation.
+The model sees the problem only on first attempts. A repair includes the original code and the first public failure. The default parser accepts one complete Python fence or unfenced source. A completion missing EOS, containing malformed fences or exceeding 128 KiB becomes an empty program with an invalid verdict. The [`coder-3b` profile](../recipes/codeforge-coder-3b/README.md) starts the Python fence in the prompt and accepts the first closing fence or model end token. Keep enough context for both prompt and generation.
 
 ## Recover after interruption
 

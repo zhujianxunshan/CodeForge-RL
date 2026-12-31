@@ -6,6 +6,15 @@
 
 这里公开的是原项目最终的 `dpo43` 检查点，已转成 PEFT LoRA。CodeForge 提供兼容的训练流程、数据整理工具和独立回测。基座与适配器仅供非商业研究或评测，见 [Qwen Research License](https://huggingface.co/shiyunliu/CodeForge-Coder-3B/blob/main/LICENSE.txt)。模型仓库只包含最终适配器及说明。工具代码使用 MIT 许可。
 
+## 先看已有结果
+
+[109 道题的回测报告](results/zh-CN.md)分别列出独立解题、允许修一次和修复同一批错误的结果。下载源码后在仓库根目录运行以下命令即可复算表格和区间，只需要 Python 3.9 或以上版本。
+
+```bash
+R=recipes/codeforge-coder-3b
+python3 "$R/summarize.py" "$R/results/contest-counts.json"
+```
+
 ## 先试一次生成
 
 在仓库根目录运行。建议单独建立 Python 环境，先安装与设备匹配的 PyTorch 2.10.0。正式回测使用支持 BF16 的 A100。下面的示例只生成一份程序，不执行生成代码。
@@ -44,6 +53,10 @@ codeforge generate --model "$BASE" --adapter "$LORA" --profile coder-3b \
 如果要换成自己的数据，请先取得使用许可，按题目、比赛和相似内容划分训练集、开发集和测试集。`curate.py` 从已验证的训练候选池抽取指定比例的修复样本和同题偏好对。`prepare.py` 将筛选后的 JSONL 或压缩 JSONL 转为统一格式，检查重复、数据划分、用例和可选判题证据。具体字段及命令见[数据准备](data.md)。公开仓库不含原始题面、历史提交、训练行或隐藏用例。
 
 如果使用 CodeForge 自己采集训练样本，可以先用同一套环境独立判题两次。运行 [`review.py`](data.md#start-from-codeforge-outputs) 核对程序、用例摘要和两次判定，导出稳定的首答候选与可见失败。若两份记录还保留了同一个模型的修复尝试，可加 `--self-repairs` 导出两次都通过的自修复样本。
+
+如果没有历史提交，可先跑[小规模示例](data.md#start-from-codeforge-outputs)。同一模型生成首答和修复程序，判题端分别执行两次。从重复判定一致的候选中各取一条修复和一对正误首答，再用 `--batch 1` 验证训练流程。若样本不足，筛选程序会报告缺口。在线 GRPO 还需要同组采样中同时出现成功和失败。
+
+`curate.py dpo --evidence` 会把与每个偏好对匹配的判定、生成长度和程序摘要另存为 JSONL。传给 `prepare.py --evidence` 后，程序会检查题面、正误标签、长度、代码和语法树。两步请使用相同的 Python 次版本。该文件只记录已有判题结果。
 
 ## 怎样训练
 
