@@ -17,6 +17,8 @@ P1 and P2 preserve historical training labels. We found disagreements when execu
 
 Read the development results for [P1, changing the loss](../results/preferences/README.md) and [P2, adding public feedback](../results/conditioning/README.md). Both include per-seed counts and transitions on identical failed programs.
 
+For [P3's data audit](../results/anchor/data-audit.json), we ran 7,623 distinct programs on 563 recovered training problems. This removed 5 of 1,984 repair rows and 45 of 2,048 preference pairs. Restricting both pools to eligible training problems and dropping incomplete batches left 1,824 repairs and 1,840 pairs. The [rebuild script](../../../examples/verified_preferences.py) reproduced each training file byte for byte from the local verdicts. A disagreement with a historical label can reflect a change in the available tests.
+
 A separate [overlap audit](../results/overlap/README.md) checks the fixed splits without using predictions or changing the catalogs.
 
 ## Which difference matters most?

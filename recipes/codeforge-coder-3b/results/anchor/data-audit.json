@@ -1,0 +1,73 @@
+{
+  "audit": {
+    "dpo": {
+      "kept": 2003,
+      "reasons": {
+        "rejected_pass": 26,
+        "rejected_runtime_error": 4,
+        "target_failed": 15
+      },
+      "removed": 45,
+      "rows": 2048
+    },
+    "sft": {
+      "kept": 1979,
+      "reasons": {
+        "no_public_failure": 2,
+        "target_failed": 3
+      },
+      "removed": 5,
+      "rows": 1984
+    }
+  },
+  "checked": 7623,
+  "dpo": {
+    "duplicates": 0,
+    "excluded": 157,
+    "rows": 1840,
+    "source_rows": 2003,
+    "steps": 115,
+    "tail": 6,
+    "tasks": 458
+  },
+  "eligible_recovered_tasks": 519,
+  "historical_tasks": 563,
+  "outcomes": {
+    "chosen": {
+      "pass": 2033,
+      "runtime_error": 2,
+      "timeout": 11,
+      "wrong_answer": 2
+    },
+    "corrected": {
+      "pass": 1977,
+      "runtime_error": 2,
+      "timeout": 1
+    },
+    "errors": {
+      "pass": 2,
+      "runtime_error": 482,
+      "wrong_answer": 1063
+    },
+    "rejected": {
+      "pass": 26,
+      "runtime_error": 4,
+      "wrong_answer": 2018
+    }
+  },
+  "repair_prompts": {
+    "first": 0,
+    "mixed": 848,
+    "public": 1696
+  },
+  "sft": {
+    "duplicates": 0,
+    "excluded": 152,
+    "rows": 1824,
+    "source_rows": 1979,
+    "steps": 57,
+    "tail": 3,
+    "tasks": 465
+  },
+  "train_tasks": 1778
+}
