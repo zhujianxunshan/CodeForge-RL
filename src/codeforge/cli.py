@@ -6,7 +6,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, import_data, training, verify_data
+from . import __version__, import_data, solutions, training, verify_data
 from .build import SFT_SOURCES, write_pools
 from .catalog import import_contests
 from .io import RETRY_STRATEGIES, dump, load_tasks, read_jsonl
@@ -110,6 +110,12 @@ def configure():
     import_data.add_arguments(
         commands.add_parser(
             "import-data", help="Import JSON, JSONL, CSV or Parquet programming tasks"
+        )
+    )
+    solutions.add_arguments(
+        commands.add_parser(
+            "import-solutions",
+            help="Stage supplied training solutions and optional model attempts for judging",
         )
     )
     convert = commands.add_parser(
@@ -310,6 +316,8 @@ def dispatch(args):
         return {s: sum(t["split"] == s for t in tasks) for s in ("train", "dev", "test")}
     if args.command == "import-data":
         return import_data.run(args)
+    if args.command == "import-solutions":
+        return solutions.run(args)
     if args.command == "import-codecontests":
         sources = {s: getattr(args, s) for s in ("train", "dev", "test") if getattr(args, s)}
         return import_contests(sources, args.out, args.include_generated, args.limit)

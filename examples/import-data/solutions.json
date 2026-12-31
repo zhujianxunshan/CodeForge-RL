@@ -1,0 +1,4 @@
+[
+  {"id": "1", "problem": "A printer uses 4 drops of ink per label. Read the integer number of labels and print the total number of drops.", "solution": ["print(4 * int(input()))", "print(3 * int(input()))"]},
+  {"id": "2", "problem": "Read an integer number of minutes since midnight in the range 0 to 1439. Print the hour and minute as two space-separated integers.", "solution": ["print(*divmod(int(input()), 60))", "print(*divmod(int(input()), 59))"]}
+]

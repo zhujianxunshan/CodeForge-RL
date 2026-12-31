@@ -37,6 +37,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | Starting point | What to run |
 | --- | --- |
 | JSON, JSONL, CSV or Parquet problems | [Import and validate the catalog](docs/import-data.md) |
+| Problems with supplied Python solutions | [Judge training solutions alongside model attempts](docs/import-data.md#use-solutions-already-in-the-dataset) |
 | Existing SFT, DPO or GRPO files | [Recheck training labels against executable tests](docs/verify-data.md) |
 | A local model and problems | [Collect attempts, train adapters and compare stages](docs/experiments.md#start-from-a-task-catalog) |
 | Prepared SFT and DPO files for your own chat model | [Generic configuration](examples/experiments/generic.json) with [3B and 7B checks](recipes/codeforge-coder-3b/results/generic/README.md) |
@@ -157,7 +158,7 @@ The [experiment check](examples/check_experiment.sh) also exercises staged recov
 
 ## Scope and safety
 
-- Single-device LoRA training for compatible local causal language models. The CLI accepts local safetensors weights. No hosted model service or distributed trainer is required.
+- Compatible local causal language models in safetensors format. SFT and preference training support one or more devices on one node. Online GRPO and generation use one device per process.
 - Python 3 programs using the standard library, stdin and stdout. The judge compares whitespace-separated output tokens. Interactive problems and special checkers need a different judge.
 - Use a disposable judge host or VM for generated programs. Docker shares a kernel with its host. CodeForge never falls back to running submitted programs directly on the host. Read the [isolation limits](docs/judge.md#operating-boundaries).
 - The repository contains code and original teaching fixtures. Obtain models, external datasets and submission rights separately. The historical experiments and their measurements live in [CodeRepair-PostTraining](https://github.com/zhujianxunshan/CodeRepair-PostTraining).

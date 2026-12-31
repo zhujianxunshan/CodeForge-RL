@@ -15,6 +15,38 @@ codeforge validate --tasks study/tasks.jsonl
 
 Expect two training tasks, one dev task and one test task, with four public and eight hidden cases in total. The [mapping](../examples/import-data/mapping.json) extracts nested fields from [these tasks](../examples/import-data/problems.json) and converts `validation` to `dev`. Replace the examples with your own data in a new directory. Put a compatible local model in `study/models/base` and run `codeforge experiment --config study/experiment.json --dry-run` to inspect the plan.
 
+## Use solutions already in the dataset
+
+A small base model can produce several wrong answers to the same problem and leave you with no positive example for SFT or DPO. If you have permission to train on supplied Python solutions, stage them as **unjudged training candidates**. Run every candidate through the same local tests. A record labelled “accepted” elsewhere receives no special treatment.
+
+After the import above, try the [four short submissions](../examples/import-data/solutions.json). Only the two training problems have solutions. The first command runs offline. Run the remaining commands on a [dedicated judge](judge.md) with a local `python:3.12-alpine` image.
+
+```bash
+codeforge import-solutions --tasks study/tasks.jsonl \
+    --input examples/import-data/solutions.json --out study/candidates.jsonl
+codeforge judge --tasks study/tasks.jsonl --input study/candidates.jsonl \
+    --out study/verdicts.jsonl
+codeforge build-data --input study/verdicts.jsonl --sft-source first --out study/training
+```
+
+Expect four candidates, two passing programs, two wrong answers and two same-task DPO pairs. Each program is judged on the public and hidden checks. Inspect `study/training/audit.json`. Use the resulting `sft.jsonl` and `dpo.jsonl` with a [prepared training config](../examples/experiments/generic.json) after collecting enough data for your batches.
+
+For a real dataset, the solution column can be part of the original problem file. Map identifiers, problem statements and Python code with dot-separated paths. The following example also includes raw model responses from [`generate --split train`](collection.md) so a successful supplied answer can be paired with a failed model attempt. Omit `--attempts` to import only the supplied solutions.
+
+```bash
+codeforge import-solutions --tasks private/tasks.jsonl \
+    --input private/problems-with-code.parquet \
+    --id-field meta.number --problem-field question --code-field answers.python \
+    --attempts private/model-first.jsonl --out private/candidates.jsonl
+```
+
+- Use one source string, a list of source strings, or null. In a CSV cell, a string is one complete program. Add `--csv-array` to interpret the cell as a JSON array. Repeat `--input` for shards with the same field names. Filter languages upstream and supply Python source only.
+- Task IDs and problem statements must match the checked catalog. The catalog determines the split. Dev and test records are skipped before their solution field is read. Unknown IDs, mismatched training identities and inconsistent fingerprints stop publication. No tests or reference labels are copied to the output.
+- `--attempts` must contain complete training identities and case fingerprints, distinct trial IDs per task, and raw first answers. The command preserves their trial numbers, then appends supplied programs in source order. It skips blank and exact duplicate additions. The judge and [pool builder](data.md) handle execution and label conflicts.
+- Use these combined rows for training only. They mix sources, so a pass fraction on them cannot measure model accuracy. Evaluate the trained model separately on held-out problems with a fixed [decoding protocol](evaluation.md).
+
+
+
 ## Map your fields
 
 Use `--input` for files with a split column. For pre-split files, supply any combination of `--train`, `--dev` and `--test` instead. Repeat a flag for additional files, for example `--train one.parquet --train two.parquet`. A split in the source must agree with the supplied flag. Include all splits in one import so CodeForge can check for overlap.
