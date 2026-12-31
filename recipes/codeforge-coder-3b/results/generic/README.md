@@ -60,6 +60,21 @@ The [per-stage checksums and comparisons](parallel-recovery.json) cover all eigh
 
 在同一台机器上分别用 4 张 A100 训练 3B、用 2 张训练 7B。每种配置各做一次连续训练和一次中断恢复，在 SFT 第 4 步和 DPO 第 2 步保存后重启全部进程。核对各进程的 CPU 和 CUDA 随机数状态记录后，逐步比较损失和最终权重。两组的损失差和权重差均为零。这里的对照始终保持卡数相同。
 
+## Does online GRPO work with an isolated judge?
+
+We used [separate training and judging machines](../../../../docs/separate-judge.md) for two short fits. Each model sampled four completions per prompt on a single A100. A private Docker judge checked the programs and returned ordered binary rewards. The GPU received the prompt data and test fingerprints. All 57 test cases stayed on the judge.
+
+| Fresh base | Rollouts passing | Groups with both outcomes | Policy updates | Job time |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen2.5-Coder-3B-Instruct | 3/24 | 2/6 | 4 | 181 s |
+| Qwen2.5-Coder-7B-Instruct | 9/24 | 3/6 | 6 | 175 s |
+
+**These are training counts on three deliberately selected problems.** From 594 training tasks, 17 met the length, public feedback and prior mixed-outcome criteria. We took three small cases, one first-answer prompt and one repair prompt per problem. Each batch contained two prompts. A batch with at least one mixed group produced two policy updates. All eight completions failed in the last 3B batch, so it correctly skipped the update. Neither adapter enters model selection.
+
+We checked each request and reply digest, recomputed the rollout and update counts, and verified the exported weight files against the training logs. The [batch histories](separate-judge.json) include configuration, elapsed time and checksums. The times include waiting for a shared judge. The [CPU regression test](../../../../tests/test_training.py) also compares direct and separate scoring on identical sampled tokens.
+
+两种模型各在一张 A100 上完成在线 GRPO 训练。判题机保留全部 57 个用例，逐批返回二值奖励。3B 的最后一批 8 个程序全部失败，训练器按预期跳过该批更新。3 道训练题经过刻意筛选，仅用于检查异机判题、参数更新和导出流程，不能据此比较模型效果。
+
 ## 中文摘要
 
 使用同一份训练配置，在两台机器上分别用单张 A100 跑通 3B 和 7B 的 SFT、DPO、已完成阶段恢复、导出和双适配器切换。两次实验都包含 61 条首答和 27 个偏好对，最后一个 batch 均未填满。核对了上游权重、输出文件、参数数量和训练日志。此处只验证工程流程，耗时包含读盘和校验，不能用来判断模型能力。

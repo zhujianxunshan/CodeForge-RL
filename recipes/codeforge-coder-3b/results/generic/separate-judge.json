@@ -1,0 +1,119 @@
+{
+  "design": {
+    "batch": 2,
+    "candidates": 594,
+    "eligible": 17,
+    "epoch": 1,
+    "lr": 5e-06,
+    "max_new_tokens": 512,
+    "rank": 16,
+    "samples": 4,
+    "seed": 17,
+    "tasks": 3,
+    "temperature": 0.8,
+    "tests": 57,
+    "timeout": 3,
+    "training_rows": 6,
+    "workers": 1
+  },
+  "models": {
+    "Qwen2.5-Coder-3B-Instruct": {
+      "adapter_sha256": "ac83b83abb5d1c72c4c4094d1e9dcf1834d91b43328444895d4daa79364cab5a",
+      "counts": {
+        "groups": 6,
+        "mixed_groups": 2,
+        "passes": 3,
+        "rollouts": 24
+      },
+      "dependencies": {
+        "peft": "0.18.1",
+        "torch": "2.10.0",
+        "transformers": "4.57.6"
+      },
+      "elapsed_seconds": 181,
+      "history": [
+        {
+          "batch": 1,
+          "epoch": 1,
+          "groups": 2,
+          "lr": 5e-06,
+          "mixed_groups": 1,
+          "passes": 1,
+          "rollouts": 8,
+          "steps": 2
+        },
+        {
+          "batch": 2,
+          "epoch": 1,
+          "groups": 2,
+          "lr": 5e-06,
+          "mixed_groups": 1,
+          "passes": 2,
+          "rollouts": 8,
+          "steps": 4
+        },
+        {
+          "batch": 3,
+          "epoch": 1,
+          "groups": 2,
+          "lr": 5e-06,
+          "mixed_groups": 0,
+          "passes": 0,
+          "rollouts": 8,
+          "steps": 4
+        }
+      ],
+      "steps": 4,
+      "trainable": 3686400
+    },
+    "Qwen2.5-Coder-7B-Instruct": {
+      "adapter_sha256": "c4151248f36c230544f932e8af243a2b9f0f4902d0cb50596a7096d51cece1c4",
+      "counts": {
+        "groups": 6,
+        "mixed_groups": 3,
+        "passes": 9,
+        "rollouts": 24
+      },
+      "dependencies": {
+        "peft": "0.18.1",
+        "torch": "2.10.0",
+        "transformers": "4.57.6"
+      },
+      "elapsed_seconds": 175,
+      "history": [
+        {
+          "batch": 1,
+          "epoch": 1,
+          "groups": 2,
+          "lr": 5e-06,
+          "mixed_groups": 1,
+          "passes": 1,
+          "rollouts": 8,
+          "steps": 2
+        },
+        {
+          "batch": 2,
+          "epoch": 1,
+          "groups": 2,
+          "lr": 5e-06,
+          "mixed_groups": 1,
+          "passes": 5,
+          "rollouts": 8,
+          "steps": 4
+        },
+        {
+          "batch": 3,
+          "epoch": 1,
+          "groups": 2,
+          "lr": 5e-06,
+          "mixed_groups": 1,
+          "passes": 3,
+          "rollouts": 8,
+          "steps": 6
+        }
+      ],
+      "steps": 6,
+      "trainable": 5046272
+    }
+  }
+}

@@ -62,3 +62,5 @@ The directory loop handles scoring only. Transfer each reply before waiting for 
 - A reply contains the request digest, package version, pinned image ID, worker count and ordered binary rewards. There is no program text, case data or failure message in it. A reward of one requires passing all available tests. An empty or truncated completion earns zero.
 - The trainer keeps the same group order and generated tokens. Groups with constant rewards produce no policy gradient. Each batch with at least one varying group gets two clipped updates. If every group is constant the command reports that it did no updates and exports no adapter.
 - See `training.json` for batches, rollout counts, passes, mixed groups, updates, judge configuration and the digest of the exchange. Protect both sides' JSON files. Reward counts depend on the sampled training prompts. Use a separate [fixed-budget evaluation](evaluation.md) to assess model quality.
+
+See the [3B and 7B integration results](../recipes/codeforge-coder-3b/results/generic/README.md#does-online-grpo-work-with-an-isolated-judge) for the measured rollout and update counts.
