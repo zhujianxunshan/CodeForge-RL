@@ -14,6 +14,8 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 
 ## 拿自己的数据开始
 
+手头只有题面和正确代码，或带有 `chosen`、`rejected` 的偏好表时，用 [`codeforge import-training`](import-data.md#import-labeled-sft-or-preference-data) 映射字段。它支持 JSON、JSONL、CSV 和 Parquet。可以只准备 SFT，也可以从同一份表分别提取正确代码和偏好对。若来源没有划分字段，确认只有训练数据后再加 `--assume-train`。有测试用例时，用 `--tasks` 核对题目身份，再用 `verify-data` 复判程序。仅做格式转换无法验证程序正确性。
+
 如果手头已有 SFT 和 DPO 文件，可以直接用[通用配置](../examples/experiments/generic.json)。在配置所在目录准备 `models/base`、`private/sft.jsonl` 和 `private/dpo.jsonl`，运行 `codeforge experiment --config generic.json --until train`。Pythia、SmolLM2 和 Qwen 两个规格已有[训练与适配器切换记录](../recipes/codeforge-coder-3b/results/generic/README.md)。分阶段训练后建议在独立开发集上同时检查首答、一次重试和固定错题修复。
 
 训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。

@@ -55,12 +55,16 @@ def add_arguments(parser):
         "--profile",
         choices=("default", "fenced", "plain", "coder-3b"),
         default="default",
-        help="Use the original Qwen2.5-Coder-3B prompts and optimization settings",
+        help="Prompt and training profile. Use plain for a model without a chat template",
     )
     parser.add_argument("--method", required=True, choices=["sft", "dpo", "grpo"])
-    parser.add_argument("--model", type=Path, required=True, help="Local HF chat model directory")
+    parser.add_argument(
+        "--model", type=Path, required=True, help="Local Transformers causal model directory"
+    )
     parser.add_argument("--adapter", type=Path, help="Continue a local LoRA adapter")
-    parser.add_argument("--data", type=Path, required=True, help="Training JSONL from build-data")
+    parser.add_argument(
+        "--data", type=Path, required=True, help="Training JSONL from build-data or import-training"
+    )
     parser.add_argument("--out", type=Path, required=True, help="New PEFT adapter directory")
     parser.add_argument("--device", choices=["cpu", "cuda", "auto"], default="auto")
     parser.add_argument(

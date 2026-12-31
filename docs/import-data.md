@@ -15,6 +15,33 @@ codeforge validate --tasks study/tasks.jsonl
 
 Expect two training tasks, one dev task and one test task, with four public and eight hidden cases in total. The [mapping](../examples/import-data/mapping.json) extracts nested fields from [these tasks](../examples/import-data/problems.json) and converts `validation` to `dev`. Replace the examples with your own data in a new directory. Put a compatible local model in `study/models/base` and run `codeforge experiment --config study/experiment.json --dry-run` to inspect the plan.
 
+## Import labeled SFT or preference data
+
+If you already have problems and labeled answers, you can prepare both stages without a test catalog or a model. This command maps fields. It never runs the submitted programs. **Only train on labels you trust.** If your files include tests, use the optional join and [check the labels](verify-data.md) before training.
+
+Here is a small [example](../examples/import-data/preferences.json) with `question`, `chosen` and `rejected` columns. Its [mapping](../examples/import-data/training-map.json) is `{"problem": "question", "target": "chosen"}`. Use the chosen column for SFT and both answers for DPO. These two tasks illustrate the format.
+
+```bash
+codeforge import-training --method sft --input examples/import-data/preferences.json \
+    --mapping examples/import-data/training-map.json --out study/private/sft.jsonl
+codeforge import-training --method dpo --input examples/import-data/preferences.json \
+    --mapping examples/import-data/training-map.json --out study/private/dpo.jsonl
+cp examples/experiments/generic.json study/generic.json
+```
+
+Put a compatible base under `study/models/base`, choose the [prompt profile](training.md#choose-a-model-profile) in `study/generic.json` and use `codeforge experiment --config study/generic.json --until train --dry-run`. Remove `--dry-run` for the actual fit on your full training data. To train a single stage, use [`codeforge train`](training.md#train-on-your-data) and omit `--tasks` if you have no catalog.
+
+### Training columns
+
+- Supply JSON arrays, JSONL, CSV or Parquet. Repeat `--input` for shards. Mapping keys are the column names below. Values are source paths such as `response.chosen`. Unmapped names default to themselves. Other fields are dropped.
+- Supply a `problem` statement and a `target` containing a raw Python program or one complete Python code block. DPO also needs a different `rejected` program. CodeForge adds its own prompt. Do not supply a complete chat transcript. If your only solution field is named `code`, map `target` to `code`.
+- Each `split` must be `train`. For an already isolated training file with no split column, explicitly pass `--assume-train`. It cannot override an existing dev or test label. Supply a stable string or integer `id` to match your catalog. If the field is absent, the importer derives an ID from the exact statement text.
+- Use `kind: first` for direct solutions or `kind: repair` for corrections. Repairs require the failed `code` and nonempty, **public** `feedback`. When `kind` is absent the importer infers a repair from nonempty feedback. Review feedback for hidden material before sharing records with a trainer.
+- `--tasks study/tasks.jsonl` checks the training identity and attaches the test fingerprint. `catalog_checked` records this join. `execution_verified` stays false until you separately verify programs. With no tests, CodeForge cannot verify correctness, split provenance or public feedback.
+- The importer counts exact duplicate normalized records once, rejects contradictory DPO labels for the same task and checks for identical answers after removing fences. It keeps each output private and refuses to overwrite a file. Check for label conflicts between separate exports yourself.
+
+We converted the [cross-model training inputs](../recipes/codeforge-coder-3b/results/generic/README.md) to each supported source format with nested field names and fenced target programs. Importing with the original task catalog restored all 61 SFT rows and 27 preference pairs byte for byte in each format.
+
 ## Check overlap before training
 
 A renamed task, a slightly edited problem or the same test suite in a different order can cross a split boundary. On the machine holding the private catalogs, run the following after import.

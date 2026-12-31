@@ -10,6 +10,7 @@ from . import (
     __version__,
     batch_inference,
     import_data,
+    import_training,
     overlap,
     rewards,
     solutions,
@@ -124,6 +125,11 @@ def configure():
     import_data.add_arguments(
         commands.add_parser(
             "import-data", help="Import JSON, JSONL, CSV or Parquet programming tasks"
+        )
+    )
+    import_training.add_arguments(
+        commands.add_parser(
+            "import-training", help="Map existing SFT or preference records to training JSONL"
         )
     )
     solutions.add_arguments(
@@ -342,6 +348,8 @@ def dispatch(args):
         return rewards.score(args)
     if args.command == "audit-overlap":
         return overlap.run(args)
+    if args.command == "import-training":
+        return import_training.run(args)
     if args.command == "import-data":
         return import_data.run(args)
     if args.command == "import-solutions":

@@ -38,6 +38,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | --- | --- |
 | JSON, JSONL, CSV or Parquet problems | [Import the catalog](docs/import-data.md) and [check cross-split overlap](docs/import-data.md#check-overlap-before-training) |
 | Problems with supplied Python solutions | [Judge training solutions alongside model attempts](docs/import-data.md#use-solutions-already-in-the-dataset) |
+| Labeled solutions or chosen/rejected columns | [Map existing labels to SFT and DPO](docs/import-data.md#import-labeled-sft-or-preference-data) with or without a test catalog |
 | Existing SFT, DPO or GRPO files | [Recheck training labels against executable tests](docs/verify-data.md) |
 | A GPU for generation and a private test catalog | [Batch questions and retry only public failures](docs/batch-inference.md) |
 | A GPU trainer and a separate private judge | [Exchange GRPO batches and binary rewards](docs/separate-judge.md) without copying tests to the GPU |

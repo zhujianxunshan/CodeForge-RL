@@ -55,7 +55,7 @@ To exercise the [experiment runner](experiments.md) with real CPU training and a
 
 ## Train on your data
 
-Use the [data builder](data.md) to prepare nonempty training files for the stages you plan to run. In the shell example, `runs/train` contains those files and `tasks.jsonl` contains the original task definitions. Choose a fresh output directory for each command.
+Use the [data builder](data.md) or [map existing labels](import-data.md#import-labeled-sft-or-preference-data) to prepare nonempty training files for the stages you plan to run. In the shell example, `runs/train` contains those files and `tasks.jsonl` contains the original task definitions. Choose a fresh output directory for each command.
 
 ```bash
 MODEL=models/Qwen2.5-Coder-3B-Instruct
