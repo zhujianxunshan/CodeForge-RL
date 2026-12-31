@@ -47,6 +47,19 @@ The [checksums and measurements](recovery.json) let you compare the full numeric
 
 在相同主机上分别训练 3B 和 7B，每个尺寸各做一组连续训练和一组中途重启。两种模型在 SFT 第 4 步和 DPO 第 2 步重启，恢复后逐步损失与最终适配器均与各自的连续训练相同。这里验证的是断点恢复，训练数据规模与运行次数不足以判断模型优劣。
 
+## Recovery with more than one GPU
+
+We repeated the interruption test with one process and a full copy of the base model on each A100. The global batch was still eight. For each configuration, the control used the same number of GPUs as the resumed run. After saving SFT update 4 and DPO update 2 the harness checked that the snapshot included CPU and CUDA random states for **every rank**, stopped all workers with a planned exception and started a fresh process group with `--resume`.
+
+| Base | A100s per run | Continuous / restarted | Largest loss difference | Identical SFT / DPO weight files |
+| --- | ---: | ---: | ---: | --- |
+| 3B | 4 | 141 s / 289 s | 0 | yes / yes |
+| 7B | 2 | 205 s / 378 s | 0 | yes / yes |
+
+The [per-stage checksums and comparisons](parallel-recovery.json) cover all eight SFT and four DPO updates. Every final tensor matched exactly within each configuration. Wall time includes worker startup, model loading and any recomputation. PyTorch warned that a synchronization barrier used the current CUDA device. Each process had selected its own device and all four jobs completed. This check leaves the behavior under a device-count change, arbitrary process failure or node loss open.
+
+在同一台机器上分别用 4 张 A100 训练 3B、用 2 张训练 7B。每种配置各做一次连续训练和一次中断恢复，在 SFT 第 4 步和 DPO 第 2 步保存后重启全部进程。核对各进程的 CPU 和 CUDA 随机数状态记录后，逐步比较损失和最终权重。两组的损失差和权重差均为零。这里的对照始终保持卡数相同。
+
 ## 中文摘要
 
 使用同一份训练配置，在两台机器上分别用单张 A100 跑通 3B 和 7B 的 SFT、DPO、已完成阶段恢复、导出和双适配器切换。两次实验都包含 61 条首答和 27 个偏好对，最后一个 batch 均未填满。核对了上游权重、输出文件、参数数量和训练日志。此处只验证工程流程，耗时包含读盘和校验，不能用来判断模型能力。
