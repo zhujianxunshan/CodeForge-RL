@@ -1,0 +1,86 @@
+{
+  "batch": 16,
+  "conflicting_verdicts": 0,
+  "fresh": {
+    "negative_trial": {
+      "0": 176,
+      "1": 82,
+      "2": 46
+    },
+    "outcomes": {
+      "missing_both": 128,
+      "missing_negative": 193,
+      "missing_solution": 1140,
+      "tail": 13,
+      "used": 304
+    },
+    "positive_source": {
+      "base": 186,
+      "student": 79,
+      "teacher": 39
+    },
+    "positive_trial": {
+      "0": 214,
+      "1": 48,
+      "2": 42
+    },
+    "tasks": 1778
+  },
+  "historical_contexts": {
+    "missing_retry": 1038,
+    "retry_invalid": 1,
+    "retry_pass": 377,
+    "retry_runtime_error": 67,
+    "retry_timeout": 14,
+    "unchanged": 10,
+    "used": 333
+  },
+  "history": 1840,
+  "sources": {
+    "audit": 7024,
+    "base": 5334,
+    "retries": 811,
+    "student": 1778,
+    "teacher": 1209
+  },
+  "status_counts": {
+    "base": {
+      "invalid": 59,
+      "output_limit": 4,
+      "pass": 748,
+      "runtime_error": 1071,
+      "timeout": 149,
+      "wrong_answer": 3303
+    },
+    "observed": {
+      "invalid": 1,
+      "pass": 382,
+      "runtime_error": 68,
+      "timeout": 15,
+      "wrong_answer": 345
+    },
+    "student": {
+      "invalid": 1,
+      "pass": 359,
+      "runtime_error": 355,
+      "timeout": 102,
+      "wrong_answer": 961
+    },
+    "teacher": {
+      "invalid": 4,
+      "pass": 44,
+      "runtime_error": 160,
+      "timeout": 55,
+      "wrong_answer": 946
+    }
+  },
+  "tasks": 562,
+  "total": 2144,
+  "training_coverage": {
+    "base_greedy": 278,
+    "base_three": 379,
+    "combined": 510,
+    "new_from_student": 87,
+    "new_from_teacher": 44
+  }
+}
