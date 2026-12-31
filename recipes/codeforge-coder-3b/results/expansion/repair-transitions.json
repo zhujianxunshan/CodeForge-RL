@@ -1,0 +1,326 @@
+{
+  "copy-to-observed": {
+    "by_seed": {
+      "17": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 135,
+          "different_passed": 5
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 7,
+          "different_passed": 2
+        }
+      },
+      "29": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 130,
+          "different_passed": 6
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 10,
+          "different_passed": 3
+        }
+      },
+      "43": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 128,
+          "different_passed": 7
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 9,
+          "different_passed": 5
+        }
+      }
+    },
+    "pooled": {
+      "copy_failed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 0,
+        "different_passed": 0
+      },
+      "copy_passed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 0,
+        "different_passed": 0
+      },
+      "different_failed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 393,
+        "different_passed": 18
+      },
+      "different_passed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 26,
+        "different_passed": 10
+      }
+    }
+  },
+  "replay-to-copy": {
+    "by_seed": {
+      "17": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 12,
+          "different_passed": 1
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 119,
+          "different_passed": 5
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 9,
+          "different_passed": 3
+        }
+      },
+      "29": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 8,
+          "different_passed": 1
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 123,
+          "different_passed": 6
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 5,
+          "different_passed": 6
+        }
+      },
+      "43": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 8,
+          "different_passed": 1
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 122,
+          "different_passed": 6
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 5,
+          "different_passed": 7
+        }
+      }
+    },
+    "pooled": {
+      "copy_failed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 28,
+        "different_passed": 3
+      },
+      "copy_passed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 0,
+        "different_passed": 0
+      },
+      "different_failed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 364,
+        "different_passed": 17
+      },
+      "different_passed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 19,
+        "different_passed": 16
+      }
+    }
+  },
+  "replay-to-observed": {
+    "by_seed": {
+      "17": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 11,
+          "different_passed": 2
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 122,
+          "different_passed": 2
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 9,
+          "different_passed": 3
+        }
+      },
+      "29": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 7,
+          "different_passed": 2
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 126,
+          "different_passed": 3
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 7,
+          "different_passed": 4
+        }
+      },
+      "43": {
+        "copy_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 8,
+          "different_passed": 1
+        },
+        "copy_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 0,
+          "different_passed": 0
+        },
+        "different_failed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 122,
+          "different_passed": 6
+        },
+        "different_passed": {
+          "copy_failed": 0,
+          "copy_passed": 0,
+          "different_failed": 7,
+          "different_passed": 5
+        }
+      }
+    },
+    "pooled": {
+      "copy_failed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 26,
+        "different_passed": 5
+      },
+      "copy_passed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 0,
+        "different_passed": 0
+      },
+      "different_failed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 370,
+        "different_passed": 11
+      },
+      "different_passed": {
+        "copy_failed": 0,
+        "copy_passed": 0,
+        "different_failed": 23,
+        "different_passed": 12
+      }
+    }
+  }
+}

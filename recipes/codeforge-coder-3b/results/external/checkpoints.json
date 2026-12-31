@@ -1,0 +1,126 @@
+{
+  "catalogs": {
+    "dev": "18c1b20b0893b15c0b8abe63804e0da031f406952b6b9a2921f2ffd514045e03",
+    "external": "4c5c05b1f6e089146d5ead0da73bc077da2ca8351a73aa342257ebdab05d193a",
+    "transfer": "1aa31cc1f3800fe475b0d11ee44799e4dbeec44405b286dec88cfb8b39e2d4df"
+  },
+  "demo": "p3solver43",
+  "families": {
+    "p1": [
+      "rpo17",
+      "rpo29",
+      "rpo43"
+    ],
+    "p2": [
+      "dpo17",
+      "dpo29",
+      "dpo43"
+    ],
+    "p3": [
+      "p3solver17",
+      "p3solver29",
+      "p3solver43"
+    ],
+    "p4": [
+      "p4replay17",
+      "p4replay29",
+      "p4replay43"
+    ]
+  },
+  "main": "p3",
+  "models": {
+    "base": null,
+    "dpo17": {
+      "config": "86a8834a964097d76c01e6b86ade079acb47f2ce10a4f1bc0b2420727a64e46f",
+      "weights": "e35e15611f2622e0ccab8a41b5d07524fd5298ef1732aa99b6d13fd1e744c0d2"
+    },
+    "dpo29": {
+      "config": "86a8834a964097d76c01e6b86ade079acb47f2ce10a4f1bc0b2420727a64e46f",
+      "weights": "886c218ad5e3ad9ea56ebad5bf33bfd291ab0a350f03f3b6b9d5b9ea36b9a512"
+    },
+    "dpo43": {
+      "config": "86a8834a964097d76c01e6b86ade079acb47f2ce10a4f1bc0b2420727a64e46f",
+      "weights": "5cb1b3391e494fcedea5c4eb30555f984ee847b8dfb918750e5ac98934d8dea7"
+    },
+    "grpo": {
+      "config": "3945b3dc5484f1621e9371645db77d2b477bca344692887bdc8bd87d0024b144",
+      "weights": "ee38699a8a8b5efe6ae3915605058c7136d3e98aad2a2251f75729429f6597e2"
+    },
+    "p3solver17": {
+      "config": "d72dc43c2ac79a8760a4bba2f18039b6d0b58c84636ad2b40902a1fbb3e8f33c",
+      "weights": "97302eb3ba3df75e79829876368cd1bf506d0d83686718d32bf1b2446a7a4688"
+    },
+    "p3solver29": {
+      "config": "d72dc43c2ac79a8760a4bba2f18039b6d0b58c84636ad2b40902a1fbb3e8f33c",
+      "weights": "d6dd2ddc610dc2ca68418a9f6d4fcc5c32f56a3d9e9984d08e581364308b1629"
+    },
+    "p3solver43": {
+      "config": "d72dc43c2ac79a8760a4bba2f18039b6d0b58c84636ad2b40902a1fbb3e8f33c",
+      "weights": "c07a5371a51bfa87deb3b575ba13333aa64b4b1dca16dd3b0f999355ea798b13"
+    },
+    "p4replay17": {
+      "config": "d72dc43c2ac79a8760a4bba2f18039b6d0b58c84636ad2b40902a1fbb3e8f33c",
+      "weights": "7ccbeaa810a79f9eff5c25e553feba79018640c18b6fc898794716a7935491b0"
+    },
+    "p4replay29": {
+      "config": "035bd0bd3fefa03dbaf3049ff2c41789714d15715f66a00f94687a46a0dc5c7a",
+      "weights": "80d3565060831f50ecf505ed56567e77d155db6445f05153f51276c2e6f51071"
+    },
+    "p4replay43": {
+      "config": "d72dc43c2ac79a8760a4bba2f18039b6d0b58c84636ad2b40902a1fbb3e8f33c",
+      "weights": "46fb04a1c57c47e09624bc90c2ff710057a8a1ba43aea6fae44381910fa81f29"
+    },
+    "released": {
+      "config": "3945b3dc5484f1621e9371645db77d2b477bca344692887bdc8bd87d0024b144",
+      "weights": "df4d3a042bea1f3fce10a0f3f1cab2bba6ff6a9d1a6ed35d8b23e0876ae0eb77"
+    },
+    "rpo17": {
+      "config": "86a8834a964097d76c01e6b86ade079acb47f2ce10a4f1bc0b2420727a64e46f",
+      "weights": "3a40046197c92bf7f14b91097d5c4b4701415b8bf6fd69a66dcef706742dd9ba"
+    },
+    "rpo29": {
+      "config": "b180cbd7c4efc5e3ab02057c8c37cb42a737be08343c1b06d3e4e9c3608ba887",
+      "weights": "89f1f114ad72faaf64fcef663981b9b8e497fea96f5f1813300204bbe7572cd9"
+    },
+    "rpo43": {
+      "config": "86a8834a964097d76c01e6b86ade079acb47f2ce10a4f1bc0b2420727a64e46f",
+      "weights": "21a0f2df1a2359af64364b8547ecfcc6637abc1e297b8fe025e3ac211d4d7389"
+    }
+  },
+  "protocols": {
+    "anchor": "60c796a178be12e3b43d15dc050322f52c2d31ca3eaa088c341ea79e81a88170",
+    "conditioning": "cc8bb24fef5954d583b198e98c995088fbe8250873633127de50142b4580d2ff",
+    "expansion": "c397bc592b4fca516e79a5ec2a1ab40e686cdfa0413e27816dc371a5725b19d3",
+    "heldout": "6e3f9c1f989a899c533103aa97c0ab7e9d8a13a843cbe97e42157d5605a3de03",
+    "preferences": "4af672e7b70a089bef98fb4e55aa9e97dcd0beeacc0288a59fc70166b34aa949",
+    "stability-plan": "692cd6f078a2f9b69ce35a8bcc2d51b86842c4379a5c0975c47ef41b07f2a7af"
+  },
+  "rank": {
+    "p1": [
+      -101,
+      -80,
+      51
+    ],
+    "p2": [
+      -99,
+      -77,
+      47
+    ],
+    "p3": [
+      -114,
+      -93,
+      48
+    ],
+    "p4": [
+      -108,
+      -93,
+      57
+    ]
+  },
+  "selection": {
+    "p1": "7a035889e34a82b76add1fa95589c452632c15b263d31660b1b0495fa86aa161",
+    "p2": "c402aa6e9a2ad8286a8baff299bbcaed02adac1b750c0f924abcd5bc2e0923a1",
+    "p3": "4959ae09651095c0a831fcac3cc8b9c37b1d2fba6b2b549fbefb86936c48873c",
+    "p4": "527121181dae212671f801c4ff1de3e0c3b379347f7f8e16c5bf27e02099ace4"
+  }
+}

@@ -26,4 +26,6 @@ Each selection entry is an array of the shard number, source row, public example
 
 ## Evaluation rule
 
+[Development decisions](../../protocols/README.md#which-weights-went-forward) · [Locked policies](checkpoints.json)
+
 Choose model families from development results alone. Use one greedy answer and at most one repair prompted by the first observable public failure. The cap is 768 generated tokens per call. Hold back hidden-only failures. Separately evaluate on the very same visible errors from the original base. Use paired resampling of contest blocks for uncertainty. All inputs to a model are limited to the problem statement and, for a retry, the public observation and its failed program. Keep the task catalog on the trusted judge machine.

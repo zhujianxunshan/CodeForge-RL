@@ -23,6 +23,8 @@ In the [P3 development matrix](../results/anchor/matrix.json), solver reached 11
 
 The [P4 data audit](../results/expansion/data-audit.json) counts a further 304 pairs from new training attempts. Of these, 186 use a solution from the base, 79 from the earlier 3B adapter and 39 from a 7B teacher. The three [reconstructed pools](../../../examples/expand_preferences.py) have 2,144 rows each. The copy and observed arms differ in the rejected code on 333 historical rows. We held positive answers, instructions, case fingerprints and row order fixed between those two arms.
 
+The [P4 development matrix](../results/expansion/matrix.json) has 108 final passes for replay, 101 for copy and 95 for observed out of 528. The [observed versus copy comparison](../results/expansion/paired-seeds.json) changed the final score by -1.14 percentage points, with a 95% interval of -5.30 to +2.95. Using changed, unsuccessful programs as negatives did not produce a clear gain. See the [training counts](../results/expansion/training-counts.json) and [repair transitions](../results/expansion/repair-transitions.json).
+
 How many new problems did the 304 pairs actually add? We ran the [prepared-data check](../../../docs/experiments.md#check-what-supervision-each-stage-adds) on the exact SFT file followed by each preference file. SFT used 465 tasks. Preferences added 54 tasks in [P3](../results/anchor/coverage.json) and 148 in [P4](../results/expansion/coverage.json). Counting each problem once across both stages, coverage rose from 519 to 613, a gain of 94. The remaining new pairs come from problems already present in SFT or the original preferences.
 
 A separate [overlap audit](../results/overlap/README.md) checks the fixed splits without using predictions or changing the catalogs.
@@ -47,10 +49,26 @@ The implementation evolved between studies. The `CodeForge-RL-0.3.0-study.zip` a
 ```bash
 R=recipes/codeforge-coder-3b
 python3 "$R/verify_study.py"
-python3 "$R/verify_study.py" --archive CodeForge-RL-0.3.0-study.zip
+python3 "$R/verify_study.py" --archive CodeForge-RL-0.3.0-study.zip \
+    --selection "$R/results/external/checkpoints.json"
 ```
 
-The first command checks the run inventory, parents, training input digests across seeds and expected update counts. The second checks the entire ZIP and reconciles all 145 files with the archive inventory and the per-run histories with their configurations. `seconds` comes from timing the successful job externally. Model weights and private training inputs are excluded, so their recorded digests cannot recover or independently validate the original files.
+The first command checks the run inventory, parents, training input digests across seeds and expected update counts. The second matches the 12 selected weight digests, checks the entire ZIP and reconciles all 145 files with the archive inventory and the per-run histories with their configurations. `seconds` comes from timing the successful job externally. Model weights and private training inputs are excluded, so their recorded digests cannot recover or independently validate the original files.
+
+## Which weights went forward?
+
+We [fixed the four recipes, main contrast and demonstration seed](../results/external/checkpoints.json) using development results alone. The table sums three training seeds on the same 176 problems. Each row represents 528 first answers and 447 attempts to repair the same 149 base failures.
+
+| Study | Selection | First | Final | First timeouts | Fixed repairs |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [P1](../results/preferences/matrix.json) | rpo | 80 | 101 | 51 | 33 |
+| [P2](../results/conditioning/matrix.json) | dpo | 77 | 99 | 47 | 34 |
+| [P3](../results/anchor/matrix.json) | solver | 93 | 114 | 48 | 33 |
+| [P4](../results/expansion/matrix.json) | replay | 93 | 108 | 57 | 35 |
+
+P3 solver advances over P4 replay because it solved six more cases after the permitted retry. The primary contrast on the independent set compares **all three P3 solver seeds against all three P1 RPO seeds**. The development ranking designates `p3solver43` as a single demonstration policy. It has no extra weight in the comparison. The bare base, earlier GRPO policy and published DPO policy bring the total to 15 checkpoints. One more control switches from GRPO to that DPO adapter for the retry.
+
+Before locking these choices, we generated some unscored first answers using question text only. We published the selection before scoring either the independent or the transfer answers. The [supplemental target-source study](../results/targets/protocol.md) has no role in this ranking.
 
 ## Which difference matters most?
 
@@ -81,3 +99,5 @@ Pair the two policies by the same task, trial and training seed. For each seed, 
 [训练索引](study-snapshots.json)列出四组研究中 34 次训练、4,218 次参数更新。成功的训练任务合计使用约 6.55 个 A100 卡时，包括加载模型和保存权重。生成答案、判题、早期训练和中断重试等单独计算。发布附件中另存三版实际使用的训练代码、配置和每次更新的损失记录，可用上文命令核查。
 
 每个条件保留三个训练种子，开发集负责选方案。独立集只检验已锁定的方案。主指标为一次公开反馈重试后的最终通过率，同时报告首答、超时及同一批错误上的修复结果。不同研究之间训练数据可能变化，不能把整套方案的差异归因于单个损失项。
+
+本次[锁定的权重清单](../results/external/checkpoints.json)由开发集决定。P3 solver 和 P4 replay 在相同的 528 次作答中，经过至多一次公开反馈修复后分别通过 114 次和 108 次。独立检验比较 P3 solver 与 P1 RPO，双方各保留三个种子。只用开发集选出的 `p3solver43` 可用于演示，不拿单个高分替代三种子的平均值。
