@@ -36,6 +36,7 @@ with patch.dict("sys.modules", compare=compare):
     matrix = recipe("matrix")
 with patch.dict("sys.modules", compare=compare, matrix=matrix):
     contexts = recipe("contexts")
+    heldout = recipe("heldout")
 predict = recipe("predict")
 retry_study = recipe("retry_study")
 prepare = recipe("prepare")
@@ -135,6 +136,97 @@ class MatchedPromptTests(unittest.TestCase):
                 contest.pop(i)
             with self.assertRaisesRegex(ValueError, "three arms"):
                 contexts.summarize(data, 100)
+
+
+class HeldoutTests(unittest.TestCase):
+    def setUp(self):
+        names = {"p1": "dpo", "p2": "dpo", "p3": "p3mixed", "p4": "p4replay"}
+        families = {k: [m + str(s) for s in (17, 29, 43)] for k, m in names.items()}
+        self.plan = dict(main="p4", demo="p4replay17", families=families)
+        self.models = sorted(
+            {"base", "grpo", "released", *(item for values in families.values() for item in values)}
+        )
+        cells = sorted({s + "/" + m for m in self.models for s in (m, "base")} | {"grpo/released"})
+        self.data = dict(version=1, fields=matrix.FIELDS, cells=cells, split="test", contests=[])
+        for size in (4, 8):
+            grid = []
+            for name in cells:
+                solver, repairer = name.split("/")
+                first = 1 + int(solver.startswith("p4") and solver.endswith("17"))
+                recovered = int(repairer.startswith("p4") or repairer == "released")
+                grid.append([size, first, 2, 0, 0, 0, recovered, 0, 0])
+            self.data["contests"].append(grid)
+
+    def test_seed_means_are_task_weighted_and_switch_uses_its_own_solver(self):
+        result = heldout.summarize(self.data, self.plan, 100)
+        self.assertEqual(result, heldout.summarize(self.data, self.plan, 100))
+        self.assertEqual(result["primary"], "p4-p1")
+        self.assertEqual(result["fixed_eligible"], 4)
+        rates = result["mean_percent"]
+        self.assertEqual(rates["p1"], rates["p2"])
+        self.assertAlmostEqual(rates["p4"]["first"], 100 * 8 / 36)
+        self.assertAlmostEqual(rates["p4"]["final"], 100 * 14 / 36)
+        self.assertAlmostEqual(rates["switch"]["final"], 100 * 4 / 12)
+        self.assertAlmostEqual(rates["p4"]["fixed"], 50)
+        self.assertTrue(result["primary_positive_interval"])
+        self.assertTrue(result["both_skill_point_estimates"])
+        diff = result["contrasts"]["p4-p1"]
+        self.assertAlmostEqual(diff["delta_pp"]["final"], 100 * 8 / 36)
+        self.assertEqual(diff["ci95_pp"]["fixed"], [50, 50])
+        self.assertIn("p4-p1 (primary)", heldout.display(result))
+        # Changing just the preselected study changes the contrast, never the score table.
+        other = heldout.summarize(self.data, dict(self.plan, main="p3", demo="p3mixed29"), 100)
+        self.assertEqual(other["mean_percent"], rates)
+        self.assertFalse(other["primary_positive_interval"])
+        self.assertFalse(other["both_skill_point_estimates"])
+
+    def test_study_excludes_incomplete_seeds_or_missing_switch(self):
+        wrong = copy.deepcopy(self.plan)
+        wrong["families"]["p4"][-1] = wrong["families"]["p4"][0]
+        for plan in (wrong, dict(self.plan, demo="p3mixed17"), dict(self.plan, main="p1")):
+            with self.assertRaises(ValueError):
+                heldout.summarize(self.data, plan, 100)
+        for data in (dict(self.data, split="dev"), dict(self.data, cells=self.data["cells"][:-1])):
+            with self.assertRaises(ValueError):
+                heldout.summarize(data, self.plan, 100)
+        grid = copy.deepcopy(self.data)
+        col = grid["cells"].index("grpo/released")
+        grid["cells"].pop(col)
+        for block in grid["contests"]:
+            block.pop(col)
+        with self.assertRaisesRegex(ValueError, "complete test grid"):
+            heldout.summarize(grid, self.plan, 100)
+
+    def test_fixed_rate_is_undefined_when_no_base_answer_can_be_retried(self):
+        for block in self.data["contests"]:
+            for i, key in enumerate(self.data["cells"]):
+                if key.startswith("base/"):
+                    block[i][2] = block[i][6] = 0
+        result = heldout.summarize(self.data, self.plan, 100)
+        self.assertNotIn("fixed", result["mean_percent"]["p4"])
+        self.assertFalse(result["both_skill_point_estimates"])
+
+    def test_transfer_is_kept_by_source_and_cluster(self):
+        a = [[1, int(m.endswith("17")), 0] for m in self.models]
+        b = [[3, 0, 1] for m in self.models]
+        counts = dict(
+            version=1,
+            fields=["tasks", "passes", "timeouts"],
+            models=self.models,
+            blocks=dict(apps=[a, b], taco=[b]),
+        )
+        summary = heldout.transfer(counts, self.plan, 100)
+        self.assertEqual(summary["apps"]["tasks"], 4)
+        self.assertEqual(summary["taco"]["tasks"], 3)
+        self.assertIsNone(summary["taco"]["first"]["base"]["ci95_percent"])
+        self.assertAlmostEqual(summary["apps"]["first"]["p1"]["mean_percent"], 100 / 12)
+        self.assertEqual(summary["apps"]["runs"]["dpo17"], dict(passes=1, timeouts=1))
+        for invalid in (dict(counts, models=self.models[1:]), dict(counts, blocks={"apps": [a]})):
+            with self.assertRaises(ValueError):
+                heldout.transfer(invalid, self.plan, 100)
+        a[1][2] = 2
+        with self.assertRaisesRegex(ValueError, "transfer count"):
+            heldout.transfer(counts, self.plan, 100)
 
 
 class PromptTests(unittest.TestCase):

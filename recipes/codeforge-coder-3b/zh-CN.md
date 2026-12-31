@@ -1,6 +1,6 @@
 # 用 CodeForge 训练和评测代码模型
 
-**Built with Qwen** · [模型下载](https://huggingface.co/shiyunliu/CodeForge-Coder-3B) · [原实验记录](https://github.com/zhujianxunshan/CodeRepair-PostTraining/blob/main/docs/extension.md) · [可执行命令](README.md)
+**Built with Qwen** · [模型下载](https://huggingface.co/shiyunliu/CodeForge-Coder-3B) · [原实验记录](https://github.com/zhujianxunshan/CodeRepair-PostTraining/blob/main/docs/extension.md) · [可执行命令](README.md) · [实验设计与选型规则](protocols/README.md)
 
 这个案例从一个具体问题出发。模型看到失败程序和报错后，经常把旧代码原样交回去。修复训练能让模型更愿意改，但只给题面时，它在部分外部题集上的表现反而下降。后续训练重新利用了采集阶段留下的首答，把同一道题的正确解法和长度接近的错误解法配对，训练模型在第一次作答时选出更好的程序。
 

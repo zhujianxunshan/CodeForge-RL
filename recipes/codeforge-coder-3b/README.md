@@ -1,6 +1,6 @@
 # CodeForge-Coder-3B
 
-**Built with Qwen** · [中文说明](zh-CN.md) · [LoRA on Hugging Face](https://huggingface.co/shiyunliu/CodeForge-Coder-3B) · [Original research](https://github.com/zhujianxunshan/CodeRepair-PostTraining/blob/main/docs/extension.md)
+**Built with Qwen** · [中文说明](zh-CN.md) · [LoRA on Hugging Face](https://huggingface.co/shiyunliu/CodeForge-Coder-3B) · [Original research](https://github.com/zhujianxunshan/CodeRepair-PostTraining/blob/main/docs/extension.md) · [Study protocols](protocols/README.md)
 
 Use this recipe to try a real adapter, collect comparable solutions and repairs, or train a new adapter on your own data. The published checkpoint is the original research model `dpo43` converted to PEFT. CodeForge-RL implements the training objectives and evaluates those existing weights. The model and base are restricted to non-commercial research and evaluation under the [Qwen Research License](https://huggingface.co/shiyunliu/CodeForge-Coder-3B/blob/main/LICENSE.txt). The toolkit's MIT license covers the software.
 
