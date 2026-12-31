@@ -2,6 +2,8 @@
 
 A trajectory links one independent answer to an optional repair. A task can have many trajectories. The builder reads their verdicts and selects different records for each training objective. It never runs submitted programs.
 
+The default builder uses Python lexical tokens for length matching. The [3B research recipe](../recipes/codeforge-coder-3b/data.md) offers a separate selector for previously verified pools with generation token counts, repeated checks and source quotas.
+
 ## A worked example
 
 Suppose the task is to double an integer. The model writes `print(int(input()) * 3)` on trial 0. A public check reveals the mistake, and a repair passes. On trial 1 the model solves the task without feedback. The two successful programs can be identical. Their prompts teach different skills.

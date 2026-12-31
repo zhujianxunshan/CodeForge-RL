@@ -1,6 +1,9 @@
 """Local, single-device inference. Loading this module does not import torch."""
 
 import math
+from contextlib import nullcontext
+
+from . import coder
 
 
 def load_local(path, device, dtype):
@@ -27,7 +30,7 @@ def load_generator(args):
         raise ValueError("Invalid generation limits")
     try:
         import torch
-        from transformers import GenerationConfig
+        from transformers import GenerationConfig, StoppingCriteriaList
 
         if args.adapter:
             from peft import PeftModel
@@ -51,6 +54,11 @@ def load_generator(args):
     elif device == "mps":
         dtype = torch.float16
     tok, model = load_local(args.model, device, dtype)
+    profile = getattr(args, "profile", "default") == "coder-3b"
+    if profile:
+        coder.check_model(tok, model)
+        if device == "cuda" and dtype != torch.bfloat16:
+            raise ValueError("coder-3b on CUDA requires BF16")
     if args.adapter:
         model = PeftModel.from_pretrained(model, str(args.adapter), local_files_only=True)
     model.eval()
@@ -60,7 +68,7 @@ def load_generator(args):
     config = GenerationConfig(
         do_sample=args.temperature > 0,
         max_new_tokens=args.max_new_tokens,
-        eos_token_id=tok.eos_token_id,
+        eos_token_id=list(coder.END_IDS) if profile else tok.eos_token_id,
         pad_token_id=tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id,
         **options,
     )
@@ -68,22 +76,38 @@ def load_generator(args):
 
     @torch.inference_mode()
     def generate(message, seed):
-        ids = tok.apply_chat_template(
-            [{"role": "user", "content": message}],
-            tokenize=True,
-            add_generation_prompt=True,
-            return_tensors="pt",
-        ).to(device)
+        chat = [{"role": "user", "content": message}]
+        kwargs = {}
+        if profile:
+            text = tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True)
+            ids = tok(
+                text + coder.OPENING, add_special_tokens=False, return_tensors="pt"
+            ).input_ids.to(device)
+            kwargs["stopping_criteria"] = StoppingCriteriaList(
+                [coder.fence_stop(tok, ids.shape[1], 1, device)]
+            )
+        else:
+            ids = tok.apply_chat_template(
+                chat, tokenize=True, add_generation_prompt=True, return_tensors="pt"
+            ).to(device)
         if context and ids.shape[1] + args.max_new_tokens > context:
             raise ValueError("Prompt plus generation budget exceeds model context")
         torch.manual_seed(seed)
-        output = model.generate(
-            input_ids=ids,
-            attention_mask=torch.ones_like(ids),
-            generation_config=config,
-            use_model_defaults=False,
-        )
+        with (
+            coder.evaluation_precision(model)
+            if profile and args.adapter and device == "cuda"
+            else nullcontext()
+        ):
+            output = model.generate(
+                input_ids=ids,
+                attention_mask=torch.ones_like(ids),
+                generation_config=config,
+                use_model_defaults=False,
+                **kwargs,
+            )
         answer = output[0, ids.shape[1] :].tolist()
+        if profile:
+            return coder.decode(tok, answer)[0]
         if not answer or answer[-1] != tok.eos_token_id:
             return ""
         return tok.decode(answer[:-1], skip_special_tokens=True)

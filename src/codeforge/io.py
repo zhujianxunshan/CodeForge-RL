@@ -46,13 +46,24 @@ def digest(data):
     return fingerprint.hexdigest()
 
 
+def judge_options(task):
+    """The task catalog, never the submission, controls comparison and output limits."""
+    fold, limit = task.get("casefold", False), task.get("output_kib", 64)
+    if type(fold) is not bool or type(limit) is not int or not 64 <= limit <= 512:
+        raise ValueError("Expected boolean casefold and integer output_kib in [64, 512]")
+    return fold, limit
+
+
 def case_digest(task):
-    return digest(
-        [
-            [{k: c[k] for k in ("input", "output")} for c in task[group]]
-            for group in ("public", "hidden")
-        ]
-    )
+    cases = [
+        [{k: c[k] for k in ("input", "output")} for c in task[group]]
+        for group in ("public", "hidden")
+    ]
+    fold, limit = judge_options(task)
+    # Keep the original fingerprint for every catalog using the defaults.
+    if not fold and limit == 64:
+        return digest(cases)
+    return digest({"cases": cases, "casefold": fold, "output_kib": limit})
 
 
 def identities(rows):
@@ -83,6 +94,7 @@ def load_tasks(path):
     if len({t["id"] for t in rows}) != len(rows):
         raise ValueError("Duplicate task id")
     for task in rows:
+        _, limit = judge_options(task)
         seen = {}
         for key in ("public", "hidden"):
             cases = task.get(key)
@@ -93,7 +105,10 @@ def load_tasks(path):
                     isinstance(case.get(k), str) for k in ("input", "output")
                 ):
                     raise ValueError(f"{task['id']} expects input/output strings")
-                if len(case["input"].encode()) > 1048576 or len(case["output"].encode()) > 65536:
+                if (
+                    len(case["input"].encode()) > 1048576
+                    or len(case["output"].encode()) > 1024 * limit
+                ):
                     raise ValueError(f"Test case exceeds judge size limits for {task['id']}")
                 previous = seen.get(case["input"])
                 if previous is not None:

@@ -42,9 +42,18 @@ A public failure includes its status and input. A wrong answer also includes exp
 | `wrong_answer` | The program exited normally and output differed |
 | `runtime_error` | Empty or oversized code, nonzero exit, or a memory kill |
 | `timeout` | The per-case wall clock budget expired |
-| `output_limit` | Combined stdout and stderr exceeded 64 KiB |
+| `output_limit` | Combined stdout and stderr exceeded the task limit, which defaults to 64 KiB |
 
-The clock starts when the interpreter announces readiness and includes transferring source and input. Container startup has a separate 30-second limit. Source is limited to 128 KiB, case input to 1 MiB, and expected output to 64 KiB. Invalid case sizes raise an exception. This design favors simple isolation over throughput. Each test case incurs its own Docker startup cost.
+The clock starts when the interpreter announces readiness and includes transferring source and input. Container startup has a separate 30-second limit. Source is limited to 128 KiB and case input to 1 MiB. Expected output must fit the configured output limit. Invalid case sizes raise an exception. Each test case incurs its own Docker startup cost.
+
+Two optional fields in the trusted task catalog support problems with special output rules.
+
+| Field | Default | Effect |
+| --- | --- | --- |
+| `casefold` | `false` | Set to `true` only when the problem allows case-insensitive ASCII output. Whitespace comparison stays the same. |
+| `output_kib` | `64` | An integer from 64 through 512. Bounds the expected output and the combined program output per case. |
+
+These options are ignored on candidate submissions. Non-default values change the case fingerprint, so two runs with different rules cannot be compared as matching. Default fingerprints stay compatible with v0.1.0.
 
 ## Operating boundaries
 

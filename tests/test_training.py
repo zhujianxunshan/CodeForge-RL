@@ -139,6 +139,78 @@ class TrainerSmoke(unittest.TestCase):
         dpo = load_file(str(args.out / "adapter_model.safetensors"))
         self.assertTrue(any(not torch.equal(sft[name], dpo[name]) for name in sft))
 
+    def test_coder_profile_cpu_chain(self):
+        from codeforge import coder
+        from codeforge.training import engine
+
+        flags = ["--profile", "coder-3b", "--rank", "16", "--batch", "1"]
+        sft = arguments(self.root, "sft", [dict(REPAIR, target="print(2)")], *flags)
+        with self.assertRaisesRegex(ValueError, "Qwen2.5-Coder"):
+            train(sft)
+        # Exercise the whole training loop on a tiny synthetic Qwen2. Its vocabulary and
+        # layer count differ from the production model and the two verdicts are scripted.
+        with patch.object(coder, "check_model"), patch.object(coder, "END_IDS", (1, 0)):
+            self.assertEqual(train(sft)["steps"], 1)
+            task = dict(
+                BASE, public=[{"input": "", "output": "2"}], hidden=[{"input": "9", "output": "2"}]
+            )
+            taskfile = self.root / "tasks.jsonl"
+            dump_text = json.dumps(task) + "\n"
+            taskfile.write_text(dump_text, encoding="utf8")
+            grpo = arguments(
+                self.root,
+                "grpo",
+                [REPAIR],
+                *flags,
+                "--adapter",
+                str(sft.out),
+                "--tasks",
+                str(taskfile),
+                "--samples",
+                "2",
+                "--max-new-tokens",
+                "64",
+            )
+            samples = [self.tok.encode(f"print({n})\n```") for n in (2, 3)]
+            with (
+                patch.object(engine, "sample", return_value=samples),
+                patch("codeforge.judge.DockerJudge") as client,
+            ):
+                client.return_value.return_value = {"status": "wrong_answer"}
+                client.return_value.side_effect = [{"status": "pass"}, {"status": "wrong_answer"}]
+                self.assertEqual(train(grpo)["steps"], 2)
+            dpo = arguments(self.root, "dpo", [PAIR], *flags, "--adapter", str(grpo.out))
+            self.assertEqual(train(dpo)["steps"], 1)
+            manifests = [
+                json.loads((args.out / "training.json").read_text()) for args in (sft, grpo, dpo)
+            ]
+            for i in (1, 2):
+                self.assertEqual(
+                    manifests[i]["parent_adapter_sha256"], manifests[i - 1]["adapter_sha256"]
+                )
+            self.assertEqual(manifests[2]["options"]["seed"], 43)
+            self.assertEqual(manifests[0]["options"]["betas"], [0.9, 0.95])
+            self.assertEqual(manifests[0]["options"]["weight_decay"], 0.01)
+            self.assertEqual(manifests[0]["options"]["schedule"], "warmup_cosine")
+            self.assertAlmostEqual(engine.lr_factor(18, 256), 1.0)
+            self.assertAlmostEqual(engine.lr_factor(256, 256), 0.15)
+
+    def test_fence_stop_masks_rows_and_handles_padded_vocabulary(self):
+        import torch
+
+        from codeforge import coder
+
+        stop = coder.fence_stop(self.tok, 1, 2, "cpu")
+        tick = self.tok.encode("`")[0]
+        tokens = torch.tensor([[3, tick], [2, len(self.tok) + 9]])
+        self.assertFalse(stop(tokens).any())
+        tokens = torch.cat((tokens, torch.tensor([[tick], [151645]])), dim=1)
+        self.assertEqual(stop(tokens).tolist(), [False, True])
+        tokens = torch.cat((tokens, torch.tensor([[tick], [151643]])), dim=1)
+        self.assertTrue(stop(tokens).all())
+        self.assertEqual(stop.done.tolist(), [3, 2])
+        self.assertIs(stop.table, coder.fence_stop(self.tok, 1, 1, "cpu").table)
+
     def test_cpu_grpo_update_and_empty_group(self):
         from safetensors.torch import load_file
 

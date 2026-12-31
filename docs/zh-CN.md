@@ -10,11 +10,19 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持单�
 
 原来的 3B 项目发现，模型学会修复后，在部分外部题集上独立解题的表现下降。这个工具把成功首答、修复轨迹和同题正误答案分别筛选出来，方便复查不同训练方法对两种能力的影响。
 
+## 先试已训练的 3B 模型
+
+[Hugging Face 权重](https://huggingface.co/shiyunliu/CodeForge-Coder-3B) · [中文训练与评测指南](../recipes/codeforge-coder-3b/zh-CN.md) · [数据选择与核验](../recipes/codeforge-coder-3b/data.md)
+
+**Built with Qwen**。约 14 MB 的 CodeForge-Coder-3B 是原项目最终的 LoRA 适配器，叠加到 Qwen2.5-Coder-3B-Instruct 上即可使用。它先学习修复错误，再用 GRPO 按执行结果训练，最后通过 2,048 对独立首答做偏好训练。按[基座许可](https://huggingface.co/shiyunliu/CodeForge-Coder-3B/blob/main/LICENSE.txt)，模型仅供非商业研究和评测。
+
+使用 `--profile coder-3b` 可以复用原实验的提示词、代码块起始标记和训练设置。想先了解文件格式和评测结果，也可以直接运行下面的离线演示。
+
 ## 一次离线体验
 
 安装基础版只需 Python 3.9 或更高版本。以下命令适用于 macOS 和 Linux。
 
-如需离线安装，可以从 [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) 下载 wheel，在文件所在目录执行 `python -m pip install --no-index codeforge_rl-0.1.0-py3-none-any.whl`，然后直接运行 `codeforge demo --out runs/demo`。从源码安装则按下面的步骤操作。
+如需离线安装，可以从 [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) 下载 wheel，在文件所在目录执行 `python -m pip install --no-index codeforge_rl-0.2.0-py3-none-any.whl`，然后直接运行 `codeforge demo --out runs/demo`。从源码安装则按下面的步骤操作。
 
 ```bash
 git clone https://github.com/zhujianxunshan/CodeForge-RL.git
@@ -118,7 +126,7 @@ codeforge evaluate --baseline runs/base.jsonl --input runs/tuned.jsonl \
     --bootstrap 2000 --out runs/compare
 ```
 
-报告分别给出首答通过率、最多修一次后的最终通过率、至少首答成功一次的题目占比、超时率和原样复制率。要隔离修复能力，使用 `repair --replace-repairs` 保留相同错误首答后重新生成修复，再用 `judge` 判题。只有两边的首答、判题反馈和重试位置都相同时，才会计算题均修复率变化。
+报告分别给出首答通过率、最多修一次后的最终通过率、至少首答成功一次的题目占比、超时率和原样复制率。若要比较修复能力，可以先单独保存可信的首答判题结果，让两版模型对同一批可见失败作答。使用 [`judge --first-verdicts`](evaluation.md#freeze-the-original-verdicts-for-a-controlled-replay) 固定首答，仅对新提交的重试程序判题。只有两边的首答、判题反馈和重试位置完全相同时，才会计算题均修复率变化。
 
 还可以追加 `--strategy resample`，让模型在相同失败位置只看题面再写一次，与读报错修复做对照。工具会单独标记重写结果，避免将其当成修复样本。`--bootstrap 2000` 会按整道题成对抽样 2,000 次，给出变化量的 95% 区间。同一道题的多次作答一起参与抽样。少于两道符合条件的题时省略区间。
 

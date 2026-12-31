@@ -5,6 +5,12 @@ from pathlib import Path
 
 
 def add_arguments(parser):
+    parser.add_argument(
+        "--profile",
+        choices=("default", "coder-3b"),
+        default="default",
+        help="Use the original Qwen2.5-Coder-3B prompts and optimization settings",
+    )
     parser.add_argument("--method", required=True, choices=["sft", "dpo", "grpo"])
     parser.add_argument("--model", type=Path, required=True, help="Local HF chat model directory")
     parser.add_argument("--adapter", type=Path, help="Continue a local LoRA adapter")
@@ -12,12 +18,14 @@ def add_arguments(parser):
     parser.add_argument("--out", type=Path, required=True, help="New PEFT adapter directory")
     parser.add_argument("--device", choices=["cpu", "cuda", "auto"], default="auto")
     parser.add_argument("--rank", type=int, default=16, help="LoRA rank for a new adapter")
-    parser.add_argument("--seed", type=int, default=17)
+    parser.add_argument("--seed", type=int, help="Default 17, or 43 for coder-3b DPO")
     parser.add_argument("--epochs", type=int, default=1)
-    parser.add_argument("--batch", type=int, default=1, help="Rows per optimizer batch")
+    parser.add_argument(
+        "--batch", type=int, help="Rows per optimizer batch (default 1, profile-specific)"
+    )
     parser.add_argument("--lr", type=float, help="Default SFT 1e-4, DPO 4e-5, GRPO 5e-6")
     parser.add_argument(
-        "--max-length", type=int, default=4096, help="Prompt and answer token limit"
+        "--max-length", type=int, help="Prompt and answer token limit (default 4096)"
     )
     parser.add_argument("--edit-weight", type=float, default=4.0, help="SFT repair edit weight")
     parser.add_argument(
@@ -75,13 +83,24 @@ def _read_training(args):
     return rows, tasks
 
 
+def defaults(args):
+    profile = args.profile == "coder-3b"
+    if args.batch is None:
+        args.batch = {"sft": 32, "grpo": 6, "dpo": 16}[args.method] if profile else 1
+    if args.seed is None:
+        args.seed = 43 if profile and args.method == "dpo" else 17
+    if args.max_length is None:
+        args.max_length = 3650 if profile else 4096
+    if args.lr is None:
+        args.lr = {"sft": 1e-4, "dpo": 4e-5, "grpo": 5e-6}[args.method]
+
+
 def train(args):
+    defaults(args)
     if args.out.exists():
         raise FileExistsError(f"Refusing to overwrite {args.out}")
     if not args.model.is_dir() or (args.adapter and not args.adapter.is_dir()):
         raise ValueError("--model and optional --adapter must be local directories")
-    if args.lr is None:
-        args.lr = {"sft": 1e-4, "dpo": 4e-5, "grpo": 5e-6}[args.method]
     for key in (
         "lr",
         "rank",
@@ -100,6 +119,13 @@ def train(args):
     if args.samples < 2 or not math.isfinite(args.copy_penalty) or args.copy_penalty < 0:
         raise ValueError("Use --samples >= 2 and a finite, nonnegative --copy-penalty")
     rows, tasks = _read_training(args)
+    if args.profile == "coder-3b":
+        if args.rank != 16 or args.epochs != 1:
+            raise ValueError("coder-3b requires rank 16 and one epoch")
+        if args.method != "dpo" and any(row["kind"] != "repair" for row in rows):
+            raise ValueError("coder-3b SFT and GRPO use repair states")
+        if len(rows) % args.batch:
+            raise ValueError("coder-3b expects full optimizer batches")
     try:
         from .engine import run
     except ImportError as exc:

@@ -1,0 +1,120 @@
+# CodeForge-Coder-3B
+
+**Built with Qwen** · [中文说明](zh-CN.md) · [LoRA on Hugging Face](https://huggingface.co/shiyunliu/CodeForge-Coder-3B) · [Original research](https://github.com/zhujianxunshan/CodeRepair-PostTraining/blob/main/docs/extension.md)
+
+Use this recipe to try a real adapter, collect comparable solutions and repairs, or train a new adapter on your own data. The published checkpoint is the original research model `dpo43` converted to PEFT. CodeForge-RL implements the training objectives and evaluates those existing weights. The model and base are restricted to non-commercial research and evaluation under the [Qwen Research License](https://huggingface.co/shiyunliu/CodeForge-Coder-3B/blob/main/LICENSE.txt). The toolkit's MIT license covers the software.
+
+## Start with the released weights
+
+Run these commands in Bash at the root of a source checkout. Install PyTorch 2.10.0 for your device first. The reference inference environment used CUDA 12.8 and a 40 GB A100 per model process. The core commands work offline once the files are local. Download the model only after reviewing its license.
+
+```bash
+R=recipes/codeforge-coder-3b
+BASE=models/Qwen2.5-Coder-3B-Instruct
+LORA=adapters/CodeForge-Coder-3B
+python -m pip install -r "$R/requirements.txt" .
+hf download Qwen/Qwen2.5-Coder-3B-Instruct \
+    --revision 488639f1ff808d1d3d0ba301aef8c11461451ec5 \
+    --include '*.safetensors' '*.json' '*.txt' LICENSE --local-dir "$BASE"
+hf download shiyunliu/CodeForge-Coder-3B \
+    --revision 5d2af90565812eec034e3ab8a724f9f775b07c4b --local-dir "$LORA"
+python "$R/verify.py" --model "$BASE" --adapter "$LORA"
+```
+
+The verifier checks the ten base files, release hashes and all 144 FP32 LoRA tensors. There are 3,686,400 trainable parameters. Use the final adapter once on the original base. The file-level revisions in `base-files.json` come from the original model mirror. The Hugging Face revision above identifies a snapshot with the same ten file contents.
+
+For one local generation on a hand-written example, run the following. This command writes text only. Use a disposable judge for execution.
+
+```bash
+codeforge demo --out runs/example
+codeforge generate --model "$BASE" --adapter "$LORA" --profile coder-3b \
+    --tasks runs/example/tasks.jsonl --split test --samples 1 --temperature 0 \
+    --out runs/one-answer.jsonl
+```
+
+## Evaluate three settings
+
+Use your own [task catalog](../../docs/collection.md) with `split=test` and IDs of the form `cf/contest/problem` for contest grouping. The public repository does not redistribute the original questions, tests or submissions. The following commands assume one filesystem for convenience. In a split deployment, keep the catalog and judged files on the trusted judge. Copy only `problems.jsonl`, `*-errors.jsonl` and the inference code to the model host. Bring prediction directories back for scoring. Use a fresh working directory per experiment.
+
+The batch predictor generates one greedy attempt and eight independent temperature-0.75 attempts per question, with a 768-token cap. Its `--resume` option verifies inputs, model, settings and completed trial files. Greedy retries use only failures observed on public tests. Truncated or empty programs count as invalid. Hidden-only failures receive no feedback or retry.
+
+```bash
+TASKS=private/test.jsonl
+D=runs/paired
+mkdir -p "$D"
+codeforge validate --tasks "$TASKS"
+python "$R/replay.py" problems --tasks "$TASKS" --out "$D/problems.jsonl"
+# Run on the isolated judge before scoring. Use the same local image in every phase.
+docker pull python:3.12-alpine
+for name in base adapter; do
+    opts=()
+    if [ "$name" = adapter ]; then opts=(--adapter "$LORA"); fi
+    python "$R/predict.py" --model "$BASE" "${opts[@]}" \
+        --problems "$D/problems.jsonl" --out "$D/$name-first"
+    python "$R/replay.py" combine --stage first --inputs "$D/problems.jsonl" \
+        --predictions "$D/$name-first" --out "$D/$name-raw.jsonl"
+    codeforge judge --tasks "$TASKS" --workers 3 --input "$D/$name-raw.jsonl" \
+        --out "$D/$name-first.jsonl"
+    python "$R/replay.py" failures --tasks "$TASKS" --first "$D/$name-first.jsonl" \
+        --out "$D/$name-errors.jsonl"
+done
+```
+
+Keep each model's own failures for end-to-end evaluation. Separately, send the adapter the exact failures used by the base model. Reuse the base repairs from the first comparison.
+
+```bash
+for name in base adapter fixed; do
+    source=$name
+    opts=()
+    if [ "$name" != base ]; then opts=(--adapter "$LORA"); fi
+    if [ "$name" = fixed ]; then source=base; fi
+    python "$R/predict.py" --model "$BASE" "${opts[@]}" \
+        --repairs "$D/$source-errors.jsonl" --out "$D/$name-repairs"
+    python "$R/replay.py" combine --stage repair --inputs "$D/$source-errors.jsonl" \
+        --predictions "$D/$name-repairs" --out "$D/$name-retries.jsonl"
+    codeforge judge --tasks "$TASKS" --workers 3 \
+        --first-verdicts "$D/$source-first.jsonl" --input "$D/$name-retries.jsonl" \
+        --out "$D/$name-judged.jsonl"
+done
+codeforge evaluate --baseline "$D/base-judged.jsonl" --input "$D/adapter-judged.jsonl" \
+    --out "$D/end-to-end"
+codeforge evaluate --baseline "$D/base-judged.jsonl" --input "$D/fixed-judged.jsonl" \
+    --out "$D/fixed-repair"
+python "$R/compare.py" --base "$D/base-judged.jsonl" --adapter "$D/adapter-judged.jsonl" \
+    --fixed "$D/fixed-judged.jsonl" --out "$D/aggregate"
+```
+
+This full comparison assumes both models have observable failures. For a perfect run or one with only hidden failures, report first answers using `codeforge evaluate`. A fixed repair estimate requires eligible observations. For other problem ID schemes, use the standard [task-level paired report](../../docs/evaluation.md).
+
+`compare.py` rejects missing trials, modified first verdicts in the fixed arm and incomplete retry masks. It exports numeric counts grouped by contest. A paired bootstrap samples whole contests with replacement 10,000 times with seed 17. Repeated attempts stay together. Each question contributes equally to the mean. The fixed repair metric uses only questions with at least one observable error. Intervals describe the selected problems and frozen checkpoints. They omit retraining variance.
+
+## Where the adapter came from
+
+Early repair training reduced copying. Independent solving still lagged on some external subsets. The last stage used first attempts already collected during repair data generation. A passing program and a comparably long wrong answer for the same problem formed a preference pair. The model saw only the problem statement in that stage.
+
+| Stage | Inputs used in the original run | Optimizer batch | Seed | Learning rate |
+| --- | --- | ---: | ---: | ---: |
+| Repair SFT | 8,192 examples over 1,538 problems | 32 | 17 | 1e-4 peak |
+| Online repair GRPO | 384 error states with training tests | 6 states × 6 samples | 17 | 5e-6 |
+| First-answer DPO | 2,048 pairs over 501 problems | 16 | 43 | 4e-5 |
+
+The initial pool held 1,816 selected CodeContests training problems. The three stages used 1,543 distinct problems in total. There is overlap across stages. Read [data preparation](data.md) for the selection criteria and schemas. The original release comes from the original training code. The following commands create a **new experiment**.
+
+```bash
+T=private/prepared
+codeforge train --profile coder-3b --method sft --model "$BASE" \
+    --data "$T/sft.jsonl" --out adapters/repair-sft
+codeforge train --profile coder-3b --method grpo --model "$BASE" \
+    --adapter adapters/repair-sft --data "$T/grpo.jsonl" --tasks "$T/tasks.jsonl" \
+    --out adapters/repair-grpo
+codeforge train --profile coder-3b --method dpo --model "$BASE" \
+    --adapter adapters/repair-grpo --data "$T/dpo.jsonl" --out adapters/first-dpo
+```
+
+Run GRPO only with the [isolated Docker judge](../../docs/judge.md). The profile uses rank 16, alpha 32, query/value projections and no dropout. All stages use one epoch, AdamW betas (0.9, 0.95), and gradient clipping at 1. Each stage initializes a new optimizer. Pass `--batch` for a smaller pool whose size is a multiple of that batch.
+
+- **SFT** masks the prompt and forced opening fence. Changed answer tokens get 4× weight. Cross-entropy is normalized by the sum of weights across the batch. The first differing position receives a 0.02 penalty against copying the old token. Weight decay is 0.01. The 256-step schedule warms up for 18 steps and decays to 15% of peak.
+- **GRPO** draws fresh programs at temperature 0.8, uses binary execution rewards on training checks, skips equal-reward groups and makes two clipped updates per informative batch. The ratio range is [0.8, 1.2]. The KL coefficient and weight decay are zero. The original order of error states is retained.
+- **DPO** uses summed answer log probabilities, a frozen reference at the GRPO checkpoint, β = 0.1, no auxiliary cross-entropy and zero weight decay. The archived data yield 128 updates.
+
+CodeForge runs PEFT adapters with per-example gradient accumulation. The research implementation used custom LoRA modules and variable-width microbatches. The order in which random numbers are consumed during generation, the judge runtime, mixed-precision arithmetic and kernel choices can all change results. The port matches the training inputs and intended losses. Exact checkpoint regeneration would require the archived data and original runtime. This release validates the existing weights by inference.

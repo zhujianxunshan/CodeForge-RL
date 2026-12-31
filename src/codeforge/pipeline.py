@@ -6,7 +6,7 @@ import os
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
-from . import __version__
+from . import __version__, coder
 from .io import case_digest, check_trials, digest, dump, load_tasks, read_jsonl, validate
 from .judge import DockerJudge
 from .prompts import extract, prompt
@@ -22,13 +22,14 @@ def identity(task, trial):
     }
 
 
-def generate_one(generate, row, seed, first=None, strategy="repair"):
+def generate_one(generate, row, seed, first=None, strategy="repair", profile="default"):
     request = {"kind": "first", "problem": row["problem"]}
     if first is not None and strategy == "repair":
         request.update(kind="repair", code=first["code"], feedback=first["feedback"])
     # Use a fresh draw for the second attempt, paired across both retry strategies.
     key = [seed, row["id"], row["trial"], "first" if first is None else "repair"]
-    response = generate(prompt(request), int(digest(key)[:8], 16))
+    message = coder.message(request) if profile == "coder-3b" else prompt(request)
+    response = generate(message, int(digest(key)[:8], 16))
     try:
         return extract(response)
     except ValueError:
@@ -47,23 +48,39 @@ def eligible(first):
     return not first["public_ok"] and first["status"] != "invalid"
 
 
-def collect(task, row, judge=None, generate=None, seed=17, strategy="repair"):
+def collect(task, row, judge=None, generate=None, seed=17, strategy="repair", profile="default"):
     """With a judge, never request another answer for a hidden-only failure."""
     result = identity(task, row["trial"])
     if isinstance(row.get("first"), dict):
         first = row["first"]
-        repair = generate_one(generate, result, seed, first, strategy) if eligible(first) else None
+        if judge is not None:
+            retry = row.get("repair")
+            if (retry is not None) != eligible(first):
+                raise ValueError("Expected exactly one retry per observable public failure")
+            if retry is None:
+                return dict(result, first=first, repair=None)
+            return dict(
+                result,
+                first=first,
+                repair=score(judge, task, retry),
+                retry_strategy=row.get("retry_strategy", "repair"),
+            )
+        repair = (
+            generate_one(generate, result, seed, first, strategy, profile)
+            if eligible(first)
+            else None
+        )
         if repair is not None:
             result["retry_strategy"] = strategy
         return dict(result, first=first["code"], repair=repair)
 
-    code = row["first"] if "first" in row else generate_one(generate, result, seed)
+    code = row["first"] if "first" in row else generate_one(generate, result, seed, profile=profile)
     if judge is None:
         return dict(result, first=code, repair=None)
     first = score(judge, task, code)
     retry = row.get("repair")
     if eligible(first) and generate is not None:
-        retry = generate_one(generate, result, seed, first, strategy)
+        retry = generate_one(generate, result, seed, first, strategy, profile)
         result["retry_strategy"] = strategy
     elif retry is not None:
         result["retry_strategy"] = row.get("retry_strategy", "repair")
@@ -73,9 +90,52 @@ def collect(task, row, judge=None, generate=None, seed=17, strategy="repair"):
     return dict(result, first=first, repair=repair)
 
 
+def frozen_jobs(tasks, first_rows, retries):
+    """Join trusted, first-only verdicts to raw retries. Reject a partial or shifted mask."""
+    index = {}
+    for row in retries:
+        trial = row.get("trial")
+        key = row.get("id"), trial
+        if not isinstance(key[0], str) or type(trial) is not int or trial < 0 or key in index:
+            raise ValueError("Invalid or duplicate retry ID and trial")
+        index[key] = row
+    jobs = []
+    for row in validate(first_rows):
+        task = tasks.get(row["id"])
+        if not task or any(row.get(k) != v for k, v in identity(task, row["trial"]).items()):
+            raise ValueError("First verdict does not match the task catalog and case hash")
+        if row.get("repair") is not None:
+            raise ValueError("--first-verdicts requires first-only judgments")
+        retry = index.pop((row["id"], row["trial"]), None)
+        has_retry = retry is not None and retry.get("repair") is not None
+        if has_retry != eligible(row["first"]):
+            raise ValueError("Expected exactly one retry per observable public failure")
+        job = dict(row)
+        if retry is not None:
+            if not has_retry and ("first" not in retry or "repair" not in retry):
+                raise ValueError(
+                    "A non-retried row must preserve the first program and a null repair"
+                )
+            for field in ("problem", "split", "cases_sha256"):
+                if field in retry and retry[field] != row[field]:
+                    raise ValueError(f"Conflicting {field} on retry")
+            if "first" in retry and retry["first"] != row["first"]["code"]:
+                raise ValueError("Conflicting first answer on retry")
+        if has_retry:
+            if not isinstance(retry.get("repair"), str):
+                raise ValueError("Expected raw retry source, or an empty string for invalid output")
+            job.update(repair=retry["repair"], retry_strategy=retry.get("retry_strategy", "repair"))
+        jobs.append(job)
+    if index:
+        raise ValueError("Unknown retry ID or trial")
+    return check_trials(jobs)
+
+
 def _jobs(args, tasks):
     if args.command in ("judge", "repair"):
         rows = read_jsonl(args.input)
+        if args.command == "judge" and getattr(args, "first_verdicts", None):
+            return frozen_jobs(tasks, read_jsonl(args.first_verdicts), rows)
         for r in rows:
             task = tasks.get(r.get("id")) if isinstance(r.get("id"), str) else None
             if task is None:
@@ -215,6 +275,7 @@ def run_stage(args):
             generate,
             getattr(args, "seed", 17),
             getattr(args, "strategy", "repair"),
+            getattr(args, "profile", "default"),
         )
         temp = path.with_suffix(".tmp")
         temp.write_text(

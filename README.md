@@ -16,9 +16,15 @@ Problems ──► first answers ──► Docker tests ──► one repair on 
                 SFT · DPO · GRPO                     first · final · fixed repairs
 ```
 
+## Use a real 3B adapter
+
+[CodeForge-Coder-3B on Hugging Face](https://huggingface.co/shiyunliu/CodeForge-Coder-3B) · [Training and evaluation recipe](recipes/codeforge-coder-3b/README.md) · [中文复现指南](recipes/codeforge-coder-3b/zh-CN.md)
+
+**Built with Qwen.** Load the 14 MB PEFT adapter once on Qwen2.5-Coder-3B-Instruct. The original experiment trained it on execution-verified repairs, sampled new corrections with GRPO, then used 2,048 pairs of first answers for DPO. The recipe shows how to run the released checkpoint, prepare your own data and compare two models on identical failures. The adapter and base are for non-commercial research and evaluation under the [Qwen Research License](https://huggingface.co/shiyunliu/CodeForge-Coder-3B/blob/main/LICENSE.txt).
+
 ## Try it offline
 
-The core package needs Python 3.9+ and has no runtime dependencies. For an offline install, download the wheel from [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) and run `python -m pip install --no-index codeforge_rl-0.1.0-py3-none-any.whl` in its directory. To install from source, use Git and Python as follows.
+The core package needs Python 3.9+ and has no runtime dependencies. For an offline install, download the wheel from [Releases](https://github.com/zhujianxunshan/CodeForge-RL/releases) and run `python -m pip install --no-index codeforge_rl-0.2.0-py3-none-any.whl` in its directory. To install from source, use Git and Python as follows.
 
 ```bash
 git clone https://github.com/zhujianxunshan/CodeForge-RL.git

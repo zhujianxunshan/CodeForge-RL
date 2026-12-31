@@ -9,6 +9,8 @@ import subprocess
 import time
 import uuid
 
+from .io import judge_options
+
 _IMAGE = "python:3.12-alpine"
 _STARTUP = 30.0
 _MAX_SOURCE = 128 * 1024
@@ -89,13 +91,13 @@ def _create_args(image, name):
     ]
 
 
-def _exchange(process, payload, timeout):
+def _exchange(process, payload, timeout, max_output=_MAX_OUTPUT):
     """Stream all three pipes concurrently. Bound the sum of stdout and stderr."""
     deadline = time.monotonic() + _STARTUP
     ready = False
     output = bytearray()
     remaining = memoryview(payload)
-    budget = _MAX_OUTPUT + len(_READY)
+    budget = max_output + len(_READY)
     with selectors.DefaultSelector() as selector:
         for pipe in (process.stdout, process.stderr):
             os.set_blocking(pipe.fileno(), False)
@@ -150,7 +152,7 @@ def _exchange(process, payload, timeout):
     return "completed", bytes(output)
 
 
-def _run_case(image, timeout, source, case_input):
+def _run_case(image, timeout, source, case_input, *, max_output=_MAX_OUTPUT):
     name = "codeforge-" + uuid.uuid4().hex
     payload = len(source).to_bytes(4, "big") + source + case_input
     try:
@@ -172,7 +174,7 @@ def _run_case(image, timeout, source, case_input):
             bufsize=0,
         ) as process:
             try:
-                status, output = _exchange(process, payload, timeout)
+                status, output = _exchange(process, payload, timeout, max_output)
             finally:
                 if process.poll() is None:
                     process.kill()
@@ -218,6 +220,8 @@ class DockerJudge:
         self.image = image_id.decode("ascii")
 
     def __call__(self, task, code):
+        fold, limit = judge_options(task)
+        max_output = limit * 1024
         source = code.encode("utf-8")
         if not task["public"]:
             raise ValueError("At least one public case is required")
@@ -231,11 +235,15 @@ class DockerJudge:
             for case in task[group]:
                 given = case["input"].encode("utf-8")
                 expected = case["output"].encode("utf-8")
-                if len(given) > _MAX_INPUT or len(expected) > _MAX_OUTPUT:
+                if len(given) > _MAX_INPUT or len(expected) > max_output:
                     raise ValueError("Case exceeds the Docker judge's input or output limit")
-                status, output = _run_case(self.image, self.timeout, source, given)
+                status, output = _run_case(
+                    self.image, self.timeout, source, given, max_output=max_output
+                )
                 if status == "completed":
-                    if output.split() == expected.split():
+                    actual_words = output.lower() if fold else output
+                    expected_words = expected.lower() if fold else expected
+                    if actual_words.split() == expected_words.split():
                         continue
                     status = "wrong_answer"
                 feedback = ""

@@ -5,8 +5,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from codeforge.cli import configure
-from codeforge.io import dump, load_tasks, read_jsonl
-from codeforge.pipeline import collect, run_stage
+from codeforge.io import case_digest, dump, load_tasks, read_jsonl
+from codeforge.pipeline import collect, frozen_jobs, run_stage
 from codeforge.prompts import extract
 
 TASK = {
@@ -22,6 +22,35 @@ HIDDEN = {"public_ok": True, "feedback": "", "status": "wrong_answer"}
 
 
 class CollectionTests(unittest.TestCase):
+    def test_full_retry_output_matches_sparse_retries(self):
+        rows = [
+            collect(TASK, dict(trial=i, first="print(1)"), Mock(return_value=v))
+            for i, v in enumerate((BAD, HIDDEN, GOOD))
+        ]
+        full = [collect(TASK, row, generate=Mock(return_value="print(2)")) for row in rows]
+        tasks = {"a": TASK}
+        self.assertEqual(frozen_jobs(tasks, rows, full), frozen_jobs(tasks, rows, full[:1]))
+        with self.assertRaises(ValueError):
+            frozen_jobs(tasks, rows, [full[0], dict(full[1], first="other")])
+
+    def test_frozen_mask_and_hash(self):
+        first = collect(TASK, {"trial": 1, "first": "bad"}, Mock(return_value=BAD))
+        hidden = collect(TASK, {"trial": 2, "first": "bad"}, Mock(return_value=HIDDEN))
+        retry = {"id": "a", "trial": 1, "repair": "good"}
+        tasks = {"a": TASK}
+        for failures, retries in (
+            ([first], []),
+            ([first], [retry, retry]),
+            ([hidden], [dict(retry, trial=2)]),
+            ([first], [dict(retry, first="other")]),
+            ([first], [dict(retry, repair=None)]),
+            ([first], [retry, dict(retry, trial=99)]),
+            ([dict(first, cases_sha256=case_digest(dict(TASK, casefold=True)))], [retry]),
+        ):
+            with self.assertRaises(ValueError):
+                frozen_jobs(tasks, failures, retries)
+        self.assertEqual(frozen_jobs(tasks, [first], [dict(retry, repair="")])[0]["repair"], "")
+
     def test_hidden_or_invalid_cannot_trigger_a_repair(self):
         for code, verdict in (("print(2)", GOOD), ("print(1)", HIDDEN), ("", BAD)):
             judge = Mock(return_value=verdict)
@@ -82,6 +111,25 @@ class CollectionTests(unittest.TestCase):
 
 
 class StageTests(unittest.TestCase):
+    @patch("codeforge.pipeline.DockerJudge")
+    def test_freeze_judges_only_repairs(self, docker):
+        path = self.root / "frozen.jsonl"
+        rows = [
+            collect(TASK, {"trial": i, "first": "source"}, Mock(return_value=v))
+            for i, v in enumerate((BAD, GOOD, HIDDEN))
+        ]
+        dump(path, rows, lines=True)
+        dump(self.src, [{"id": "a", "trial": 0, "repair": "correct"}], lines=True)
+        docker.return_value.return_value = GOOD
+        docker.return_value.image = "test-image"
+        self.stage("judge", "--first-verdicts", str(path))
+        out = read_jsonl(self.out)
+        self.assertEqual([r["first"] for r in rows], [r["first"] for r in out])
+        self.assertEqual(docker.return_value.call_count, 1)
+        self.assertEqual(docker.return_value.call_args.args[1], "correct")
+        self.assertEqual(out[0]["repair"]["status"], "pass")
+        self.assertIsNone(out[2]["repair"])
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

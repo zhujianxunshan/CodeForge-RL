@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from codeforge import judge
+from codeforge.io import case_digest, digest
 
 TASK = {
     "id": "double",
@@ -18,6 +19,33 @@ TASK = {
 
 
 class VerdictTests(unittest.TestCase):
+    @patch.object(judge, "_run_case", return_value=("completed", b"Yes\n"))
+    def test_optional_catalog_comparison_and_limits(self, run):
+        client = judge.DockerJudge()
+        case = {"input": "2\n", "output": "yEs\n"}
+        task = dict(TASK, public=[case], hidden=[dict(case, input="3\n")])
+        self.assertEqual(client(task, "demo")["status"], "wrong_answer")
+        self.assertEqual(client(dict(task, casefold=True), "demo")["status"], "pass")
+        self.assertEqual(run.call_args.kwargs["max_output"], 65536)
+        large = dict(TASK, public=[{"input": "", "output": "x" * 300396}])
+        with self.assertRaises(ValueError):
+            client(large, "demo")
+        client(dict(large, output_kib=512), "demo")
+        self.assertEqual(run.call_args.kwargs["max_output"], 512 * 1024)
+        self.assertEqual(case_digest(TASK), digest([TASK["public"], TASK["hidden"]]))
+        self.assertEqual(case_digest(TASK), case_digest(dict(TASK, casefold=False, output_kib=64)))
+        for options in (dict(casefold=True), dict(output_kib=512)):
+            self.assertNotEqual(case_digest(TASK), case_digest(dict(TASK, **options)))
+        for options in (
+            dict(casefold=1),
+            dict(output_kib=63),
+            dict(output_kib=513),
+            dict(output_kib=128.0),
+            dict(output_kib=True),
+        ):
+            with self.assertRaises(ValueError):
+                client(dict(TASK, **options), "demo")
+
     @patch.object(judge, "_run_case")
     def test_passes_both_groups(self, run):
         run.side_effect = [("completed", b" 4 "), ("completed", b"10214\r\n")]
@@ -163,5 +191,13 @@ class DockerIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(client(TASK, "raise ValueError()")["status"], "runtime_error")
         self.assertEqual(client(TASK, "print('x' * 100000)")["status"], "output_limit")
+        large = dict(
+            TASK,
+            output_kib=512,
+            casefold=True,
+            public=[{"input": "", "output": "Y" * 300396}],
+            hidden=[{"input": "1", "output": "y" * 300396}],
+        )
+        self.assertEqual(client(large, "print('y' * 300396)")["status"], "pass")
         short = judge.DockerJudge(timeout=0.35)
         self.assertEqual(short(TASK, "while True: pass")["status"], "timeout")

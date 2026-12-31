@@ -44,7 +44,15 @@ codeforge train --method grpo --model "$MODEL" --adapter adapters/sft \
 
 To run SFT → GRPO → DPO, use `--adapter adapters/grpo` and a fresh `--out` in the DPO command. The selected starting weights determine the DPO reference.
 
+## Reuse the 3B research settings
+
+The optional `--profile coder-3b` applies to `train`, `generate`, `repair` and `run`. It uses the Qwen2.5-Coder-3B-Instruct task wording and prefills the opening Python fence. The trainer masks that prefix. The sampler stops each completion on a closing fence or end token and rejects unclosed truncations. With the BF16 CUDA base, use PEFT 0.18.1 for the adapter precision hook. CPU uses FP32, so token choices can differ.
+
+The profile uses AdamW with betas (0.9, 0.95), rank 16, alpha 32 and one epoch of full batches. SFT normalizes cross-entropy across weighted answer tokens in the whole batch. The additional copy penalty stays per example. SFT has 7% warmup with a minimum of two steps and cosine decay to 15% of peak. GRPO keeps the supplied order and rolls out repairs. DPO compares first answers with a frozen reference. The [3B recipe](../recipes/codeforge-coder-3b/README.md) gives stage commands, provenance checks and the differences from the original implementation.
+
 ## What each method optimizes
+
+The following settings describe the default profile.
 
 | Method | Training signal | Default learning rate |
 | --- | --- | ---: |

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codeforge-rl"
-version = "0.1.0"
+version = "0.2.0"
 description = "Build Python code training data from execution feedback, tune LoRA adapters and measure regressions."
 keywords = ["code-generation", "post-training", "lora", "dpo", "grpo", "evaluation"]
 readme = "README.md"

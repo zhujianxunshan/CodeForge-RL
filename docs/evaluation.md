@@ -31,6 +31,28 @@ codeforge evaluate --baseline runs/base.jsonl --input runs/fixed.jsonl --out run
 
 The judge scores the programs again. A timeout, a different error message or a nondeterministic output can change the first verdict. CodeForge withholds the fixed-repair delta if the first records or attempted retry positions differ. Investigate inconsistent verdicts before comparing. A run with no retries has no fixed-repair estimate.
 
+### Freeze the original verdicts for a controlled replay
+
+For a strict comparison, start with a trusted file of **first-only judgments** from your own judge. Use it for both repair prompts and scoring. This keeps the original program, visible feedback, and eligibility decision even when a timeout might vary on another run.
+
+```bash
+codeforge generate --model "$MODEL" --tasks "$TASKS" --split dev \
+    --samples 4 --seed 17 --out runs/first-raw.jsonl
+codeforge judge --tasks "$TASKS" --input runs/first-raw.jsonl --out runs/first-scored.jsonl
+for name in base tuned; do
+    flags=()
+    if [ "$name" = tuned ]; then flags=(--adapter adapters/sft); fi
+    codeforge repair --model "$MODEL" "${flags[@]}" --tasks "$TASKS" \
+        --input runs/first-scored.jsonl --temperature 0 --out "runs/$name-retry.jsonl"
+    codeforge judge --tasks "$TASKS" --first-verdicts runs/first-scored.jsonl \
+        --input "runs/$name-retry.jsonl" --out "runs/$name-frozen.jsonl"
+done
+codeforge evaluate --baseline runs/base-frozen.jsonl --input runs/tuned-frozen.jsonl \
+    --bootstrap 2000 --out runs/frozen
+```
+
+Run the example in Bash. `--first-verdicts` accepts the full output of `repair` or a sparse file containing exactly one `id`, `trial` and raw `repair` string per observable failure. Use an empty string for an invalid retry. Missing, duplicate, surplus, or mismatched records fail validation. The CLI checks case fingerprints and task identity. It trusts the original statuses and does not authenticate external verdict files. Preserve those files with your experiment logs.
+
 ## 3. Compare repair with another independent draw
 
 Use the same model and original failures for both policies. The baseline from step 1 already contains feedback-conditioned retries. For the other arm, give the model only the original problem on the same retry positions.

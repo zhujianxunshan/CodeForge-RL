@@ -114,6 +114,12 @@ def configure():
                 "--split", choices=("train", "dev", "test"), help="Limit collection to one split"
             )
         if name != "judge":
+            p.add_argument(
+                "--profile",
+                choices=("default", "coder-3b"),
+                default="default",
+                help="Use the original 3B evaluation prompt and stop rules",
+            )
             p.add_argument("--model", type=Path, required=True, help="Local HF chat model")
             p.add_argument("--adapter", type=Path, help="Optional PEFT adapter directory")
             p.add_argument("--device", choices=("auto", "cpu", "mps", "cuda"), default="auto")
@@ -128,6 +134,11 @@ def configure():
                 "--timeout", type=float, default=3.0, help="Per-case time limit in seconds"
             )
         if name == "judge":
+            p.add_argument(
+                "--first-verdicts",
+                type=Path,
+                help="Freeze trusted first judgments and score one retry per public failure",
+            )
             p.add_argument(
                 "--workers", type=int, default=1, help="Concurrent judge workers, 1 to 32"
             )
