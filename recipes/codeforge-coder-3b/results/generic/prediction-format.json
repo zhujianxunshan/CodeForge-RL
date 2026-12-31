@@ -8,7 +8,11 @@
       },
       "elapsed": 78.96435,
       "parseable": 21,
-      "tokens": 4755
+      "tokens": 4755,
+      "verdicts": {
+        "invalid": 3,
+        "wrong_answer": 21
+      }
     },
     "default_program_changes_against_first_grouped": 0,
     "fenced": {
@@ -18,12 +22,21 @@
       },
       "elapsed": 57.20468,
       "parseable": 24,
-      "tokens": 4216
+      "tokens": 4216,
+      "verdicts": {
+        "runtime_error": 1,
+        "wrong_answer": 23
+      }
     },
     "order": [
       "default",
       "fenced"
     ],
+    "paired_status": {
+      "invalid_to_runtime_error": 1,
+      "invalid_to_wrong_answer": 2,
+      "wrong_answer_to_wrong_answer": 21
+    },
     "seconds": 155
   },
   "cfmtfirst7": {
@@ -35,7 +48,13 @@
       },
       "elapsed": 89.41917,
       "parseable": 23,
-      "tokens": 4250
+      "tokens": 4250,
+      "verdicts": {
+        "invalid": 1,
+        "pass": 1,
+        "runtime_error": 1,
+        "wrong_answer": 21
+      }
     },
     "default_program_changes_against_first_grouped": 0,
     "fenced": {
@@ -46,12 +65,24 @@
       },
       "elapsed": 96.96408,
       "parseable": 23,
-      "tokens": 4034
+      "tokens": 4034,
+      "verdicts": {
+        "invalid": 1,
+        "pass": 1,
+        "runtime_error": 1,
+        "wrong_answer": 21
+      }
     },
     "order": [
       "fenced",
       "default"
     ],
+    "paired_status": {
+      "invalid_to_invalid": 1,
+      "pass_to_pass": 1,
+      "runtime_error_to_runtime_error": 1,
+      "wrong_answer_to_wrong_answer": 21
+    },
     "seconds": 207
   },
   "cfmtretry3": {
@@ -63,7 +94,10 @@
       },
       "elapsed": 71.54897,
       "parseable": 0,
-      "tokens": 7201
+      "tokens": 7201,
+      "verdicts": {
+        "invalid": 24
+      }
     },
     "default_program_changes_against_first_grouped": 0,
     "fenced": {
@@ -73,12 +107,18 @@
       },
       "elapsed": 60.2535,
       "parseable": 24,
-      "tokens": 4400
+      "tokens": 4400,
+      "verdicts": {
+        "wrong_answer": 24
+      }
     },
     "order": [
       "fenced",
       "default"
     ],
+    "paired_status": {
+      "invalid_to_wrong_answer": 24
+    },
     "seconds": 150
   },
   "cfmtretry7": {
@@ -89,7 +129,11 @@
       },
       "elapsed": 91.88284,
       "parseable": 24,
-      "tokens": 4580
+      "tokens": 4580,
+      "verdicts": {
+        "pass": 1,
+        "wrong_answer": 23
+      }
     },
     "default_program_changes_against_first_grouped": 0,
     "fenced": {
@@ -99,12 +143,20 @@
       },
       "elapsed": 78.48932,
       "parseable": 24,
-      "tokens": 4484
+      "tokens": 4484,
+      "verdicts": {
+        "pass": 1,
+        "wrong_answer": 23
+      }
     },
     "order": [
       "default",
       "fenced"
     ],
+    "paired_status": {
+      "pass_to_pass": 1,
+      "wrong_answer_to_wrong_answer": 23
+    },
     "seconds": 191
   }
 }

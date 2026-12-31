@@ -34,8 +34,21 @@ We then changed the start of the assistant response. The [`fenced` profile](../.
 
 Each row covers 24 calls per profile. Token counts exclude padded positions and include the generated stop token where present. The input now contains the opening fence. Its tokens count toward the prompt budget. Decoding can stop at the closing fence, so both the input and stop rule change. See [format and stopping counts](prediction-format.json). A well-formed response may still be wrong.
 
+## Did parseable programs pass?
+
+We scored all 192 responses on the same 24 training tasks in an isolated Docker judge, with one worker and three seconds per case. Each retry receives the same frozen public failure under both profiles. An empty extraction counts as invalid. We never run it. A pass requires all selected public and hidden tests.
+
+| Model and task | Passed, default → fenced | Both passed | Fenced only | Default only |
+| --- | ---: | ---: | ---: | ---: |
+| 3B first | 0 → 0 | 0 | 0 | 0 |
+| 7B first | 1 → 1 | 1 | 0 | 0 |
+| 3B retry | 0 → 0 | 0 | 0 | 0 |
+| 7B retry | 1 → 1 | 1 | 0 | 0 |
+
+For 3B retries the parser accepted 24 more outputs after the prompt change. **All 24 produced wrong answers.** Formatting removed one obstacle to execution. This selected training slice gives little information about general solving ability. The [paired status counts](prediction-format.json) preserve both gains and losses.
+
 ## 中文摘要
 
 在同样的 24 道训练题上，3B 首答从逐条生成改为每批最多 8 条，平均解码用时从 165.34 秒降至 37.57 秒。11 份解析结果发生变化。同一配置重复运行的结果一致。对比模型时需要固定批次设置。
 
-另给模型 24 份固定错误代码和对应的公开反馈。3B 默认提示下有 23 份输出在代码块前后附加说明，1 份达到长度上限。预填 Python 代码块开头并要求模型完整闭合后，24 份输出都能解析。7B 的两种提示均得到 24 份可解析输出。这里单独统计格式和生成耗时。能提取出代码不代表程序已经通过测试。
+另给模型 24 份固定错误代码和对应的公开反馈。3B 默认提示下有 23 份输出在代码块前后附加说明，1 份达到长度上限。预填 Python 代码块开头并要求模型完整闭合后，24 份输出都能解析。7B 的两种提示均得到 24 份可解析输出。隔离判题后，3B 修复的 24 份可解析程序全部得到答案错误。这个小样本来自训练题，只能说明在这组输入上解决了输出格式问题，修复通过数仍为零。
