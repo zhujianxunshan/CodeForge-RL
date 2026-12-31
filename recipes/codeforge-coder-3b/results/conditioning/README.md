@@ -1,6 +1,6 @@
 # What happens when training shows the original failure?
 
-[中文](zh-CN.md) · [Previous experiment](../preferences/README.md) · [Constructing preference pairs](../../../../docs/preference-experiments.md)
+[中文](zh-CN.md) · [Previous experiment](../preferences/README.md) · [Constructing preference pairs](../../../../docs/preference-experiments.md) · [Which token replaced the copied one?](../divergence/README.md)
 
 **Both feedback variants eliminated exact copies on 447 fixed retries. Each recovered 32 cases, compared with 34 for DPO.** On the 33 specific cases where DPO repeated the failed program, the mixed variant changed all 33 and passed one. The public variant changed all 33 and passed none.
 

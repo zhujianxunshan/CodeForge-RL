@@ -1,6 +1,6 @@
 # 训练时把错误程序展示给模型，会发生什么？
 
-[English](README.md) · [上一组实验](../preferences/zh-CN.md) · [偏好数据构建](../../../../docs/preference-experiments.md)
+[English](README.md) · [上一组实验](../preferences/zh-CN.md) · [偏好数据构建](../../../../docs/preference-experiments.md) · [不再照抄后，模型会选什么？](../divergence/zh-CN.md)
 
 **加入公开反馈的两组模型在 447 次固定重试中都没有照抄，各修对 32 次。原 DPO 修对 34 次。** 逐一追踪 DPO 照抄且失败的 33 份程序，两组都改写了全部 33 份。部分使用反馈的 mixed 组通过 1 份，尽可能使用反馈的 public 组通过 0 份。
 

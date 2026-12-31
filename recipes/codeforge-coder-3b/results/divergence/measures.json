@@ -1,0 +1,1662 @@
+{
+  "adapters": {
+    "dpo17": "e35e15611f2622e0ccab8a41b5d07524fd5298ef1732aa99b6d13fd1e744c0d2",
+    "dpo29": "886c218ad5e3ad9ea56ebad5bf33bfd291ab0a350f03f3b6b9d5b9ea36b9a512",
+    "dpo43": "5cb1b3391e494fcedea5c4eb30555f984ee847b8dfb918750e5ac98934d8dea7",
+    "mixed17": "447e2f90bf0a8ee14ba10e2407ee6dfe4aa3789cb348a32471c60fd2dd0dc18c",
+    "mixed29": "b6c16ebfb313e7bed61f67c09703654d8c2a6c47506727376d94629ee872c031",
+    "mixed43": "8ae472f08050e9a078c18f93870b2cabb8552d337116fc799674b8f51939e259",
+    "public17": "2917319131eeb79d8420bf0203bd83f4093bbf380e94e4d893a2cf7b0f2172c0",
+    "public29": "743a187037e44fa1c083fd416580d048196417d983b75c4d2849ddd3ce9981cf",
+    "public43": "6b4b0d3a0d6edc34c55df481369a5bb7f55dd74b71e7cdff1abe1c24884ffac5",
+    "rpo17": "3a40046197c92bf7f14b91097d5c4b4701415b8bf6fd69a66dcef706742dd9ba",
+    "rpo29": "89f1f114ad72faaf64fcef663981b9b8e497fea96f5f1813300204bbe7572cd9",
+    "rpo43": "21a0f2df1a2359af64364b8547ecfcc6637abc1e297b8fe025e3ac211d4d7389",
+    "sft": "3861693a2acd3cf8bf5e961f721aae0017fce8931e2a300dd5c2603159868e69",
+    "simpo17": "114919727fb4ef1e3bf85771846c2e6c0bbbe662bfb6214f6b76e7b7bc266061",
+    "simpo29": "7341b0cecc8cfaf5c7dcfa0eeb7c56cf7c1820a11d58bc754d681c059719b31b",
+    "simpo43": "e55f2d0132ff21bd52124f809577fa9be128b237f6692efc2f19a12212d47114"
+  },
+  "base_files_sha256": "e6bbdc8225d2d703361b2c6f0113da79717b03d04e62eea5abbb5a6a48a9af4c",
+  "cohorts": {
+    "fresh": {
+      "eligible_before_length_and_cap": 32,
+      "in_old_fit": 347,
+      "kept": 19,
+      "no_pass": 812,
+      "no_visible_wrong": 8,
+      "selected_on_first_token": 8,
+      "tasks": 1186
+    },
+    "historical": {
+      "eligible_before_length_and_cap": 1702,
+      "ineligible": 166,
+      "input_pairs": 2048,
+      "kept": 440,
+      "not_passing": 11,
+      "not_visible_wrong": 169,
+      "selected_on_first_token": 247,
+      "tasks": 501
+    }
+  },
+  "device": "cuda",
+  "dtype": "torch.bfloat16",
+  "per_run": {
+    "fresh": {
+      "base": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.3766362306318785,
+            "other": 0.2835258897393942,
+            "target": 0.3398378796287273
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 10,
+            "other": 0,
+            "target": 9
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.9512052347785548,
+            "other": 0.018367676689721474,
+            "target": 0.03042708853172371
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 19,
+            "other": 0,
+            "target": 0
+          }
+        }
+      },
+      "dpo17": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.444243055817328,
+            "other": 0.20466560296910374,
+            "target": 0.3510913412135683
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 6,
+            "other": 3,
+            "target": 10
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.891655052963056,
+            "other": 0.029506269812748388,
+            "target": 0.07883867722419555
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      },
+      "dpo29": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.4432978088918485,
+            "other": 0.2015133600522715,
+            "target": 0.35518883105588
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 6,
+            "other": 3,
+            "target": 10
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8861190598261984,
+            "other": 0.030936889354378355,
+            "target": 0.08294405081942327
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      },
+      "dpo43": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.4415153688506076,
+            "other": 0.22856730172459624,
+            "target": 0.3299173294247961
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 9,
+            "other": 3,
+            "target": 7
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8886030881028426,
+            "other": 0.03318699005850895,
+            "target": 0.07820992183864842
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      },
+      "mixed17": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.3910024530793491,
+            "other": 0.2599741505017798,
+            "target": 0.3490233964188711
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 7,
+            "other": 3,
+            "target": 9
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.30377832523816706,
+            "other": 0.3521773370034919,
+            "target": 0.34404433775834103
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 5,
+            "other": 5,
+            "target": 9
+          }
+        }
+      },
+      "mixed29": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.3982660758652185,
+            "other": 0.254159213227563,
+            "target": 0.3475747109072185
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 7,
+            "other": 3,
+            "target": 9
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.31056715238312455,
+            "other": 0.3575538426314444,
+            "target": 0.33187900498543105
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 6,
+            "other": 6,
+            "target": 7
+          }
+        }
+      },
+      "mixed43": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.4007094182858342,
+            "other": 0.26671660364311384,
+            "target": 0.332573978071052
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 7,
+            "other": 4,
+            "target": 8
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.3319092679180597,
+            "other": 0.35280854002619316,
+            "target": 0.31528219205574715
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 6,
+            "other": 7,
+            "target": 6
+          }
+        }
+      },
+      "public17": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.3591110365171182,
+            "other": 0.28790470089466236,
+            "target": 0.35298426258821947
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 5,
+            "other": 4,
+            "target": 10
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.22547735107333497,
+            "other": 0.39510799470276414,
+            "target": 0.3794146542239009
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 3,
+            "other": 8,
+            "target": 8
+          }
+        }
+      },
+      "public29": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.3495083694395266,
+            "other": 0.29016343328418626,
+            "target": 0.3603281972762871
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 5,
+            "other": 4,
+            "target": 10
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.23852578000667946,
+            "other": 0.38942000559109147,
+            "target": 0.3720542144022291
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 3,
+            "other": 9,
+            "target": 7
+          }
+        }
+      },
+      "public43": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.36531106382608414,
+            "other": 0.28931653414589453,
+            "target": 0.34537240202802133
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 7,
+            "other": 4,
+            "target": 8
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.24179747000973867,
+            "other": 0.39888552676749994,
+            "target": 0.3593170032227614
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 3,
+            "other": 8,
+            "target": 8
+          }
+        }
+      },
+      "rpo17": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.4575791174643918,
+            "other": 0.20237852510456977,
+            "target": 0.34004235743103844
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 11,
+            "other": 1,
+            "target": 7
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.885999510162755,
+            "other": 0.03152518221233286,
+            "target": 0.08247530762491208
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      },
+      "rpo29": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.4454207239966643,
+            "other": 0.2036488657192278,
+            "target": 0.3509304102841078
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 7,
+            "other": 3,
+            "target": 9
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8817052950984553,
+            "other": 0.03223260022320729,
+            "target": 0.08606210467833737
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      },
+      "rpo43": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.43809398283299644,
+            "other": 0.225045486917033,
+            "target": 0.33686053024997054
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 8,
+            "other": 3,
+            "target": 8
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8881527922655407,
+            "other": 0.03459342169665996,
+            "target": 0.07725378603779937
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      },
+      "sft": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.37189883974037674,
+            "other": 0.2639769389490156,
+            "target": 0.3641242213106077
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 5,
+            "other": 3,
+            "target": 11
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8408478780796653,
+            "other": 0.055250827876702,
+            "target": 0.10390129404363267
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 19,
+            "other": 0,
+            "target": 0
+          }
+        }
+      },
+      "simpo17": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.43843192739510223,
+            "other": 0.20708114674600533,
+            "target": 0.35448692585889247
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 8,
+            "other": 3,
+            "target": 8
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8860151857921952,
+            "other": 0.028920356219129407,
+            "target": 0.08506445798867542
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      },
+      "simpo29": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.45755633702011483,
+            "other": 0.18992243972034453,
+            "target": 0.3525212232595406
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 8,
+            "other": 3,
+            "target": 8
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8874946189554114,
+            "other": 0.0276748999700689,
+            "target": 0.0848304810745197
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      },
+      "simpo43": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.4705177398496552,
+            "other": 0.2223071297048591,
+            "target": 0.30717513044548567
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 9,
+            "other": 3,
+            "target": 7
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8938985796351182,
+            "other": 0.031269780988911894,
+            "target": 0.07483163937596993
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 18,
+            "other": 0,
+            "target": 1
+          }
+        }
+      }
+    },
+    "historical": {
+      "base": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.3289250801398649,
+            "other": 0.33420427926028795,
+            "target": 0.33687064059984717
+          },
+          "ties": 19,
+          "top_counts": {
+            "original": 165,
+            "other": 94,
+            "target": 181
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.9233584792099215,
+            "other": 0.040152628770518006,
+            "target": 0.03648889201956041
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 435,
+            "other": 0,
+            "target": 5
+          }
+        }
+      },
+      "dpo17": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.36025182920284937,
+            "other": 0.24954754575485497,
+            "target": 0.3902006250952117
+          },
+          "ties": 12,
+          "top_counts": {
+            "original": 168,
+            "other": 95,
+            "target": 177
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7675305173184659,
+            "other": 0.10083904134140255,
+            "target": 0.13163044134013155
+          },
+          "ties": 4,
+          "top_counts": {
+            "original": 354,
+            "other": 32,
+            "target": 54
+          }
+        }
+      },
+      "dpo29": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.36184806540858505,
+            "other": 0.24651370325939764,
+            "target": 0.39163823133201736
+          },
+          "ties": 9,
+          "top_counts": {
+            "original": 168,
+            "other": 96,
+            "target": 176
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7630762498720618,
+            "other": 0.10202191796405304,
+            "target": 0.13490183216388518
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 354,
+            "other": 34,
+            "target": 52
+          }
+        }
+      },
+      "dpo43": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35847616557400974,
+            "other": 0.24612467771974805,
+            "target": 0.39539915676127496
+          },
+          "ties": 8,
+          "top_counts": {
+            "original": 168,
+            "other": 98,
+            "target": 174
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7595408649120311,
+            "other": 0.104194452342529,
+            "target": 0.13626468274543996
+          },
+          "ties": 5,
+          "top_counts": {
+            "original": 352,
+            "other": 35,
+            "target": 53
+          }
+        }
+      },
+      "mixed17": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.3591641129094273,
+            "other": 0.26209825796376185,
+            "target": 0.37873762916491044
+          },
+          "ties": 6,
+          "top_counts": {
+            "original": 161,
+            "other": 101,
+            "target": 178
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.32061392861470134,
+            "other": 0.3147098469664412,
+            "target": 0.36467622441885744
+          },
+          "ties": 20,
+          "top_counts": {
+            "original": 157,
+            "other": 119,
+            "target": 164
+          }
+        }
+      },
+      "mixed29": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.3625443416143593,
+            "other": 0.26283891842511936,
+            "target": 0.3746167399986209
+          },
+          "ties": 17,
+          "top_counts": {
+            "original": 171,
+            "other": 96,
+            "target": 173
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.32462936945908144,
+            "other": 0.31289609392414997,
+            "target": 0.3624745366167686
+          },
+          "ties": 11,
+          "top_counts": {
+            "original": 156,
+            "other": 125,
+            "target": 159
+          }
+        }
+      },
+      "mixed43": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35952419412986114,
+            "other": 0.2574437084117816,
+            "target": 0.3830320974583572
+          },
+          "ties": 11,
+          "top_counts": {
+            "original": 165,
+            "other": 101,
+            "target": 174
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.3220734657026637,
+            "other": 0.30283970048513503,
+            "target": 0.37508683381220126
+          },
+          "ties": 19,
+          "top_counts": {
+            "original": 156,
+            "other": 113,
+            "target": 171
+          }
+        }
+      },
+      "public17": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35367281415361174,
+            "other": 0.2775403935391867,
+            "target": 0.36878679230720157
+          },
+          "ties": 7,
+          "top_counts": {
+            "original": 159,
+            "other": 103,
+            "target": 178
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.26271065523566633,
+            "other": 0.36440549438032227,
+            "target": 0.3728838503840114
+          },
+          "ties": 12,
+          "top_counts": {
+            "original": 110,
+            "other": 147,
+            "target": 183
+          }
+        }
+      },
+      "public29": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35263349011704653,
+            "other": 0.2756935659913001,
+            "target": 0.37167294389165334
+          },
+          "ties": 6,
+          "top_counts": {
+            "original": 159,
+            "other": 103,
+            "target": 178
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.2700552116709115,
+            "other": 0.35422621384198216,
+            "target": 0.3757185744871063
+          },
+          "ties": 18,
+          "top_counts": {
+            "original": 118,
+            "other": 141,
+            "target": 181
+          }
+        }
+      },
+      "public43": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35487863652821444,
+            "other": 0.2726211763715704,
+            "target": 0.37250018711714833
+          },
+          "ties": 13,
+          "top_counts": {
+            "original": 160,
+            "other": 107,
+            "target": 173
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.268369349989012,
+            "other": 0.34682919856395117,
+            "target": 0.3848014514470368
+          },
+          "ties": 17,
+          "top_counts": {
+            "original": 113,
+            "other": 135,
+            "target": 192
+          }
+        }
+      },
+      "rpo17": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35797701483889977,
+            "other": 0.2576257403174584,
+            "target": 0.3843972448436419
+          },
+          "ties": 14,
+          "top_counts": {
+            "original": 160,
+            "other": 92,
+            "target": 188
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7720374436824138,
+            "other": 0.09911180732754155,
+            "target": 0.12885074899004464
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 355,
+            "other": 35,
+            "target": 50
+          }
+        }
+      },
+      "rpo29": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.3589796334133405,
+            "other": 0.25234971677456214,
+            "target": 0.3886706498120975
+          },
+          "ties": 17,
+          "top_counts": {
+            "original": 167,
+            "other": 91,
+            "target": 182
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7675082289550285,
+            "other": 0.10007644935115832,
+            "target": 0.1324153216938133
+          },
+          "ties": 5,
+          "top_counts": {
+            "original": 356,
+            "other": 31,
+            "target": 53
+          }
+        }
+      },
+      "rpo43": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35812692255335743,
+            "other": 0.24922225648599297,
+            "target": 0.39265082096064957
+          },
+          "ties": 8,
+          "top_counts": {
+            "original": 169,
+            "other": 95,
+            "target": 176
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7612726774303485,
+            "other": 0.10364674350713153,
+            "target": 0.13508057906251988
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 355,
+            "other": 33,
+            "target": 52
+          }
+        }
+      },
+      "sft": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35505823914681195,
+            "other": 0.2796115976008428,
+            "target": 0.36533016325234524
+          },
+          "ties": 10,
+          "top_counts": {
+            "original": 172,
+            "other": 92,
+            "target": 176
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7610317404223182,
+            "other": 0.11224320251203647,
+            "target": 0.12672505706564527
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 370,
+            "other": 30,
+            "target": 40
+          }
+        }
+      },
+      "simpo17": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35891835874446126,
+            "other": 0.23757585153847335,
+            "target": 0.4035057897170654
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 155,
+            "other": 106,
+            "target": 179
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7547554352058921,
+            "other": 0.10383632206735112,
+            "target": 0.14140824280372674
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 346,
+            "other": 41,
+            "target": 53
+          }
+        }
+      },
+      "simpo29": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.3640227667498532,
+            "other": 0.2387728081528159,
+            "target": 0.39720442509733095
+          },
+          "ties": 5,
+          "top_counts": {
+            "original": 165,
+            "other": 104,
+            "target": 171
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7476363349591938,
+            "other": 0.10713073884655007,
+            "target": 0.1452329262793064
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 341,
+            "other": 42,
+            "target": 57
+          }
+        }
+      },
+      "simpo43": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35948162844538234,
+            "other": 0.2423011453156274,
+            "target": 0.39821722635824985
+          },
+          "ties": 4,
+          "top_counts": {
+            "original": 164,
+            "other": 103,
+            "target": 173
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7474588538645559,
+            "other": 0.10793602294483354,
+            "target": 0.14460512325890262
+          },
+          "ties": 6,
+          "top_counts": {
+            "original": 340,
+            "other": 41,
+            "target": 59
+          }
+        }
+      }
+    }
+  },
+  "profile": "coder-3b",
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "software": {
+    "peft": "0.18.1",
+    "torch": "2.10.0",
+    "transformers": "4.57.6"
+  },
+  "summary": {
+    "fresh": {
+      "base": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.3766362306318785,
+            "other": 0.2835258897393942,
+            "target": 0.3398378796287273
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 10,
+            "other": 0,
+            "target": 9
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.9512052347785548,
+            "other": 0.018367676689721474,
+            "target": 0.03042708853172371
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 19,
+            "other": 0,
+            "target": 0
+          }
+        }
+      },
+      "dpo": {
+        "different_at_start": 24,
+        "first": {
+          "mean_probability": {
+            "original": 0.44301874451992806,
+            "other": 0.21158208824865715,
+            "target": 0.3453991672314148
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 21,
+            "other": 9,
+            "target": 27
+          }
+        },
+        "pairs": 57,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8887924002973657,
+            "other": 0.031210049741878566,
+            "target": 0.07999754996075574
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 54,
+            "other": 0,
+            "target": 3
+          }
+        }
+      },
+      "mixed": {
+        "different_at_start": 24,
+        "first": {
+          "mean_probability": {
+            "original": 0.39665931574346724,
+            "other": 0.26028332245748553,
+            "target": 0.34305736179904717
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 21,
+            "other": 10,
+            "target": 26
+          }
+        },
+        "pairs": 57,
+        "repair": {
+          "mean_probability": {
+            "original": 0.3154182485131171,
+            "other": 0.35417990655370984,
+            "target": 0.3304018449331731
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 17,
+            "other": 18,
+            "target": 22
+          }
+        }
+      },
+      "public": {
+        "different_at_start": 24,
+        "first": {
+          "mean_probability": {
+            "original": 0.3579768232609096,
+            "other": 0.2891282227749144,
+            "target": 0.352894953964176
+          },
+          "ties": 6,
+          "top_counts": {
+            "original": 17,
+            "other": 12,
+            "target": 28
+          }
+        },
+        "pairs": 57,
+        "repair": {
+          "mean_probability": {
+            "original": 0.2352668670299177,
+            "other": 0.3944711756871185,
+            "target": 0.3702619572829638
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 9,
+            "other": 25,
+            "target": 23
+          }
+        }
+      },
+      "rpo": {
+        "different_at_start": 24,
+        "first": {
+          "mean_probability": {
+            "original": 0.4470312747646842,
+            "other": 0.21035762591361018,
+            "target": 0.3426110993217056
+          },
+          "ties": 4,
+          "top_counts": {
+            "original": 26,
+            "other": 7,
+            "target": 24
+          }
+        },
+        "pairs": 57,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8852858658422503,
+            "other": 0.03278373471073337,
+            "target": 0.08193039944701627
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 54,
+            "other": 0,
+            "target": 3
+          }
+        }
+      },
+      "sft": {
+        "different_at_start": 8,
+        "first": {
+          "mean_probability": {
+            "original": 0.37189883974037674,
+            "other": 0.2639769389490156,
+            "target": 0.3641242213106077
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 5,
+            "other": 3,
+            "target": 11
+          }
+        },
+        "pairs": 19,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8408478780796653,
+            "other": 0.055250827876702,
+            "target": 0.10390129404363267
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 19,
+            "other": 0,
+            "target": 0
+          }
+        }
+      },
+      "simpo": {
+        "different_at_start": 24,
+        "first": {
+          "mean_probability": {
+            "original": 0.4555020014216241,
+            "other": 0.206436905390403,
+            "target": 0.3380610931879729
+          },
+          "ties": 1,
+          "top_counts": {
+            "original": 25,
+            "other": 9,
+            "target": 23
+          }
+        },
+        "pairs": 57,
+        "repair": {
+          "mean_probability": {
+            "original": 0.8891361281275749,
+            "other": 0.029288345726036735,
+            "target": 0.08157552614638834
+          },
+          "ties": 0,
+          "top_counts": {
+            "original": 54,
+            "other": 0,
+            "target": 3
+          }
+        }
+      }
+    },
+    "historical": {
+      "base": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.3289250801398649,
+            "other": 0.33420427926028795,
+            "target": 0.33687064059984717
+          },
+          "ties": 19,
+          "top_counts": {
+            "original": 165,
+            "other": 94,
+            "target": 181
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.9233584792099215,
+            "other": 0.040152628770518006,
+            "target": 0.03648889201956041
+          },
+          "ties": 2,
+          "top_counts": {
+            "original": 435,
+            "other": 0,
+            "target": 5
+          }
+        }
+      },
+      "dpo": {
+        "different_at_start": 741,
+        "first": {
+          "mean_probability": {
+            "original": 0.3601920200618147,
+            "other": 0.24739530891133357,
+            "target": 0.3924126710628347
+          },
+          "ties": 29,
+          "top_counts": {
+            "original": 504,
+            "other": 289,
+            "target": 527
+          }
+        },
+        "pairs": 1320,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7633825440341863,
+            "other": 0.10235180388266152,
+            "target": 0.13426565208315222
+          },
+          "ties": 12,
+          "top_counts": {
+            "original": 1060,
+            "other": 101,
+            "target": 159
+          }
+        }
+      },
+      "mixed": {
+        "different_at_start": 741,
+        "first": {
+          "mean_probability": {
+            "original": 0.36041088288454926,
+            "other": 0.2607936282668876,
+            "target": 0.37879548887396286
+          },
+          "ties": 34,
+          "top_counts": {
+            "original": 497,
+            "other": 298,
+            "target": 525
+          }
+        },
+        "pairs": 1320,
+        "repair": {
+          "mean_probability": {
+            "original": 0.3224389212588155,
+            "other": 0.3101485471252421,
+            "target": 0.36741253161594245
+          },
+          "ties": 50,
+          "top_counts": {
+            "original": 469,
+            "other": 357,
+            "target": 494
+          }
+        }
+      },
+      "public": {
+        "different_at_start": 741,
+        "first": {
+          "mean_probability": {
+            "original": 0.35372831359962426,
+            "other": 0.27528504530068576,
+            "target": 0.3709866411053344
+          },
+          "ties": 26,
+          "top_counts": {
+            "original": 478,
+            "other": 313,
+            "target": 529
+          }
+        },
+        "pairs": 1320,
+        "repair": {
+          "mean_probability": {
+            "original": 0.26704507229853,
+            "other": 0.3551536355954185,
+            "target": 0.3778012921060515
+          },
+          "ties": 47,
+          "top_counts": {
+            "original": 341,
+            "other": 423,
+            "target": 556
+          }
+        }
+      },
+      "rpo": {
+        "different_at_start": 741,
+        "first": {
+          "mean_probability": {
+            "original": 0.3583611902685325,
+            "other": 0.25306590452600447,
+            "target": 0.388572905205463
+          },
+          "ties": 39,
+          "top_counts": {
+            "original": 496,
+            "other": 278,
+            "target": 546
+          }
+        },
+        "pairs": 1320,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7669394500225969,
+            "other": 0.1009450000619438,
+            "target": 0.13211554991545926
+          },
+          "ties": 9,
+          "top_counts": {
+            "original": 1066,
+            "other": 99,
+            "target": 155
+          }
+        }
+      },
+      "sft": {
+        "different_at_start": 247,
+        "first": {
+          "mean_probability": {
+            "original": 0.35505823914681195,
+            "other": 0.2796115976008428,
+            "target": 0.36533016325234524
+          },
+          "ties": 10,
+          "top_counts": {
+            "original": 172,
+            "other": 92,
+            "target": 176
+          }
+        },
+        "pairs": 440,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7610317404223182,
+            "other": 0.11224320251203647,
+            "target": 0.12672505706564527
+          },
+          "ties": 3,
+          "top_counts": {
+            "original": 370,
+            "other": 30,
+            "target": 40
+          }
+        }
+      },
+      "simpo": {
+        "different_at_start": 741,
+        "first": {
+          "mean_probability": {
+            "original": 0.3608075846465656,
+            "other": 0.23954993500230556,
+            "target": 0.399642480390882
+          },
+          "ties": 9,
+          "top_counts": {
+            "original": 484,
+            "other": 313,
+            "target": 523
+          }
+        },
+        "pairs": 1320,
+        "repair": {
+          "mean_probability": {
+            "original": 0.7499502080098805,
+            "other": 0.10630102795291156,
+            "target": 0.14374876411397858
+          },
+          "ties": 11,
+          "top_counts": {
+            "original": 1027,
+            "other": 124,
+            "target": 169
+          }
+        }
+      }
+    }
+  },
+  "top_transitions": {
+    "fresh": {
+      "dpo_to_mixed": {
+        "first": {
+          "original_to_original": 18,
+          "original_to_target": 3,
+          "other_to_other": 9,
+          "target_to_original": 3,
+          "target_to_other": 1,
+          "target_to_target": 23
+        },
+        "repair": {
+          "original_to_original": 17,
+          "original_to_other": 18,
+          "original_to_target": 19,
+          "target_to_target": 3
+        }
+      },
+      "dpo_to_public": {
+        "first": {
+          "original_to_original": 14,
+          "original_to_other": 3,
+          "original_to_target": 4,
+          "other_to_other": 9,
+          "target_to_original": 3,
+          "target_to_target": 24
+        },
+        "repair": {
+          "original_to_original": 9,
+          "original_to_other": 25,
+          "original_to_target": 20,
+          "target_to_target": 3
+        }
+      },
+      "dpo_to_rpo": {
+        "first": {
+          "original_to_original": 20,
+          "original_to_target": 1,
+          "other_to_original": 2,
+          "other_to_other": 7,
+          "target_to_original": 4,
+          "target_to_target": 23
+        },
+        "repair": {
+          "original_to_original": 54,
+          "target_to_target": 3
+        }
+      },
+      "dpo_to_simpo": {
+        "first": {
+          "original_to_original": 21,
+          "other_to_other": 9,
+          "target_to_original": 4,
+          "target_to_target": 23
+        },
+        "repair": {
+          "original_to_original": 54,
+          "target_to_target": 3
+        }
+      }
+    },
+    "historical": {
+      "dpo_to_mixed": {
+        "first": {
+          "original_to_original": 445,
+          "original_to_other": 17,
+          "original_to_target": 42,
+          "other_to_original": 15,
+          "other_to_other": 258,
+          "other_to_target": 16,
+          "target_to_original": 37,
+          "target_to_other": 23,
+          "target_to_target": 467
+        },
+        "repair": {
+          "original_to_original": 469,
+          "original_to_other": 248,
+          "original_to_target": 343,
+          "other_to_other": 88,
+          "other_to_target": 13,
+          "target_to_other": 21,
+          "target_to_target": 138
+        }
+      },
+      "dpo_to_public": {
+        "first": {
+          "original_to_original": 414,
+          "original_to_other": 29,
+          "original_to_target": 61,
+          "other_to_original": 15,
+          "other_to_other": 250,
+          "other_to_target": 24,
+          "target_to_original": 49,
+          "target_to_other": 34,
+          "target_to_target": 444
+        },
+        "repair": {
+          "original_to_original": 338,
+          "original_to_other": 309,
+          "original_to_target": 413,
+          "other_to_other": 88,
+          "other_to_target": 13,
+          "target_to_original": 3,
+          "target_to_other": 26,
+          "target_to_target": 130
+        }
+      },
+      "dpo_to_rpo": {
+        "first": {
+          "original_to_original": 478,
+          "original_to_other": 6,
+          "original_to_target": 20,
+          "other_to_original": 7,
+          "other_to_other": 267,
+          "other_to_target": 15,
+          "target_to_original": 11,
+          "target_to_other": 5,
+          "target_to_target": 511
+        },
+        "repair": {
+          "original_to_original": 1059,
+          "original_to_other": 1,
+          "other_to_original": 4,
+          "other_to_other": 96,
+          "other_to_target": 1,
+          "target_to_original": 3,
+          "target_to_other": 2,
+          "target_to_target": 154
+        }
+      },
+      "dpo_to_simpo": {
+        "first": {
+          "original_to_original": 452,
+          "original_to_other": 18,
+          "original_to_target": 34,
+          "other_to_original": 9,
+          "other_to_other": 273,
+          "other_to_target": 7,
+          "target_to_original": 23,
+          "target_to_other": 22,
+          "target_to_target": 482
+        },
+        "repair": {
+          "original_to_original": 1026,
+          "original_to_other": 20,
+          "original_to_target": 14,
+          "other_to_other": 95,
+          "other_to_target": 6,
+          "target_to_original": 1,
+          "target_to_other": 9,
+          "target_to_target": 149
+        }
+      }
+    }
+  }
+}
