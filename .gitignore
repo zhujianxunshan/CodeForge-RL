@@ -42,3 +42,6 @@ report.html
 *.xz
 *.bz2
 *.jsonl.sha256
+# Private online GRPO request and reward files.
+*.request.json
+*.reply.json

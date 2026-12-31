@@ -868,6 +868,64 @@ class TrainerSmoke(unittest.TestCase):
             state = load_file(str(args.out / "adapter_model.safetensors"))
             self.assertTrue(any(t.any() for name, t in state.items() if "lora_B" in name))
 
+    def test_grpo_separate_judge_matches_local_update(self):
+        from codeforge import rewards
+        from codeforge.io import case_digest, dump
+        from codeforge.training import engine
+
+        task = dict(
+            BASE, public=[{"input": "", "output": "2"}], hidden=[{"input": "9", "output": "2"}]
+        )
+        rows = [
+            dict(REPAIR, cases_sha256=case_digest(task)),
+            dict(BASE, kind="first", cases_sha256=case_digest(task)),
+        ]
+        tasks = self.root / "private.jsonl"
+        dump(tasks, [task], lines=True)
+        opts = ("--samples", "2", "--max-new-tokens", "64")
+        good, bad = [self.tok.encode(f"```python\nprint({n})\n```") + [1] for n in (2, 3)]
+        verdicts = [{"status": s} for s in ("pass", "wrong_answer", "wrong_answer", "wrong_answer")]
+        image = "sha256:" + "4" * 64
+        args = arguments(self.root, "grpo", rows, "--tasks", str(tasks), *opts)
+        with (
+            patch.object(engine, "sample", side_effect=[[good, bad], [bad, bad]]),
+            patch("codeforge.judge.DockerJudge") as local,
+        ):
+            local.return_value.image = image
+            local.return_value.side_effect = verdicts
+            train(args)
+        direct = json.loads((args.out / "training.json").read_text())
+        publish = rewards._publish
+
+        def exchange(path, data):
+            publish(path, data)
+            if "groups" in data:
+                judge = argparse.Namespace(
+                    tasks=tasks,
+                    image=args.image,
+                    timeout=args.timeout,
+                    workers=1,
+                    request=path,
+                    out=path.with_name("000001.reply.json"),
+                )
+                rewards.score(judge)
+
+        args = arguments(self.root, "grpo", rows, "--reward-dir", str(self.root / "queue"), *opts)
+        args.out = self.root / "split"
+        with (
+            patch.object(engine, "sample", side_effect=[[good, bad], [bad, bad]]),
+            patch.object(rewards, "_publish", side_effect=exchange),
+            patch.object(rewards, "DockerJudge") as remote,
+            patch("codeforge.judge.DockerJudge") as local,
+        ):
+            remote.return_value.image = image
+            remote.return_value.side_effect = verdicts
+            train(args)
+            local.assert_not_called()
+        staged = json.loads((args.out / "training.json").read_text())
+        self.assertEqual(staged.pop("reward_exchange")["batches"], 1)
+        self.assertEqual(direct, staged)
+
     def test_real_sampling_and_truncation(self):
         from codeforge.training import engine
 

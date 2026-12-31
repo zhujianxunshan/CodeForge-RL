@@ -108,6 +108,16 @@ def add_arguments(parser):
     parser.add_argument("--simpo-gamma", type=float, help="SimPO margin after scaling (1)")
     group = parser.add_argument_group("GRPO")
     group.add_argument("--tasks", type=Path, help="Original tasks JSONL for isolated judging")
+    group.add_argument(
+        "--reward-dir",
+        type=Path,
+        help="New directory to exchange GRPO batches with a separate judge",
+    )
+    group.add_argument(
+        "--reward-wait",
+        type=float,
+        help="Seconds to wait per batch with --reward-dir (default 1800)",
+    )
     group.add_argument("--samples", type=int, default=6, help="Rollouts per prompt")
     group.add_argument("--max-new-tokens", type=int, default=768)
     group.add_argument("--temperature", type=float, default=0.8)
@@ -118,8 +128,24 @@ def add_arguments(parser):
 def _read_training(args):
     from codeforge.io import case_digest, identities, load_tasks, read_jsonl
 
-    if args.method == "grpo" and not args.tasks:
-        raise ValueError("GRPO requires --tasks and an isolated Docker judge")
+    exchange = getattr(args, "reward_dir", None)
+    if exchange is not None:
+        if args.method != "grpo" or args.tasks is not None:
+            raise ValueError("Use --reward-dir only for GRPO on a trainer without --tasks")
+        if args.reward_wait is None:
+            args.reward_wait = 1800
+        if not math.isfinite(args.reward_wait) or args.reward_wait <= 0:
+            raise ValueError("--reward-wait must be positive and finite")
+        if exchange.resolve() == args.out.resolve() or exchange.resolve().is_relative_to(
+            args.out.resolve()
+        ):
+            raise ValueError("Keep reward files outside the exported adapter directory")
+        if exchange.exists() or exchange.is_symlink():
+            raise FileExistsError("Use a new --reward-dir for each run")
+    elif getattr(args, "reward_wait", None) is not None:
+        raise ValueError("--reward-wait requires --reward-dir")
+    elif args.method == "grpo" and not args.tasks:
+        raise ValueError("GRPO requires --tasks or --reward-dir and an isolated Docker judge")
     tasks = {r["id"]: r for r in load_tasks(args.tasks)} if args.tasks else {}
     rows = list(read_jsonl(args.data))
     if not rows:
@@ -147,6 +173,8 @@ def _read_training(args):
                 raise ValueError(f"{where} requires a non-empty {key}")
         if args.method == "dpo" and row["target"].strip() == row["rejected"].strip():
             raise ValueError(f"{where} has identical DPO answers")
+        if exchange is not None and not row.get("cases_sha256"):
+            raise ValueError(f"{where} requires cases_sha256 for a separate judge")
         if args.tasks:
             task = tasks.get(row["id"])
             if not task or task["split"] != "train" or task["problem"] != row["problem"]:

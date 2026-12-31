@@ -6,7 +6,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__, import_data, solutions, training, verify_data
+from . import __version__, import_data, rewards, solutions, training, verify_data
 from .build import SFT_SOURCES, write_pools
 from .catalog import import_contests
 from .io import RETRY_STRATEGIES, dump, load_tasks, read_jsonl
@@ -203,6 +203,11 @@ def configure():
                 "--workers", type=int, default=1, help="Concurrent judge workers, 1 to 32"
             )
 
+    rewards.arguments(
+        commands.add_parser(
+            "judge-rewards", help="Judge one training-only GRPO batch from another host"
+        )
+    )
     verify_data.arguments(
         commands.add_parser(
             "verify-data", help="Rejudge prepared training labels and rebuild public feedback"
@@ -314,6 +319,8 @@ def dispatch(args):
     if args.command == "validate":
         tasks = load_tasks(args.tasks)
         return {s: sum(t["split"] == s for t in tasks) for s in ("train", "dev", "test")}
+    if args.command == "judge-rewards":
+        return rewards.score(args)
     if args.command == "import-data":
         return import_data.run(args)
     if args.command == "import-solutions":

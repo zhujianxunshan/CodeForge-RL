@@ -31,7 +31,8 @@ test "$(wc -l < "$check_dir/first/sft.jsonl")" -eq 2
 test "$(wc -l < "$check_dir/repair/sft.jsonl")" -eq 1
 tail -n +3 examples/report.md | diff -u - "$check_dir/demo/evaluation/report.md"
 if test -e .git; then
-    for file in private/prepared/audit.json scratch/rows.jsonl.gz scratch/data.jsonl.meta.json scratch/report.html; do
+    for file in private/prepared/audit.json scratch/rows.jsonl.gz scratch/data.jsonl.meta.json scratch/report.html \
+        inbox/000001.request.json inbox/000001.reply.json; do
         git check-ignore --no-index -q "$file"
     done
 fi

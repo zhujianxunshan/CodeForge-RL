@@ -2,6 +2,8 @@
 
 CodeForge keeps a full local causal language model in each training process. Choose local Transformers weights in safetensors format and a tokenizer with an EOS token. The [Qwen example](https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct) uses an instruction model. Obtain the weights separately and check the model and data terms before sharing adapters.
 
+For online GRPO on a GPU server without Docker, [keep the tests on a separate judge](separate-judge.md). The trainer sends sampled programs and receives a binary reward for each.
+
 ## Use more than one GPU on a node
 
 Set `CUDA_VISIBLE_DEVICES` to the devices allocated to the job. Start the launcher once with `--devices N`, or set `devices` in an SFT or preference stage. Run the following from an environment with an NCCL-enabled PyTorch build and prepared training data.

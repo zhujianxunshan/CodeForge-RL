@@ -20,6 +20,7 @@ from codeforge import __version__, coder
 from codeforge.generation import load_local
 from codeforge.io import case_digest, digest, dump
 from codeforge.prompts import extract, plain_prefix, prompt
+from codeforge.rewards import Exchange
 
 from . import batching
 
@@ -338,22 +339,47 @@ def sample(model, tok, prefix, args):
     return responses
 
 
-def reward(tok, judge, task, answer, profile="default"):
+def _program(tok, answer, profile):
     if profile == "coder-3b":
         program, _ = coder.decode(tok, answer)
-        return int(bool(program) and judge(task, program)["status"] == "pass")
+        return program or ""
     if not answer or answer[-1] != tok.eos_token_id:
-        return 0
+        return ""
     try:
-        program = extract(tok.decode(answer[:-1], skip_special_tokens=True))
+        return extract(tok.decode(answer[:-1], skip_special_tokens=True))
     except ValueError:
-        return 0
-    return int(judge(task, program)["status"] == "pass")
+        return ""
+
+
+def reward(tok, judge, task, answer, profile="default"):
+    program = _program(tok, answer, profile)
+    return int(bool(program) and judge(task, program)["status"] == "pass")
 
 
 def rollout(model, tok, judge, tasks, row, args):
     responses = sample(model, tok, row["prefix"], args)
     rewards = [reward(tok, judge, tasks[row["id"]], answer, args.profile) for answer in responses]
+    return _advantages(row, responses, rewards)
+
+
+def _groups(model, tok, judge, tasks, batch, args):
+    if not isinstance(judge, Exchange):
+        for row in batch:
+            yield rollout(model, tok, judge, tasks, row, args)
+        return
+    # Generate under the current policy. Keep token IDs on the trainer, including
+    # invalid completions that earn a zero but still belong to their original group.
+    answers = [sample(model, tok, row["prefix"], args) for row in batch]
+    jobs = [
+        (row["id"], [_program(tok, answer, args.profile) for answer in responses])
+        for row, responses in zip(batch, answers)
+    ]
+    scores = judge.submit(jobs)
+    for row, responses, rewards in zip(batch, answers, scores):
+        yield _advantages(row, responses, rewards)
+
+
+def _advantages(row, responses, rewards):
     if min(rewards) == max(rewards):
         return [], sum(rewards)
     values = torch.tensor(rewards, dtype=torch.float32)
@@ -460,8 +486,11 @@ def lr_factor(step_number, total):
 def run(args, rows, tasks, *, group=None):
     from codeforge.judge import DockerJudge
 
-    judge = DockerJudge(image=args.image, timeout=args.timeout) if args.method == "grpo" else None
-    if judge is not None:
+    judge = None
+    if getattr(args, "reward_dir", None) is not None:
+        judge = Exchange(args, rows)
+    elif args.method == "grpo":
+        judge = DockerJudge(image=args.image, timeout=args.timeout)
         judge.preflight()
     tok, model = load(args)
     profile = args.profile == "coder-3b"
@@ -554,8 +583,7 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
                     torch.manual_seed(7211000 + 1000 * args.seed + start // args.batch)
                 samples = []
                 successes = 0
-                for row in batch:
-                    group, passed = rollout(model, tok, judge, tasks, row, args)
+                for group, passed in _groups(model, tok, judge, tasks, batch, args):
                     samples.extend(group)
                     successes += passed
                 if samples:
@@ -635,6 +663,16 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
         "trainable": sum(p.numel() for p in params),
         **totals,
     }
+    if isinstance(judge, Exchange):
+        manifest["image_id"] = judge.protocol["image_id"]
+        manifest["training_cases_sha256"] = digest(
+            sorted({(r["id"], r["cases_sha256"]) for r in rows})
+        )
+        manifest["reward_exchange"] = dict(
+            workers=judge.protocol["workers"],
+            batches=len(judge.history),
+            sha256=digest(judge.history),
+        )
     manifest.update(
         result, history=history, adapter_sha256=_file_hash(args.out / "adapter_model.safetensors")
     )
