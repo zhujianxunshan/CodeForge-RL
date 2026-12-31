@@ -13,6 +13,7 @@ from . import (
     import_training,
     overlap,
     rewards,
+    seed_compare,
     solutions,
     training,
     verify_data,
@@ -295,6 +296,9 @@ def configure():
     data.add_argument(
         "--max-ratio", type=float, default=1.4, help="Maximum lexical length ratio for DPO"
     )
+    seed_compare.arguments(
+        commands.add_parser("compare-seeds", help="Compare paired training seeds by task or group")
+    )
     evaluation = commands.add_parser(
         "evaluate", help="Write split-wise HTML, Markdown and JSON reports"
     )
@@ -398,6 +402,8 @@ def dispatch(args):
             dry_run=args.dry_run,
             resume=args.resume,
         )
+    if args.command == "compare-seeds":
+        return seed_compare.run(args)
     if args.command == "evaluate":
         baseline = read_jsonl(args.baseline) if args.baseline else None
         return {

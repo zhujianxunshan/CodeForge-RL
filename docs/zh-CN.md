@@ -162,6 +162,21 @@ codeforge run --model models/Qwen2.5-Coder-3B-Instruct --profile coder-3b \
 
 默认网页不包含题面、源代码和测试用例。启用 `evaluation.include_code` 后会展示少量代码差异。JSON 报告可能带有题号，训练目录含原始数据，请在分享前检查。更多参数见[实验配置说明](experiments.md)。
 
+### 比较多个训练种子
+
+每个 `--pair` 后依次填训练种子、基线判题文件、候选模型判题文件。保留对应的 `.meta.json`。下面用两次训练演示，固定推理参数，对比同一批开发题。`--seed` 只控制区间估计的随机抽样。
+
+```bash
+codeforge compare-seeds \
+    --pair 17 runs/dpo17/own.jsonl runs/rpo17/own.jsonl \
+    --pair 29 runs/dpo29/own.jsonl runs/rpo29/own.jsonl \
+    --bootstrap 10000 --seed 17 --out runs/dpo-vs-rpo
+```
+
+若要比较修复能力，每个种子再加一组 `--fixed 17 runs/dpo17/fixed.jsonl runs/rpo17/fixed.jsonl`，所有组共用原程序、判题结果和公开反馈。首答和修复记录都要覆盖完整题目，包括无法重试的题目。题目来自同一场比赛时，可用 `--groups contests.json` 把相关题目放在一起抽样。映射文件形如 `{"sum":"round1","sort":"round1","maze":"round2"}`，需覆盖本次评测的全部题号。
+
+[三种子实例](../recipes/codeforge-coder-3b/results/preferences/paired-seeds.json)中，RPO 比 DPO 多解出 15 个题次，另有 13 个题次退步，合计从 99/528 变为 101/528。按比赛配对抽样，最终通过率变化为 +0.38 个百分点，95% 区间为 −1.95 到 +2.61。区间反映题目抽样的波动，训练波动需另外看每个种子的结果。详见[配对条件与统计口径](evaluation.md#compare-multiple-training-seeds)。
+
 ### 把训练好的 LoRA 拷到另一台机器
 
 PEFT 自动生成的说明和配置可能包含本地路径。用 [export-adapter](training.md#move-a-trained-adapter-to-another-machine) 检查训练记录与权重是否匹配，导出原始权重、精简配置和校验文件。命令只在本机运行。请填写实际使用的基座标识，另行记录基座版本。

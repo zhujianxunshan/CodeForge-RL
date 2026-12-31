@@ -171,6 +171,33 @@ With `--baseline`, specify `--bootstrap N` for 100 to 10,000 draws. Each draw sa
 
 The report omits intervals with fewer than two eligible tasks. Estimates from very small or unrepresentative task sets can be unstable. These intervals describe task sampling variation for the observed outputs. They do not capture variability across training seeds.
 
+## Compare multiple training seeds
+
+Suppose you trained DPO and RPO from the same parent three times. Use one `--pair` for each training seed. Each argument triple gives the training seed, the baseline file and the candidate file, in that order. Each file contains a complete set of judged trajectories with its `.meta.json` sidecar. The example uses local paths to your own results.
+
+```bash
+codeforge compare-seeds \
+    --pair 17 runs/dpo17/own.jsonl runs/rpo17/own.jsonl \
+    --pair 29 runs/dpo29/own.jsonl runs/rpo29/own.jsonl \
+    --pair 43 runs/dpo43/own.jsonl runs/rpo43/own.jsonl \
+    --fixed 17 runs/dpo17/fixed.jsonl runs/rpo17/fixed.jsonl \
+    --fixed 29 runs/dpo29/fixed.jsonl runs/rpo29/fixed.jsonl \
+    --fixed 43 runs/dpo43/fixed.jsonl runs/rpo43/fixed.jsonl \
+    --groups contests.json --bootstrap 10000 --seed 17 --out runs/dpo-vs-rpo
+```
+
+For a simpler run, omit all `--fixed` arguments and `--groups`. Training with a single seed also works. Use `--seed` to set the random seed for resampling.
+
+- **Own trajectories** can be first-only runs or runs with exactly one repair for every eligible public failure. Use the same mode on all sides. Use a single dev or test split. Every task needs the same consecutive trial numbers starting at zero. The command runs strict pairing checks across seeds, including test fingerprints and decoding settings. It requires adapter identity for each stage. Use the same base revision, inference seed and sampling budget throughout.
+- **Fixed replays** use a [common set of failed programs](#freeze-the-original-verdicts-for-a-controlled-replay). Supply a complete file per policy, including tasks that received no retry. The frozen solver, first judgments and public feedback must match across all seeds. Each repairer must match its own trajectory's retry adapter. A base file shared by many comparisons can appear more than once. Repeating an identical pair of policies under another seed is rejected. The training seed labels are supplied by the user. Check them against the original training histories.
+- **Groups** are optional. A JSON object such as `{"sum":"round1","sort":"round1","maze":"round2"}` assigns one string label to each evaluated task ID. Supply exactly the evaluated IDs. Each draw samples whole groups with replacement, keeping both policies, every trial and all seeds together. Without a map the sampling unit is a task. The map's labels sort lexicographically. Different group orders can give slightly different finite-sample intervals.
+
+The command writes aggregate `report.md` and `report.json` files without task IDs, group labels, paths, code or feedback. Each delta is the candidate rate minus the baseline rate in percentage points. The balanced design makes pooling equivalent to averaging the rates across training seeds. Fixed metrics count eligible attempts. Gained and lost events count paired changes. For timeouts and copies a gain means more occurrences.
+
+The 95% percentile intervals describe variation across tasks or groups with these models fixed. Read the seed-level counts separately to judge training variation. A draw with no eligible fixed failure contributes only to the own-trajectory metrics. JSON includes the number of usable draws. Intervals need two contributing units and at least two usable draws.
+
+In the [3B development comparison](../recipes/codeforge-coder-3b/results/preferences/README.md), RPO gained 15 final solves and lost 13 compared with DPO across 528 seed-task pairs. The net gain of two corresponds to +0.38 points with a paired 95% interval of −1.95 to +2.61. Inspect the [aggregate output](../recipes/codeforge-coder-3b/results/preferences/paired-seeds.json). The recorded intervals use 144 contest groups ordered as in the released matrix. The individual gains and losses require the original trial joins and cannot be inferred from marginal contest counts.
+
 ## Pairing checks and limits
 
 Keep each generated file with its `.meta.json` companion. The companion binds the JSONL bytes to decoding settings, the judge image ID, timeout and worker count. A stale companion is an error. The hashes catch accidental edits and do not authenticate the producer. Files from earlier versions remain readable.

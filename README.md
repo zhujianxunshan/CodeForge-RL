@@ -50,6 +50,7 @@ Open **`demo/runs/first/report/report.html`** in a browser. The offline example 
 | Prepared files using the original 3B profile | [Train SFT and DPO without sending tests to the GPU](examples/experiments/prepared.json) with `--until train` |
 | A local base and a downloaded adapter | [Evaluate both on your development set](examples/experiments/adapter.json) |
 | A solver and a different repair adapter | [Switch LoRAs on one base](docs/collection.md#use-a-different-adapter-for-retries) or [compare both controls](examples/experiments/two-stage.json) |
+| Paired checkpoints trained with several seeds | [Compare gains and losses by task or contest](docs/evaluation.md#compare-multiple-training-seeds) with `codeforge compare-seeds` |
 | Judged runs from another machine | [Replay offline](docs/experiments.md#replay-existing-runs) with optional training curves |
 
 The [experiment guide](docs/experiments.md) covers JSON and YAML, dry runs, recovery, fixed failures and selecting a checkpoint without using test results.
