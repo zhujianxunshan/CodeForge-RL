@@ -44,11 +44,23 @@ Differences are percentage points. Each paired bootstrap draw resamples 144 cont
 
 Pairs share the training seed and original failure. The first three counts track cases where the first repairer returned the unchanged program and failed. Gains and losses cover all 447 attempts. Copy checks strip only surrounding whitespace.
 
+## Single-worker recheck
+
+P1 and P2 rechecked 805 distinct passing or timed-out programs. Of these, 3 had both pass and timeout observations on identical tests. The check used one worker instead of three, keeping the same three-second limit per test. Original scores determine selection.
+
+We count programs with both observations in the passing group. Of 413 distinct programs that passed, 413 passed again. Among 392 programs with a timeout and no pass, 3 passed on replay. The rows below have 2 retries without a response matching the new feedback.
+
+| Arm | Original final | Confirmed¹ | Replay final range | Replay first | Replay fixed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DPO | 99 | 99 | 102 | 80 | 34 |
+| RPO | 101 | 101 | 103–105 | 82 | 33 |
+| SimPO | 99 | 99 | 103 | 84 | 40 |
+
+¹ Confirmed means the same first or retry program passed both times. When a changed public observation would require an unobserved retry, the lower bound counts failure and the upper counts success. Fixed repairs retain their original inputs.
+
 ## Reproduce the tables
 
-These are the original development scores. Identical programs occasionally passed in one run and timed out in another. The [single-worker recheck](../../protocols/stability-plan.md) preserves the original decisions.
-
-[Training counts](training-counts.json) · [Protocol](../../protocols/preferences.md)
+[Per seed](runs.csv) · [Training counts](training-counts.json) · [Recheck](stability.json) · [Protocol](../../protocols/preferences.md)
 
 Run at the repository root. Add `--json` for valid draw counts by metric. The anonymous tables support arithmetic checks. Checking the underlying program and task joins requires the private records.
 
