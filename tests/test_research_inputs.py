@@ -46,6 +46,29 @@ class SourceChecks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 external.task(raw, [0], choices, 0)
 
+    def test_additional_tests_reference_only_new_indices(self):
+        path = external.MANIFEST
+        primary = json.loads(path.read_text(encoding="utf8"))
+        extra = json.loads(path.with_name("extra-selection.json").read_text(encoding="utf8"))
+        picks = external.additional_indices(primary, extra)
+        self.assertEqual(len(picks), 96)
+        self.assertEqual(sum(map(len, picks.values())), 1698)
+        pos, cases = extra["selection"][0]
+        old = primary["selection"][pos][3][0]
+        for broken in (
+            [[pos, [old]]],
+            [[pos, cases], [pos, cases]],
+            [[True, cases]],
+            [[-1, cases]],
+            [[pos, [None]]],
+            [[pos, cases * 25]],
+            [],
+        ):
+            with self.subTest(change=broken[:1]), self.assertRaises(ValueError):
+                external.additional_indices(primary, dict(extra, selection=broken))
+        with self.assertRaises(ValueError):
+            external.additional_indices(primary, dict(extra, original="0" * 64))
+
     def test_sources_stay_sealed(self):
         payload = json.dumps({"inputs": ["a", "b"], "outputs": ["B", "C"]})
         for source in transfer.SOURCES:

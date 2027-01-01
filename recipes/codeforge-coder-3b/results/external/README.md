@@ -24,6 +24,18 @@ Each selection entry is an array of the shard number, source row, public example
 - Among feasible cases we included a large test and then used a deterministic ordering by problem ID and test input digest subject to size limits. Only 82 of the 416 upstream records flag the original test collection as complete. Selection may also shorten those suites. A pass means all selected examples and checks passed locally. Two problems use case-insensitive output comparison.
 - Years span 2010–2024. Coverage, difficulty, pretraining overlap and test strength differ from a live contest. Neither a pass nor the overlap screen is a proof of correctness or novelty.
 
+## Extra official tests
+
+The [additional-case protocol](extra-protocol.md) is a separate check of test coverage, designed after the primary runs started. The [extra indices](extra-selection.json) select 1,698 further official inputs across 96 of the original 416 tasks. The remaining 320 tasks have no new checks under these limits. The [coverage summary](extra-coverage.json) counts exclusions. Each row in the additional manifest gives the zero-based position in the original task list and the new indices within the same source row's official tests.
+
+```bash
+D=recipes/codeforge-coder-3b
+python "$D/external_catalog.py" --data private/open-r1/data --additional-only \
+    --out private/additional.jsonl
+```
+
+Use [`codeforge audit-passes`](../../../../docs/evaluation.md#audit-passes-with-additional-cases) with the original catalog and the second file. Keep all of these cases hidden. The additional JSONL SHA-256 is `794724baa8163e4699164262e3a089d41faf4ef0cae141d15f582cd1f32e789a`.
+
 ## Evaluation rule
 
 [Development decisions](../../protocols/README.md#which-weights-went-forward) · [Locked policies](checkpoints.json)

@@ -225,3 +225,133 @@ class Diagnostics(unittest.TestCase):
             self.assertNotIn("final_original", _sensitivity([row], outcomes, True))
         with self.assertRaisesRegex(ValueError, "both"):
             recheck(self.tasks, self.runs, self.out, statuses=["pass"], sensitivity=True)
+
+    def additional(self, **changes):
+        path = self.out.parent / "extra.jsonl"
+        path.unlink(missing_ok=True)
+        task = dict(TASK, public=[], hidden=[dict(input="4", output="1")])
+        dump(path, [dict(task, **changes)], lines=True)
+        return path
+
+    @patch("codeforge.pipeline.DockerJudge")
+    def test_audit_an_identical_program_once_across_policies_and_phases(self, docker):
+        self.meta(self.source)
+        extra = self.additional()
+        argv = [
+            "audit-passes",
+            "--tasks",
+            str(self.tasks),
+            "--extra-tasks",
+            str(extra),
+            "--run",
+            self.runs[0],
+            "--run",
+            f"two={self.source}",
+            "--out",
+            str(self.out),
+        ]
+
+        def invoke(*options):
+            return dispatch(configure().parse_args([*argv, *options]))
+
+        plan = invoke("--dry-run")
+        self.assertEqual(plan["unique_programs"], 1)
+        self.assertNotIn("passed_both", plan["policies"]["two"]["final"])
+        self.assertFalse(self.out.exists())
+        docker.assert_not_called()
+        judge = docker.return_value
+        judge.image = IMAGE
+        judge.return_value = dict(status="wrong_answer", public_ok=True, feedback="")
+        result = invoke()
+        self.assertEqual(result, invoke("--resume"))
+        self.assertEqual(self.source.read_bytes(), self.original)
+        self.assertEqual(judge.call_count, 1)
+        task, source = judge.call_args.args
+        self.assertEqual(task["public"], [])
+        self.assertEqual(task["hidden"], [dict(input="4", output="1")])
+        self.assertEqual(source, "print(1)")
+        self.assertEqual(result["unique_outcomes"], {"wrong_answer": 1})
+        for run in result["policies"].values():
+            self.assertEqual(run["first"]["failures"], {"wrong_answer": 1})
+            self.assertEqual(run["repair"]["failures"], {"wrong_answer": 1})
+            self.assertEqual(run["final"]["original_passes"], 2)
+            self.assertEqual(run["final"]["retained"], 0)
+        self.assertNotIn("print(1)", json.dumps(result))
+        self.additional(hidden=[dict(input="5", output="2")])
+        with self.assertRaisesRegex(ValueError, "different inputs"):
+            invoke("--resume")
+        self.assertEqual(judge.call_count, 1)
+
+    @patch("codeforge.pipeline.DockerJudge")
+    def test_uncovered_passes_remain_separate_from_passing_both_suites(self, docker):
+        from codeforge.audit_passes import audit
+
+        self.tasks.unlink()
+        self.source.unlink()
+        other = dict(TASK, id="b", problem="Print a single digit")
+        dump(self.tasks, [TASK, other], lines=True)
+        extra = self.additional()
+        dump(
+            self.source,
+            [
+                *self.rows,
+                dict(
+                    self.rows[2], id="b", problem=other["problem"], cases_sha256=case_digest(other)
+                ),
+            ],
+            lines=True,
+        )
+        self.meta(self.source)
+        judge = docker.return_value
+        judge.image = IMAGE
+        judge.return_value = PASS
+        result = audit(self.tasks, extra, self.runs, self.out, first_only=True)
+        run = result["policies"]["one"]
+        self.assertEqual((result["unique_original_passes"], result["unique_uncovered"]), (2, 1))
+        self.assertEqual(run["attempts"], 4)
+        self.assertEqual(run["covered_attempts"], 3)
+        self.assertEqual(
+            run["first"],
+            dict(original_passes=2, audited=1, uncovered=1, passed_both=1, failures={}, retained=2),
+        )
+        self.assertNotIn("final", run)
+        (self.out / "summary.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "Saved audit"):
+            audit(self.tasks, extra, self.runs, self.out, first_only=True, resume=True)
+        self.assertEqual(judge.call_count, 1)
+
+    @patch("codeforge.pipeline.DockerJudge")
+    def test_extra_suite_rejects_changed_comparisons_and_repeated_cases(self, docker):
+        from codeforge.audit_passes import audit
+
+        self.meta(self.source)
+        same = dict(input="  4\n", output="0")
+        for changes in (
+            dict(casefold=True),
+            dict(output_kib=128),
+            dict(problem="Different"),
+            dict(split="test"),
+            dict(id="z"),
+            dict(public=TASK["public"]),
+            dict(hidden=[dict(same, input="2 ")]),
+            dict(hidden=[dict(same, input="\n3\n")]),
+            dict(hidden=[dict(same, input="4"), same]),
+        ):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                audit(self.tasks, self.additional(**changes), self.runs, self.out)
+        self.assertFalse(self.out.exists())
+        docker.assert_not_called()
+
+    @patch("codeforge.pipeline.DockerJudge")
+    def test_unaudited_failure_counts_as_no_original_pass(self, docker):
+        from codeforge.audit_passes import audit
+
+        self.source.unlink()
+        dump(self.source, [self.rows[1]], lines=True)
+        self.meta(self.source)
+        extra = self.additional()
+        result = audit(self.tasks, extra, self.runs, self.out)
+        self.assertEqual(result, audit(self.tasks, extra, self.runs, self.out, resume=True))
+        self.assertEqual(result["unique_programs"], 0)
+        self.assertEqual(result["policies"]["one"]["final"]["retained"], 0)
+        docker.assert_not_called()

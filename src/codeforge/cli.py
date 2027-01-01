@@ -276,6 +276,34 @@ def configure():
     mode.add_argument("--dry-run", action="store_true", help="Count programs without using Docker")
     mode.add_argument("--resume", action="store_true", help="Continue an interrupted recheck")
 
+    audit = commands.add_parser(
+        "audit-passes",
+        help="Test passing programs on additional hidden cases without new generations",
+    )
+    audit.add_argument(
+        "--tasks", type=Path, required=True, help="Original catalog with the tests used for scoring"
+    )
+    audit.add_argument(
+        "--extra-tasks",
+        type=Path,
+        required=True,
+        help="New hidden cases for some or all of the same tasks",
+    )
+    audit.add_argument(
+        "--run",
+        action="append",
+        required=True,
+        metavar="NAME=PATH",
+        help="Original judged run with metadata. Repeat to share checks",
+    )
+    audit.add_argument("--out", type=Path, required=True, help="New private directory")
+    audit.add_argument("--first-only", action="store_true", help="Audit first passes only")
+    mode = audit.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--dry-run", action="store_true", help="Count covered passes without running Docker"
+    )
+    mode.add_argument("--resume", action="store_true", help="Verify and continue a partial audit")
+
     data = commands.add_parser(
         "build-data", help="Select train-only SFT, DPO, GRPO and review rows"
     )
@@ -395,6 +423,18 @@ def dispatch(args):
         )
     if args.command == "verify-data":
         return verify_data.verify(args)
+    if args.command == "audit-passes":
+        from .audit_passes import audit
+
+        return audit(
+            args.tasks,
+            args.extra_tasks,
+            args.run,
+            args.out,
+            first_only=args.first_only,
+            dry_run=args.dry_run,
+            resume=args.resume,
+        )
     if args.command == "recheck":
         from .recheck import recheck
 

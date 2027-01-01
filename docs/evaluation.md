@@ -126,6 +126,30 @@ codeforge recheck --tasks "$TASKS" --run base=runs/base.jsonl \
 
 If the first answer now passes, no repair is needed. If it fails only on hidden cases, it cannot be repaired. A new public failure or changed error message has no corresponding generated reply. `final_replay_lower` counts those cases as failures and `final_replay_upper` counts them as successes. The difference is `unknown_retries`. These bounds describe missing replies under the recorded rerun, without statistical coverage guarantees. `retry_replay_on_original_inputs` scores the recorded retries while keeping the original inputs. A first-only run reports first-answer counts only.
 
+## Audit passes with additional cases
+
+Use this when more tests become available **after generation**. Leave the original task catalog and judged runs unchanged. Prepare a second task file with the same IDs, statements, evaluation splits and output comparison settings. Keep `public` empty. Put new cases in `hidden`. A subset of the original tasks is fine. The command rejects repeated inputs, including inputs that differ only in whitespace.
+
+```bash
+codeforge audit-passes --tasks original.jsonl --extra-tasks additional.jsonl \
+    --run base=runs/base.jsonl --run tuned=runs/tuned.jsonl \
+    --out runs/additional --dry-run
+```
+
+The preview counts eligible attempts and distinct programs with additional cases. It needs the original judge metadata but no Docker installation. To run the actual checks, remove `--dry-run` **on the isolated judge**. The command uses one worker, the original image and the recorded timeout. It tests only earlier passes. Identical source on the same task is checked once across all runs and phases. No new model calls are made. The program receives no public feedback.
+
+Use `--resume` after an interruption or `--first-only` to exclude retries. Keep the output directory private. The saved inputs and verdicts contain programs. `summary.json` has counts by run and phase, including `first`, `repair` and the original two-stage path (`final`). For three trials on one problem the counts can include three passes.
+
+| Field | Interpretation |
+| --- | --- |
+| `original_passes` | All passes in the original records |
+| `audited` and `uncovered` | How many passes had extra tests and how many did not |
+| `passed_both` | Original passes that also passed every additional test |
+| `failures` | First new failing verdict on covered attempts, by status |
+| `retained` | Original passes minus observed new failures, including uncovered passes |
+
+For example, 20 original passes, 8 covered and 2 new failures leave 18 retained. Only 6 of those passed both suites. The other 12 have no extra evidence. Report coverage separately and use [single-worker replay](#estimate-how-much-a-rerun-could-change-the-result) to measure instability on unchanged cases. See the [3B example with additional official tests](../recipes/codeforge-coder-3b/results/external/README.md#extra-official-tests).
+
 ## Sampled first answers
 
 Use `--pass-at` when each problem has several independently sampled first answers. For example, after running each model with `--samples 8 --temperature 0.75`, use the following command.

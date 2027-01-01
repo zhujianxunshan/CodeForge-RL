@@ -447,6 +447,18 @@ codeforge recheck --tasks tasks.jsonl --run base=runs/base.jsonl \
 
 更多示例见[数据采集](collection.md)、[样本筛选](data.md)、[训练参数](training.md)、[成对评测](evaluation.md)和[判题隔离](judge.md)。仓库包含 MIT 许可的工具代码及自编示例，外部题库、模型权重和历史提交需要自行取得相应使用授权。
 
+### 后来又拿到一组隐藏用例，如何复核通过的程序？
+
+在原来的判题环境里，给原题库配一个补充文件。补充文件只需要覆盖有新增测试的题，题号、题面、分区、比较方式和输出上限保持一致。`public` 设为空列表，`hidden` 只放新增的测试。程序会拒绝重复的输入，并把同题同代码合并判一次。
+
+```bash
+codeforge audit-passes --tasks original.jsonl --extra-tasks additional.jsonl \
+    --run base=runs/base.jsonl --run tuned=runs/tuned.jsonl \
+    --out runs/additional --dry-run
+```
+
+先检查覆盖量，再在隔离判题机上去掉 `--dry-run`。只检查原先通过的程序，沿用原判题镜像和时限，单进程执行。不会重新生成程序或引入新的重试。中断后加 `--resume` 恢复。结果保留原分，分开显示两套用例都通过的次数、没有新增测试的次数和新增失败的原因。`retained` 包含未覆盖的原通过程序，`passed_both` 只统计两次都通过的程序。详见[计算示例](evaluation.md#audit-passes-with-additional-cases)。
+
 ## 上卡前检查训练长度
 
 在单阶段命令 `codeforge train` 末尾加 `--dry-run`。本机只需训练依赖、基座配置和分词器，可查实际提示和答案的 token 总数、中位数、95 分位及最大长度。SFT 和 DPO 还会给出优化步数，GRPO 则给出计划采样数和最多生成的 token 数。它不会加载权重、启动判题或写入适配器。`experiment --dry-run` 用来查看整体流程，两者用途不同。参见[命令和计算口径](training.md#check-token-lengths-before-loading-weights)。

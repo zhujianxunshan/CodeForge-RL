@@ -194,45 +194,10 @@ def _sensitivity(rows, outcomes, first_only):
     return counts
 
 
-def recheck(
-    tasks,
-    runs,
-    out,
-    *,
-    statuses=_STATUSES,
-    first_only=False,
-    dry_run=False,
-    resume=False,
-    sensitivity=False,
-):
-    """Deduplicate within and across runs. Never provide feedback or generate a new repair."""
+def _execute(tasks, judge, raw, out, identity, resume):
+    """Run a deduplicated queue once with its recorded image and time limit."""
     from .cli import configure
 
-    if not statuses or len(set(statuses)) != len(statuses) or not set(statuses) <= set(_STATUSES):
-        raise ValueError("Select pass, timeout or both exactly once")
-    if sensitivity and set(statuses) != set(_STATUSES):
-        raise ValueError("Sensitivity requires both pass and timeout rechecks")
-    phases = _PHASES[:1] if first_only else _PHASES
-    records, sources, judge = _check_runs(tasks, runs, phases)
-    pools, raw, overlap = _select(records, phases, statuses)
-    description = dict(
-        workers=1,
-        timeout_seconds=judge["timeout"],
-        phases=list(phases),
-        unique_programs=len(raw),
-        pass_timeout_overlap=overlap,
-        selected={s: len(pool) for s, pool in pools.items()},
-    )
-    if dry_run:
-        return description
-    identity = dict(
-        tasks=file_hash(tasks),
-        sources=sources,
-        judge=judge,
-        plan=description,
-        version=__version__,
-        raw=digest(raw),
-    )
     plan, inputs, target = (out / name for name in ("inputs.json", "programs.jsonl", "rerun.jsonl"))
     if resume:
         if (
@@ -271,7 +236,47 @@ def recheck(
         if read_protocol(target).get("first_judge") != dict(judge, workers=1, version=__version__):
             raise ValueError("Unexpected judge configuration for recheck")
         checked = validate(read_jsonl(target))
-    outcomes = _verdicts(raw, checked)
+    return _verdicts(raw, checked)
+
+
+def recheck(
+    tasks,
+    runs,
+    out,
+    *,
+    statuses=_STATUSES,
+    first_only=False,
+    dry_run=False,
+    resume=False,
+    sensitivity=False,
+):
+    """Deduplicate within and across runs. Never provide feedback or generate a new repair."""
+    if not statuses or len(set(statuses)) != len(statuses) or not set(statuses) <= set(_STATUSES):
+        raise ValueError("Select pass, timeout or both exactly once")
+    if sensitivity and set(statuses) != set(_STATUSES):
+        raise ValueError("Sensitivity requires both pass and timeout rechecks")
+    phases = _PHASES[:1] if first_only else _PHASES
+    records, sources, judge = _check_runs(tasks, runs, phases)
+    pools, raw, overlap = _select(records, phases, statuses)
+    description = dict(
+        workers=1,
+        timeout_seconds=judge["timeout"],
+        phases=list(phases),
+        unique_programs=len(raw),
+        pass_timeout_overlap=overlap,
+        selected={s: len(pool) for s, pool in pools.items()},
+    )
+    if dry_run:
+        return description
+    identity = dict(
+        tasks=file_hash(tasks),
+        sources=sources,
+        judge=judge,
+        plan=description,
+        version=__version__,
+        raw=digest(raw),
+    )
+    outcomes = _execute(tasks, judge, raw, out, identity, resume)
     groups, policies = _summary(records, phases, pools, outcomes)
     summary = dict(description, groups=groups, policies=policies)
     summary_path = out / "summary.json"
