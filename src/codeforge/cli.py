@@ -14,6 +14,7 @@ from . import (
     function_tasks,
     import_data,
     import_training,
+    mutations,
     overlap,
     pair_scores,
     partition,
@@ -150,6 +151,11 @@ def configure():
     import_data.add_arguments(
         commands.add_parser(
             "import-data", help="Import JSON, JSONL, CSV or Parquet programming tasks"
+        )
+    )
+    mutations.arguments(
+        commands.add_parser(
+            "mutate-pairs", help="Propose edited negatives and join judged wrong answers"
         )
     )
     failure_pairs.arguments(
@@ -425,6 +431,8 @@ def dispatch(args):
         return partition.run(args)
     if args.command == "audit-overlap":
         return overlap.run(args)
+    if args.command == "mutate-pairs":
+        return mutations.run(args)
     if args.command == "pair-failures":
         return failure_pairs.run(args)
     if args.command == "import-training":

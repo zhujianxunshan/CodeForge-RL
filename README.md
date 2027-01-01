@@ -71,6 +71,7 @@ For problems with stdin/stdout tests, [import the catalog](docs/import-data.md),
 | --- | --- |
 | A problem set and a local model | [Collect, judge, build data, train and compare stages](docs/experiments.md#start-from-a-task-catalog) |
 | Existing programs and tests | [Verify solutions](docs/import-data.md#use-solutions-already-in-the-dataset) or [recheck labels](docs/verify-data.md) |
+| Passing references and incorrect model attempts | [Build test-confirmed negatives with one-token edits](docs/mutations.md) |
 | A GPU host and a private judge | [Batch inference on one or more GPUs](docs/batch-inference.md) or [online GRPO with remote rewards](docs/separate-judge.md) |
 | A base and an adapter | [Compare two checkpoints](examples/experiments/adapter.json), or [switch adapters for retries](docs/collection.md#use-a-different-adapter-for-retries) |
 
