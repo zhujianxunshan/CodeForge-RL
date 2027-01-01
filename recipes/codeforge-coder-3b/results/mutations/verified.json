@@ -1,0 +1,63 @@
+{
+  "added": {
+    "both": 94,
+    "n": 820,
+    "neither": 684,
+    "rejected": {
+      "characters": 262298,
+      "median": 258.0
+    },
+    "rejected_only": 42,
+    "target": {
+      "characters": 239649,
+      "median": 244.0
+    },
+    "target_only": 0,
+    "tasks": 820
+  },
+  "all": {
+    "both": 793,
+    "n": 1840,
+    "neither": 767,
+    "rejected": {
+      "characters": 680322,
+      "median": 336.0
+    },
+    "rejected_only": 155,
+    "target": {
+      "characters": 653650,
+      "median": 319.0
+    },
+    "target_only": 125,
+    "tasks": 1278
+  },
+  "anchor": "56f8cd0da5a7f5105e8847e21d4db2023159b6e436cdfd548e9b6607ef6566ee",
+  "commit": "f6d74789bd80a429794612440c53cea0d8317fdf",
+  "edited": "002cd27c353ebe73c89d90b2b496052a23ace4c24c29b18ee6179c68f5d54093",
+  "manifest": "ccfb25a474634e6e20aba972aa513f14e261c1a35d887561cda6aad09a2aae04",
+  "replacements": {
+    "candidates": 2357,
+    "candidates_sha256": "167c1c76afe0e9d8cd4ac0c2b240441b76de4655cb5b20685ddbe2f11cf13708",
+    "changed": 772,
+    "execution_verified": false,
+    "input_sha256": "f8475e5776c914f5e5cc75d2c1f02a8aecce31c4943712802df4ff7345e230c0",
+    "limit": 3,
+    "outcomes": {
+      "pass": 183,
+      "runtime_error": 353,
+      "timeout": 43,
+      "wrong_answer": 1778
+    },
+    "pairs": 820,
+    "rows_sha256": "fe68f3145eb6ba173ffcceb8d1966bdab1063af8c79f9fc88125923e2d68bf43",
+    "stage": "pairs",
+    "tasks_with_candidates": 808,
+    "unchanged": 48
+  },
+  "trials": {
+    "0": 622,
+    "1": 115,
+    "2": 35
+  },
+  "verdicts": "4981e802cf8e549721a0e3a3e3be2064c2844c9aa0c201896a6964581dc31d0b"
+}
