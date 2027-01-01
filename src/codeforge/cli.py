@@ -16,6 +16,7 @@ from . import (
     import_training,
     overlap,
     pair_scores,
+    partition,
     rewards,
     seed_compare,
     solutions,
@@ -138,6 +139,9 @@ def configure():
     example.add_argument("--out", type=Path, default=Path("runs/demo"), help="New demo directory")
     check = commands.add_parser("validate", help="Validate a problem catalog and show split sizes")
     check.add_argument("--tasks", type=Path, required=True)
+    partition.add_arguments(
+        commands.add_parser("split-tasks", help="Reserve source groups together before training")
+    )
     overlap.add_arguments(
         commands.add_parser(
             "audit-overlap", help="Flag similar questions or shared tests across splits"
@@ -417,6 +421,8 @@ def dispatch(args):
         return batch_inference.predict(args)
     if args.command == "judge-rewards":
         return rewards.score(args)
+    if args.command == "split-tasks":
+        return partition.run(args)
     if args.command == "audit-overlap":
         return overlap.run(args)
     if args.command == "pair-failures":

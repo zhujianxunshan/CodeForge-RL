@@ -83,6 +83,24 @@ SFT keeps the chosen side of a pair. The importer treats the complete user text 
 
 We encoded 61 first-answer SFT rows and 27 preference pairs as the four layouts above. Importing JSON, JSONL, CSV and Parquet with the task catalog reproduced the original training files byte for byte in all 16 checks.
 
+## Reserve source groups before training
+
+Use `codeforge split-tasks` when you have one **unused** catalog marked `train` and need a held-out split. Existing development and test assignments are rejected. Keep official dataset splits intact. Use the exact IDs emitted by the importer. Each task needs one entry in a local JSON object, for example `{"a": "round-1", "b": "round-1", "c": "round-2", "d": "round-3"}`. A nested object with a `group` field, such as the TACO recipe's `groups.json`, also works.
+
+```bash
+codeforge split-tasks --tasks private/pool.jsonl --groups private/groups.json \
+    --dev-groups 1 --test-groups 1 --seed experiment-1 --out private/split
+codeforge audit-overlap --tasks private/split/train.jsonl \
+    --tasks private/split/dev.jsonl --tasks private/split/test.jsonl \
+    --fail-on-match --out private/overlap.json
+```
+
+1. Tasks from the same source group stay together. Identical test suites and matching statements also join groups, including transitive matches. The [overlap rules](#check-overlap-before-training) use `--min-percent 80` by default. Use `--by-task` instead of `--groups` only if source groups are unavailable. It still checks text and tests.
+2. The requested counts refer to **merged groups**. One group can contain many tasks. The smallest member group name represents each group. Sort by `digest([seed, name])` using the string seed. Take test groups first, then development groups, leaving at least one training group. Reordering the source file keeps memberships fixed. Adding tasks can change them, so save each split before training.
+3. Use `train.jsonl` only for fitting, `dev.jsonl` for iteration and `test.jsonl` for the final comparison. Files for zero-count splits are omitted. The statement, judge options and example order are preserved. Keep the private files and `summary.json` together. The summary records the assignment digest, counts and file hashes.
+
+Review the proposed split for translated duplicates, incorrect source groups and accidental exposure. The text filter does not catch all related tasks. On large catalogs, comparing similar questions can be expensive. The matcher indexes the full input in memory.
+
 ## Check overlap before training
 
 A renamed task, a slightly edited problem or the same test suite in a different order can cross a split boundary. On the machine holding the private catalogs, run the following after import.

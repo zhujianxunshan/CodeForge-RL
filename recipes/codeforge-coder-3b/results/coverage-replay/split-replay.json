@@ -1,0 +1,53 @@
+{
+  "catalog_sha256": "a3b8b6de76d31c986bf92568b4379a61eae369d00c2b0840b9d4f51cf23aa10a",
+  "components": 1315,
+  "cross_group_matches": {},
+  "files": {
+    "test-references.jsonl": "6a7c664b2cfd7414b09f51f443a52ff69f2578701b9a1c308c081857e5cdef18",
+    "test.jsonl": "070b76fd2fb359e5602c16646a980954727ee6e6f0afface7345b19389b45c84",
+    "train-references.jsonl": "1994e41e3727537beec359622b9cc6acf91480e343c53e136c4dd21e0cc28029",
+    "train.jsonl": "1ecc5db366f401ed53d78a82b5cff50713983f58b58fd2fe05bc2d85bbe57d85"
+  },
+  "group_map_sha256": "4c625e081faaa671ed9f7646abc8790b110b3d8d987569f779d3ad96818c02fd",
+  "groups": {
+    "test": 272,
+    "train": 1043
+  },
+  "initial_groups": 1315,
+  "largest_component": 5,
+  "membership_sha256": "be05d6b7f6f7d4a07ae33f32dff435066021a79c74ac203a89d12e31aca13c14",
+  "min_percent": 60,
+  "overlap": {
+    "comparisons": {
+      "train_test": {
+        "left_flagged": 0,
+        "pairs_checked": 475338,
+        "pairs_flagged": 0,
+        "reasons": {
+          "same_cases": 0,
+          "same_id": 0,
+          "same_text": 0,
+          "similar_text": 0
+        },
+        "right_flagged": 0
+      }
+    },
+    "gram_size": 5,
+    "min_percent": 60,
+    "pairs_flagged": 0,
+    "tasks": {
+      "test": 349,
+      "train": 1362
+    },
+    "unicode_version": "15.0.0",
+    "version": 1
+  },
+  "references_sha256": "845732e4664e93d8056667e184c6edff49a5097bd13620fb0c99d9c27e1a8983",
+  "seed": "codeforge-p12",
+  "tasks": {
+    "test": 349,
+    "train": 1362
+  },
+  "unicode_version": "15.0.0",
+  "version": 1
+}

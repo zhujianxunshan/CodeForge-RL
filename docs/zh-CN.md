@@ -80,6 +80,15 @@ Pythia、SmolLM2 和 Qwen 两个规格已有[训练与适配器切换记录](../
 
 训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。多份参考解的筛选、跨题库去重与隔离判题见 [TACO 训练集示例](taco-training.zh-CN.md)。
 
+如果只有一份从未用于训练、统一标记为 `train` 的题库，可以用 `split-tasks` 按比赛或来源分组。已有官方划分时请保留原划分。准备 JSON 文件，将每道题的 ID 对应到来源组，例如 `{"a": "第1场", "b": "第1场", "c": "第2场", "d": "第3场"}`。题面相似或测试完全相同的题会进一步合并，互相关联的几个组也会合并。参数指定的是合并后的组数。没有来源信息时可以用 `--by-task` 替代 `--groups`。工具依然检查文本和测试用例。
+
+```bash
+codeforge split-tasks --tasks private/pool.jsonl --groups private/groups.json \
+    --dev-groups 1 --test-groups 1 --seed experiment-1 --out private/split
+```
+
+相同种子和题库下，打乱输入顺序不会改变分组归属。只用 `train.jsonl` 构建训练数据，`dev.jsonl` 用于开发，`test.jsonl` 留作最终评测。保留 `summary.json` 和数据文件，用于核对样本数、划分及文件摘要。[分组规则](import-data.md#reserve-source-groups-before-training)
+
 在判题机运行 `codeforge audit-overlap --tasks tasks.jsonl --out overlap.json` 检查训练、开发、测试集之间的交叉重复。分文件存储时可多次指定 `--tasks`。默认只报告重复 ID、整套输入输出相同、规范化题面相同和文本相似度达到 80% 的统计。相似度按连续五个字符组成的集合计算 Jaccard 系数。附加 `--examples 20` 可在本地查看题目 ID，`--fail-on-match` 让命中时的退出码为 1。工具不会自动删题。翻译或大幅改写仍需人工核对。[检查方法](import-data.md#check-overlap-before-training) · [3B 项目实测](../recipes/codeforge-coder-3b/results/overlap/README.md)
 
 - **混合监督。** `kind: first` 用题面和正确程序训练独立解题，`kind: repair` 额外使用错误程序和公开反馈。SFT 可以混合这两种来源。仅修复样本会计算改动位置权重与复制惩罚。

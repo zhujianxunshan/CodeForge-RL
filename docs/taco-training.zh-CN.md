@@ -25,6 +25,16 @@ codeforge validate --tasks private/candidates/tasks.jsonl
 
 查看 `summary.json` 中的剔除数量和题源分布。如果还要进一步划分训练与评测数据，先用 `groups.json` 将相关任务划到同一侧，再使用训练标签。翻译题、同题异名、部分测试用例重合、等价程序和预训练接触仍有可能漏检。
 
+需要单独留出评测题时，在这里按[来源分组](import-data.md#reserve-source-groups-before-training)。下面的命令预留 272 组。请在看到模型分数前确定数量，并至少保留一个训练组。
+
+```bash
+codeforge split-tasks --tasks private/candidates/tasks.jsonl \
+  --groups private/candidates/groups.json --references private/candidates/candidates.jsonl \
+  --test-groups 272 --seed codeforge-p12 --min-percent 60 --out private/reserved
+```
+
+可选参数 `--references` 指向原始参考解文件。每道题必须有一条记录，且只包含 `id`、数值为零的 `trial`、`cases_sha256` 和 `first`。命令会逐题核对绑定关系。后续构建训练数据时使用 `train.jsonl` 和 `train-references.jsonl`，单独保管 `test.jsonl` 和 `test-references.jsonl`。验证参考解的通过率不能当作模型成绩。在项目额外筛选后的候选池上，此命令[复现了全部 1,711 道题的原有划分](../recipes/codeforge-coder-3b/results/coverage-replay/split-replay.json)。通用脚本不包含本项目的全部筛选条件。
+
 ## 2. 在隔离环境里验证参考解
 
 只将 `tasks.jsonl` 和 `candidates.jsonl` 送到[专用判题环境](judge.md)。使用预先加载的镜像，避免挂载宿主目录、传入凭据或让提交程序访问网络。以下命令仅在该环境中执行。

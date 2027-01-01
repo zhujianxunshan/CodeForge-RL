@@ -156,3 +156,30 @@ class OverlapTest(unittest.TestCase):
             self.assertEqual({(x, y) for x, y, *_ in matches}, exact)
             self.assertEqual(len(exact), len(matches))
             self.assertEqual(_comparison(b, a, threshold, 0)["pairs_flagged"], len(exact))
+
+    def test_unordered_matches_once_with_exact_scores_and_full_reason_sets(self):
+        rng = random.Random(312)
+        base = "A catalogue with overlapping statements. "
+        docs = [
+            _Task(str(i), (base + str(i % 7)) * rng.randint(1, 3), str(i % 17)) for i in range(25)
+        ] + [_Task("different", "短", "3"), _Task("unequal", base * 60, "18")]
+        for threshold in (1, 41, 60, 80, 90, 99, 100):
+            actual = list(_matches(docs, docs, threshold, unordered=True))
+            expected = {}
+            for i, left in enumerate(docs):
+                for right in docs[i + 1 :]:
+                    a, b = _grams(left.text), _grams(right.text)
+                    common, total = len(a & b), len(a | b)
+                    reasons = []
+                    if left.suite == right.suite:
+                        reasons.append("same_cases")
+                    if left.text == right.text:
+                        reasons.append("same_text")
+                    if 100 * common >= threshold * total:
+                        reasons.append("similar_text")
+                    if reasons:
+                        expected[left.name, right.name] = (common / total, reasons)
+            self.assertEqual(len(expected), len(actual))
+            self.assertEqual(expected, {(a, b): (s, r) for a, b, s, r in actual})
+        with self.assertRaisesRegex(ValueError, "single catalog"):
+            list(_matches(docs, list(docs), 60, unordered=True))

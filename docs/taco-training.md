@@ -25,6 +25,16 @@ The [script](../examples/taco_training.py) checks the size and SHA-256 of every 
 
 These checks can miss translations, unseen aliases, partial case overlap, equivalent solutions and pretraining exposure. Inspect `summary.json` and the distribution by source. Use `groups.json` to keep related tasks together for any subsequent partition. Reserve that partition **before** using any labels for training.
 
+If you need a project holdout, [split by group](import-data.md#reserve-source-groups-before-training) at this point. For example, the following reserves 272 groups. Choose your count before evaluating models and leave at least one group for training.
+
+```bash
+codeforge split-tasks --tasks private/candidates/tasks.jsonl \
+  --groups private/candidates/groups.json --references private/candidates/candidates.jsonl \
+  --test-groups 272 --seed codeforge-p12 --min-percent 60 --out private/reserved
+```
+
+The optional `--references` file must contain exactly one raw answer per task with `id`, `trial` set to zero, `cases_sha256` and `first`. The command checks every binding and keeps the answers private. In step 2 use `train.jsonl` and `train-references.jsonl` for training. Keep `test.jsonl` and `test-references.jsonl` apart. Never present a reference verdict as a model score. On the project's filtered candidate pool this [replayed the original assignment](../recipes/codeforge-coder-3b/results/coverage-replay/split-replay.json) for all 1,711 tasks. The general sampler alone will produce a different pool.
+
 ## 2. Judge the candidate programs
 
 Move only `tasks.jsonl` and `candidates.jsonl` to a [separate disposable judge](judge.md) without host mounts, credentials or network access for submissions. Run the following in the dedicated judge environment with a preloaded image. Keep statements, answers, logs and cases private.

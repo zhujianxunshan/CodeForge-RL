@@ -85,24 +85,38 @@ def _prefix(grams, frequency, percent):
     return sorted(grams, key=lambda g: (frequency.get(g, 0), g))[:length]
 
 
-def _matches(indexed, queries, percent):
-    """Use the smaller split as the index. Verify all candidates with exact set counts."""
+def _matches(indexed, queries, percent, *, unordered=False):
+    """Compare catalogs, or emit each unordered match once within a single catalog."""
+    if unordered and indexed is not queries:
+        raise ValueError("Unordered matching requires a single catalog")
     sets = [_grams(item.text) for item in indexed]
     frequency = Counter(g for grams in sets for g in grams)
     by_prefix, by_suite, by_id = defaultdict(list), defaultdict(list), {}
     for i, (item, grams) in enumerate(zip(indexed, sets)):
         by_id[item.name] = i
         by_suite[item.suite].append(i)
-        for key in _prefix(grams, frequency, percent):
-            by_prefix[key].append(i)
-    for query in queries:
-        grams = _grams(query.text)
+        for offset, key in enumerate(_prefix(grams, frequency, percent)):
+            by_prefix[key].append((i, len(grams) - offset))
+    lengths = list(map(len, sets))
+    for j, query in enumerate(queries):
+        grams = sets[j] if unordered else _grams(query.text)
         candidates = set(by_suite.get(query.suite, ()))
         if query.name in by_id:
             candidates.add(by_id[query.name])
-        for key in _prefix(grams, frequency, percent):
-            candidates.update(by_prefix.get(key, ()))
+        # At the first shared gram in the common order, the two remaining
+        # suffix sizes bound the intersection. Later shared grams can only
+        # decrease this bound. ID and test-suite matches bypass the cutoff.
+        n = len(grams)
+        for offset, key in enumerate(_prefix(grams, frequency, percent)):
+            remaining = n - offset
+            for i, available in by_prefix.get(key, ()):
+                if unordered and i >= j:
+                    continue
+                if (100 + percent) * min(remaining, available) >= percent * (n + lengths[i]):
+                    candidates.add(i)
         for i in candidates:
+            if unordered and i >= j:
+                continue
             item = indexed[i]
             common = len(grams & sets[i])
             total = len(sets[i]) + len(grams) - common
