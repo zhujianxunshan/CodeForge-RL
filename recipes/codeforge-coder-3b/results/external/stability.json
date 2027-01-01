@@ -1,0 +1,933 @@
+{
+  "groups": {
+    "pass": {
+      "repeat": {
+        "pass": 199
+      },
+      "unique": 199
+    },
+    "timeout": {
+      "repeat": {
+        "runtime_error": 3,
+        "timeout": 507
+      },
+      "unique": 510
+    }
+  },
+  "pass_timeout_overlap": 1,
+  "phases": [
+    "first",
+    "repair"
+  ],
+  "policies": {
+    "extbase-own": {
+      "confirmed_coverage": 14,
+      "confirmed_final_passes": 14,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 1
+      },
+      "repair_public_timeout": {
+        "timeout": 6
+      },
+      "repair_timeout": {
+        "timeout": 6
+      }
+    },
+    "extdpo17-fixed": {
+      "confirmed_coverage": 18,
+      "confirmed_final_passes": 18,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 14
+      },
+      "repair_timeout": {
+        "timeout": 17
+      }
+    },
+    "extdpo17-own": {
+      "confirmed_coverage": 18,
+      "confirmed_final_passes": 18,
+      "confirmed_first_coverage": 14,
+      "confirmed_first_passes": 14,
+      "first_hidden_timeout": {
+        "timeout": 10
+      },
+      "first_pass": {
+        "pass": 14
+      },
+      "first_public_timeout": {
+        "timeout": 20
+      },
+      "first_timeout": {
+        "timeout": 30
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 17
+      },
+      "repair_timeout": {
+        "timeout": 17
+      }
+    },
+    "extdpo29-fixed": {
+      "confirmed_coverage": 18,
+      "confirmed_final_passes": 18,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 17
+      },
+      "repair_timeout": {
+        "timeout": 20
+      }
+    },
+    "extdpo29-own": {
+      "confirmed_coverage": 19,
+      "confirmed_final_passes": 19,
+      "confirmed_first_coverage": 14,
+      "confirmed_first_passes": 14,
+      "first_hidden_timeout": {
+        "timeout": 10
+      },
+      "first_pass": {
+        "pass": 14
+      },
+      "first_public_timeout": {
+        "timeout": 19
+      },
+      "first_timeout": {
+        "timeout": 29
+      },
+      "repair_hidden_timeout": {
+        "timeout": 4
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 18
+      },
+      "repair_timeout": {
+        "timeout": 22
+      }
+    },
+    "extdpo43-fixed": {
+      "confirmed_coverage": 20,
+      "confirmed_final_passes": 20,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 7
+      },
+      "repair_public_timeout": {
+        "timeout": 18
+      },
+      "repair_timeout": {
+        "timeout": 21
+      }
+    },
+    "extdpo43-own": {
+      "confirmed_coverage": 22,
+      "confirmed_final_passes": 22,
+      "confirmed_first_coverage": 15,
+      "confirmed_first_passes": 15,
+      "first_hidden_timeout": {
+        "timeout": 7
+      },
+      "first_pass": {
+        "pass": 15
+      },
+      "first_public_timeout": {
+        "runtime_error": 1,
+        "timeout": 23
+      },
+      "first_timeout": {
+        "runtime_error": 1,
+        "timeout": 30
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 7
+      },
+      "repair_public_timeout": {
+        "timeout": 19
+      },
+      "repair_timeout": {
+        "timeout": 21
+      }
+    },
+    "extgrpo-fixed": {
+      "confirmed_coverage": 13,
+      "confirmed_final_passes": 13,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {},
+      "repair_public_timeout": {
+        "timeout": 5
+      },
+      "repair_timeout": {
+        "timeout": 6
+      }
+    },
+    "extgrpo-own": {
+      "confirmed_coverage": 16,
+      "confirmed_final_passes": 16,
+      "confirmed_first_coverage": 14,
+      "confirmed_first_passes": 14,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 14
+      },
+      "first_public_timeout": {
+        "timeout": 7
+      },
+      "first_timeout": {
+        "timeout": 10
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 2
+      },
+      "repair_public_timeout": {
+        "runtime_error": 1,
+        "timeout": 5
+      },
+      "repair_timeout": {
+        "runtime_error": 1,
+        "timeout": 7
+      }
+    },
+    "extp3solver17-fixed": {
+      "confirmed_coverage": 18,
+      "confirmed_final_passes": 18,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 13
+      }
+    },
+    "extp3solver17-own": {
+      "confirmed_coverage": 17,
+      "confirmed_final_passes": 17,
+      "confirmed_first_coverage": 15,
+      "confirmed_first_passes": 15,
+      "first_hidden_timeout": {
+        "timeout": 8
+      },
+      "first_pass": {
+        "pass": 15
+      },
+      "first_public_timeout": {
+        "timeout": 15
+      },
+      "first_timeout": {
+        "timeout": 23
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 2
+      },
+      "repair_public_timeout": {
+        "timeout": 13
+      },
+      "repair_timeout": {
+        "timeout": 15
+      }
+    },
+    "extp3solver29-fixed": {
+      "confirmed_coverage": 19,
+      "confirmed_final_passes": 19,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 4
+      },
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 9
+      },
+      "repair_timeout": {
+        "timeout": 13
+      }
+    },
+    "extp3solver29-own": {
+      "confirmed_coverage": 21,
+      "confirmed_final_passes": 21,
+      "confirmed_first_coverage": 16,
+      "confirmed_first_passes": 16,
+      "first_hidden_timeout": {
+        "timeout": 7
+      },
+      "first_pass": {
+        "pass": 16
+      },
+      "first_public_timeout": {
+        "timeout": 14
+      },
+      "first_timeout": {
+        "timeout": 21
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 14
+      },
+      "repair_timeout": {
+        "timeout": 16
+      }
+    },
+    "extp3solver43-fixed": {
+      "confirmed_coverage": 17,
+      "confirmed_final_passes": 17,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 11
+      },
+      "repair_timeout": {
+        "timeout": 13
+      }
+    },
+    "extp3solver43-own": {
+      "confirmed_coverage": 21,
+      "confirmed_final_passes": 21,
+      "confirmed_first_coverage": 17,
+      "confirmed_first_passes": 17,
+      "first_hidden_timeout": {
+        "timeout": 8
+      },
+      "first_pass": {
+        "pass": 17
+      },
+      "first_public_timeout": {
+        "timeout": 17
+      },
+      "first_timeout": {
+        "timeout": 25
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 13
+      },
+      "repair_timeout": {
+        "timeout": 15
+      }
+    },
+    "extp4replay17-fixed": {
+      "confirmed_coverage": 20,
+      "confirmed_final_passes": 20,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 4
+      },
+      "repair_pass": {
+        "pass": 7
+      },
+      "repair_public_timeout": {
+        "timeout": 18
+      },
+      "repair_timeout": {
+        "timeout": 22
+      }
+    },
+    "extp4replay17-own": {
+      "confirmed_coverage": 23,
+      "confirmed_final_passes": 23,
+      "confirmed_first_coverage": 20,
+      "confirmed_first_passes": 20,
+      "first_hidden_timeout": {
+        "timeout": 11
+      },
+      "first_pass": {
+        "pass": 20
+      },
+      "first_public_timeout": {
+        "timeout": 20
+      },
+      "first_timeout": {
+        "timeout": 31
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 3
+      },
+      "repair_public_timeout": {
+        "timeout": 22
+      },
+      "repair_timeout": {
+        "timeout": 24
+      }
+    },
+    "extp4replay29-fixed": {
+      "confirmed_coverage": 19,
+      "confirmed_final_passes": 19,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 4
+      },
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 17
+      },
+      "repair_timeout": {
+        "timeout": 21
+      }
+    },
+    "extp4replay29-own": {
+      "confirmed_coverage": 21,
+      "confirmed_final_passes": 21,
+      "confirmed_first_coverage": 15,
+      "confirmed_first_passes": 15,
+      "first_hidden_timeout": {
+        "timeout": 11
+      },
+      "first_pass": {
+        "pass": 15
+      },
+      "first_public_timeout": {
+        "timeout": 20
+      },
+      "first_timeout": {
+        "timeout": 31
+      },
+      "repair_hidden_timeout": {
+        "timeout": 4
+      },
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 14
+      },
+      "repair_timeout": {
+        "timeout": 18
+      }
+    },
+    "extp4replay43-fixed": {
+      "confirmed_coverage": 19,
+      "confirmed_final_passes": 19,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 19
+      },
+      "repair_timeout": {
+        "timeout": 22
+      }
+    },
+    "extp4replay43-own": {
+      "confirmed_coverage": 20,
+      "confirmed_final_passes": 20,
+      "confirmed_first_coverage": 15,
+      "confirmed_first_passes": 15,
+      "first_hidden_timeout": {
+        "timeout": 9
+      },
+      "first_pass": {
+        "pass": 15
+      },
+      "first_public_timeout": {
+        "timeout": 25
+      },
+      "first_timeout": {
+        "timeout": 34
+      },
+      "repair_hidden_timeout": {
+        "timeout": 4
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 19
+      },
+      "repair_timeout": {
+        "timeout": 23
+      }
+    },
+    "extreleased-fixed": {
+      "confirmed_coverage": 16,
+      "confirmed_final_passes": 16,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 3
+      },
+      "repair_public_timeout": {
+        "timeout": 7
+      },
+      "repair_timeout": {
+        "timeout": 10
+      }
+    },
+    "extreleased-own": {
+      "confirmed_coverage": 23,
+      "confirmed_final_passes": 23,
+      "confirmed_first_coverage": 21,
+      "confirmed_first_passes": 21,
+      "first_hidden_timeout": {
+        "timeout": 13
+      },
+      "first_pass": {
+        "pass": 21
+      },
+      "first_public_timeout": {
+        "runtime_error": 1,
+        "timeout": 24
+      },
+      "first_timeout": {
+        "runtime_error": 1,
+        "timeout": 37
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 2
+      },
+      "repair_public_timeout": {
+        "timeout": 18
+      },
+      "repair_timeout": {
+        "timeout": 19
+      }
+    },
+    "extreleased-switch": {
+      "confirmed_coverage": 18,
+      "confirmed_final_passes": 18,
+      "confirmed_first_coverage": 14,
+      "confirmed_first_passes": 14,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 14
+      },
+      "first_public_timeout": {
+        "timeout": 7
+      },
+      "first_timeout": {
+        "timeout": 10
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 9
+      },
+      "repair_timeout": {
+        "timeout": 12
+      }
+    },
+    "extrpo17-fixed": {
+      "confirmed_coverage": 18,
+      "confirmed_final_passes": 18,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "pass": 1,
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 17
+      },
+      "repair_timeout": {
+        "pass": 1,
+        "timeout": 20
+      }
+    },
+    "extrpo17-own": {
+      "confirmed_coverage": 16,
+      "confirmed_final_passes": 16,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 7
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 18
+      },
+      "first_timeout": {
+        "timeout": 25
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 3
+      },
+      "repair_public_timeout": {
+        "timeout": 12
+      },
+      "repair_timeout": {
+        "timeout": 14
+      }
+    },
+    "extrpo29-fixed": {
+      "confirmed_coverage": 19,
+      "confirmed_final_passes": 19,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 15
+      },
+      "repair_timeout": {
+        "timeout": 18
+      }
+    },
+    "extrpo29-own": {
+      "confirmed_coverage": 17,
+      "confirmed_final_passes": 17,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 8
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 14
+      },
+      "first_timeout": {
+        "timeout": 22
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 15
+      },
+      "repair_timeout": {
+        "timeout": 18
+      }
+    },
+    "extrpo43-fixed": {
+      "confirmed_coverage": 18,
+      "confirmed_final_passes": 18,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 16
+      },
+      "repair_timeout": {
+        "timeout": 19
+      }
+    },
+    "extrpo43-own": {
+      "confirmed_coverage": 22,
+      "confirmed_final_passes": 22,
+      "confirmed_first_coverage": 15,
+      "confirmed_first_passes": 15,
+      "first_hidden_timeout": {
+        "timeout": 10
+      },
+      "first_pass": {
+        "pass": 15
+      },
+      "first_public_timeout": {
+        "timeout": 21
+      },
+      "first_timeout": {
+        "timeout": 31
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 7
+      },
+      "repair_public_timeout": {
+        "timeout": 18
+      },
+      "repair_timeout": {
+        "timeout": 19
+      }
+    }
+  },
+  "selected": {
+    "pass": 199,
+    "timeout": 510
+  },
+  "timeout_seconds": 3.0,
+  "unique_programs": 709,
+  "workers": 1
+}

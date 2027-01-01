@@ -6,6 +6,8 @@ Use this recipe to try a real adapter, collect comparable solutions and repairs,
 
 ## Inspect the results first
 
+On [416 independently scored problems](results/external/results.md), the released 3B passed 21 first answers and 23 after a possible retry. Bare 3B reached 13 and 14. The [separate 7B comparison](results/reference7b/results.md) reached 24 and 24. The released 3B had more first-submission timeouts than both. The primary three-seed comparison of the new 3B recipe against RPO was inconclusive. [APPS and TACO subsets](results/transfer/results.md) provide smaller first-answer checks.
+
 For a controlled SFT comparison, [train on identical corrected programs](contexts.md) with the original repair prompt, the problem alone or an even split. The recipe checks all target token digests and reports each seed separately.
 
 Starting from a common repair adapter, [compare DPO, RPO and SimPO](results/preferences/README.md) on the same 2,048 pairs. Then [change the training prompts](results/conditioning/README.md) to show the rejected program and public feedback. See exactly which failed copies became correct programs, using only the published aggregate tables.

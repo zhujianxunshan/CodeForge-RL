@@ -1,0 +1,186 @@
+{
+  "apps": {
+    "base": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "dpo17": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "dpo29": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "dpo43": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "grpo": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 22
+    },
+    "p3solver17": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "p3solver29": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "p3solver43": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "p4replay17": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "p4replay29": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "p4replay43": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "released": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 22
+    },
+    "rpo17": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "rpo29": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    },
+    "rpo43": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 22
+    }
+  },
+  "taco": {
+    "base": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 43
+    },
+    "dpo17": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 43
+    },
+    "dpo29": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 43
+    },
+    "dpo43": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 43
+    },
+    "grpo": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 43
+    },
+    "p3solver17": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 43
+    },
+    "p3solver29": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 43
+    },
+    "p3solver43": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 43
+    },
+    "p4replay17": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 43
+    },
+    "p4replay29": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 43
+    },
+    "p4replay43": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 43
+    },
+    "released": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 43
+    },
+    "rpo17": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 43
+    },
+    "rpo29": {
+      "confirmed": 1,
+      "original": 1,
+      "replay": 1,
+      "tasks": 43
+    },
+    "rpo43": {
+      "confirmed": 0,
+      "original": 0,
+      "replay": 0,
+      "tasks": 43
+    }
+  }
+}

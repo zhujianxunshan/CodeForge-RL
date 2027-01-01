@@ -1,5 +1,7 @@
 # Independent Codeforces evaluation catalog
 
+[Results](results.md) · [中文结果](results.zh-CN.md) · [7B comparison](../reference7b/results.md)
+
 [Selection file](selection.json) · [Rebuild script](../../external_catalog.py) · [Transfer check](../transfer/README.md)
 
 This is a project-specific test split of **416 problems from 285 contests**, with 951 examples and 6,464 held-back cases. No generated programs or source data are included. This split is separate from the 176 development problems and the historical 109-problem analysis. It comes from the upstream `train` split, so it cannot establish that a pretrained model has never seen a problem.

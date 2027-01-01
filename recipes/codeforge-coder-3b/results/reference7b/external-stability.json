@@ -1,0 +1,128 @@
+{
+  "groups": {
+    "pass": {
+      "repeat": {
+        "pass": 41
+      },
+      "unique": 41
+    },
+    "timeout": {
+      "repeat": {
+        "pass": 1,
+        "runtime_error": 1,
+        "timeout": 24
+      },
+      "unique": 26
+    }
+  },
+  "pass_timeout_overlap": 0,
+  "phases": [
+    "first",
+    "repair"
+  ],
+  "policies": {
+    "ref7ext-fixed": {
+      "confirmed_coverage": 17,
+      "confirmed_final_passes": 17,
+      "confirmed_first_coverage": 13,
+      "confirmed_first_passes": 13,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 13
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "runtime_error": 1,
+        "timeout": 3
+      },
+      "repair_timeout": {
+        "runtime_error": 1,
+        "timeout": 4
+      }
+    },
+    "ref7ext-own": {
+      "confirmed_coverage": 24,
+      "confirmed_final_passes": 24,
+      "confirmed_first_coverage": 24,
+      "confirmed_first_passes": 24,
+      "first_hidden_timeout": {
+        "pass": 1,
+        "timeout": 5
+      },
+      "first_pass": {
+        "pass": 24
+      },
+      "first_public_timeout": {
+        "timeout": 8
+      },
+      "first_timeout": {
+        "pass": 1,
+        "timeout": 13
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {},
+      "repair_public_timeout": {
+        "timeout": 7
+      },
+      "repair_timeout": {
+        "timeout": 7
+      }
+    }
+  },
+  "selected": {
+    "pass": 41,
+    "timeout": 26
+  },
+  "sensitivity": {
+    "ref7ext-fixed": {
+      "final_confirmed": 17,
+      "final_original": 17,
+      "final_replay_lower": 17,
+      "final_replay_upper": 17,
+      "first_confirmed": 13,
+      "first_original": 13,
+      "first_replay": 13,
+      "first_timeout_original": 8,
+      "first_timeout_replay": 8,
+      "retry_calls": 367,
+      "retry_confirmed": 4,
+      "retry_original": 4,
+      "retry_replay_on_original_inputs": 4,
+      "trials": 416,
+      "unknown_retries": 0
+    },
+    "ref7ext-own": {
+      "final_confirmed": 24,
+      "final_original": 24,
+      "final_replay_lower": 25,
+      "final_replay_upper": 25,
+      "first_confirmed": 24,
+      "first_original": 24,
+      "first_replay": 25,
+      "first_timeout_original": 14,
+      "first_timeout_replay": 13,
+      "retry_calls": 367,
+      "retry_confirmed": 0,
+      "retry_original": 0,
+      "retry_replay_on_original_inputs": 0,
+      "trials": 416,
+      "unknown_retries": 0
+    }
+  },
+  "timeout_seconds": 3.0,
+  "unique_programs": 67,
+  "workers": 1
+}

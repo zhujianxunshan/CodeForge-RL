@@ -1,0 +1,127 @@
+{
+  "groups": {
+    "pass": {
+      "repeat": {
+        "pass": 67
+      },
+      "unique": 67
+    },
+    "timeout": {
+      "repeat": {
+        "pass": 1,
+        "timeout": 32
+      },
+      "unique": 33
+    }
+  },
+  "pass_timeout_overlap": 0,
+  "phases": [
+    "first",
+    "repair"
+  ],
+  "policies": {
+    "ref7dev-fixed": {
+      "confirmed_coverage": 30,
+      "confirmed_final_passes": 30,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 8
+      },
+      "repair_public_timeout": {
+        "timeout": 11
+      },
+      "repair_timeout": {
+        "timeout": 12
+      }
+    },
+    "ref7dev-own": {
+      "confirmed_coverage": 37,
+      "confirmed_final_passes": 37,
+      "confirmed_first_coverage": 33,
+      "confirmed_first_passes": 33,
+      "first_hidden_timeout": {
+        "pass": 1,
+        "timeout": 2
+      },
+      "first_pass": {
+        "pass": 33
+      },
+      "first_public_timeout": {
+        "timeout": 12
+      },
+      "first_timeout": {
+        "pass": 1,
+        "timeout": 14
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 11
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    }
+  },
+  "selected": {
+    "pass": 67,
+    "timeout": 33
+  },
+  "sensitivity": {
+    "ref7dev-fixed": {
+      "final_confirmed": 30,
+      "final_original": 30,
+      "final_replay_lower": 30,
+      "final_replay_upper": 30,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 8,
+      "retry_original": 8,
+      "retry_replay_on_original_inputs": 8,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "ref7dev-own": {
+      "final_confirmed": 37,
+      "final_original": 37,
+      "final_replay_lower": 38,
+      "final_replay_upper": 38,
+      "first_confirmed": 33,
+      "first_original": 33,
+      "first_replay": 34,
+      "first_timeout_original": 15,
+      "first_timeout_replay": 14,
+      "retry_calls": 133,
+      "retry_confirmed": 4,
+      "retry_original": 4,
+      "retry_replay_on_original_inputs": 4,
+      "trials": 176,
+      "unknown_retries": 0
+    }
+  },
+  "timeout_seconds": 3.0,
+  "unique_programs": 100,
+  "workers": 1
+}

@@ -8,6 +8,8 @@
 
 ## 先看已有结果
 
+在 [416 道单独评测的题目](results/external/results.zh-CN.md)上，发布版 3B 首答通过 21 题，允许一次修复后通过 23 题。原始 3B 分别为 13 和 14 题，[另加的 7B 对照](results/reference7b/results.zh-CN.md)为 24 和 24 题。发布版首答超时次数也更多。新方案与 RPO 的三种子主比较仍无法确认优势。另有 [APPS 与 TACO 小样本迁移结果](results/transfer/results.zh-CN.md)。
+
 要检查模型是否依赖错误程序，可以用[同一批正确代码做提示对照](contexts.md)。每个随机种子分别训练三份独立的 LoRA，区分完整修复、只看题面和两者各半。脚本会核对目标 token、训练步数和权重，再用同一批开发题测首答与修复。
 
 从同一个修复检查点出发，先固定 2,048 对首答，[比较 DPO、RPO 和 SimPO](results/preferences/zh-CN.md)。再固定 DPO 和全部答案，[改变公开反馈的比例](results/conditioning/zh-CN.md)。两组实验都追踪原样照抄的失败程序有多少被改对，并提供逐种子汇总和复算命令。

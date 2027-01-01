@@ -1,0 +1,104 @@
+{
+  "base": {
+    "first": {
+      "requests": 416,
+      "seconds": 489,
+      "tokens": 114469
+    },
+    "fixed": {
+      "requests": 367,
+      "seconds": 344,
+      "tokens": 95258
+    },
+    "own": {
+      "requests": 367,
+      "seconds": 344,
+      "tokens": 95258
+    }
+  },
+  "q7": {
+    "first": {
+      "requests": 416,
+      "seconds": 701,
+      "tokens": 105034
+    },
+    "fixed": {
+      "requests": 367,
+      "seconds": 510,
+      "tokens": 96632
+    },
+    "own": {
+      "requests": 367,
+      "seconds": 503,
+      "tokens": 89995
+    }
+  },
+  "released": {
+    "first": {
+      "requests": 416,
+      "seconds": 463,
+      "tokens": 124908
+    },
+    "fixed": {
+      "requests": 367,
+      "seconds": 476,
+      "tokens": 106515
+    },
+    "own": {
+      "requests": 366,
+      "seconds": 459,
+      "tokens": 115012
+    }
+  },
+  "solver17": {
+    "first": {
+      "requests": 416,
+      "seconds": 488,
+      "tokens": 116838
+    },
+    "fixed": {
+      "requests": 367,
+      "seconds": 479,
+      "tokens": 107703
+    },
+    "own": {
+      "requests": 369,
+      "seconds": 506,
+      "tokens": 110171
+    }
+  },
+  "solver29": {
+    "first": {
+      "requests": 416,
+      "seconds": 491,
+      "tokens": 118572
+    },
+    "fixed": {
+      "requests": 367,
+      "seconds": 494,
+      "tokens": 109224
+    },
+    "own": {
+      "requests": 371,
+      "seconds": 499,
+      "tokens": 111238
+    }
+  },
+  "solver43": {
+    "first": {
+      "requests": 416,
+      "seconds": 486,
+      "tokens": 113905
+    },
+    "fixed": {
+      "requests": 367,
+      "seconds": 489,
+      "tokens": 107003
+    },
+    "own": {
+      "requests": 372,
+      "seconds": 497,
+      "tokens": 108659
+    }
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "catalog": {
+    "base_first": 13,
+    "base_public_timeout": 5,
+    "base_timeout": 8,
+    "fixed_n": 367,
+    "tasks": 416
+  },
+  "contests": 285,
+  "contrasts": {
+    "base-q7": {
+      "final": {
+        "ci95_pp": [
+          -4.428904428904429,
+          -0.4819277108433735
+        ],
+        "delta_pp": -2.4038461538461537,
+        "left_only": 6,
+        "right_only": 16
+      },
+      "first": {
+        "ci95_pp": [
+          -4.600484261501211,
+          -0.7462223621347365
+        ],
+        "delta_pp": -2.644230769230769,
+        "left_only": 5,
+        "right_only": 16
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -3.25,
+          0.24271844660194175
+        ],
+        "delta_pp": -1.4423076923076923,
+        "left_only": 4,
+        "right_only": 10
+      },
+      "fixed": {
+        "ci95_pp": [
+          -1.8666666666666667,
+          0.0
+        ],
+        "delta_pp": -0.8174386920980926,
+        "left_only": 0,
+        "right_only": 3
+      }
+    },
+    "released-q7": {
+      "final": {
+        "ci95_pp": [
+          -2.487562189054726,
+          1.9704433497536946
+        ],
+        "delta_pp": -0.2403846153846154,
+        "left_only": 12,
+        "right_only": 13
+      },
+      "first": {
+        "ci95_pp": [
+          -2.92148533844889,
+          1.4018691588785046
+        ],
+        "delta_pp": -0.7211538461538461,
+        "left_only": 10,
+        "right_only": 13
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          3.201829858065097,
+          8.51581508515815
+        ],
+        "delta_pp": 5.769230769230769,
+        "left_only": 28,
+        "right_only": 4
+      },
+      "fixed": {
+        "ci95_pp": [
+          -1.6853932584269662,
+          1.1019283746556474
+        ],
+        "delta_pp": -0.2724795640326976,
+        "left_only": 3,
+        "right_only": 4
+      }
+    },
+    "solver-q7": {
+      "final": {
+        "ci95_pp": [
+          -2.9156816390858946,
+          0.7426203228263266
+        ],
+        "delta_pp": -1.0416666666666667
+      },
+      "first": {
+        "ci95_pp": [
+          -3.816259786318114,
+          -0.2346871929249926
+        ],
+        "delta_pp": -1.9230769230769231
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -0.08210687425246811,
+          4.5089172205876995
+        ],
+        "delta_pp": 2.1634615384615383
+      },
+      "fixed": {
+        "ci95_pp": [
+          -1.0185185185185186,
+          1.596321193152178
+        ],
+        "delta_pp": 0.2724795640326976
+      }
+    }
+  },
+  "draws": 10000,
+  "runs": {
+    "base": {
+      "copies": 347,
+      "eligible": 367,
+      "final": 14,
+      "first": 13,
+      "first_timeouts": 8,
+      "fixed": 1,
+      "fixed_copies": 347,
+      "fixed_timeouts": 6,
+      "public_timeouts": 5,
+      "repaired": 1,
+      "retry_timeouts": 6
+    },
+    "q7": {
+      "copies": 332,
+      "eligible": 367,
+      "final": 24,
+      "first": 24,
+      "first_timeouts": 14,
+      "fixed": 4,
+      "fixed_copies": 234,
+      "fixed_timeouts": 5,
+      "public_timeouts": 8,
+      "repaired": 0,
+      "retry_timeouts": 7
+    },
+    "released": {
+      "copies": 19,
+      "eligible": 366,
+      "final": 23,
+      "first": 21,
+      "first_timeouts": 38,
+      "fixed": 3,
+      "fixed_copies": 7,
+      "fixed_timeouts": 10,
+      "public_timeouts": 25,
+      "repaired": 2,
+      "retry_timeouts": 19
+    },
+    "solver17": {
+      "copies": 58,
+      "eligible": 369,
+      "final": 17,
+      "first": 15,
+      "first_timeouts": 23,
+      "fixed": 5,
+      "fixed_copies": 33,
+      "fixed_timeouts": 13,
+      "public_timeouts": 15,
+      "repaired": 2,
+      "retry_timeouts": 15
+    },
+    "solver29": {
+      "copies": 62,
+      "eligible": 371,
+      "final": 21,
+      "first": 16,
+      "first_timeouts": 21,
+      "fixed": 6,
+      "fixed_copies": 35,
+      "fixed_timeouts": 13,
+      "public_timeouts": 14,
+      "repaired": 5,
+      "retry_timeouts": 16
+    },
+    "solver43": {
+      "copies": 66,
+      "eligible": 372,
+      "final": 21,
+      "first": 17,
+      "first_timeouts": 25,
+      "fixed": 4,
+      "fixed_copies": 34,
+      "fixed_timeouts": 13,
+      "public_timeouts": 17,
+      "repaired": 4,
+      "retry_timeouts": 15
+    }
+  },
+  "seed": 17
+}

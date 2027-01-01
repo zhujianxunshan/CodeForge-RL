@@ -1,5 +1,7 @@
 # First-answer transfer checks
 
+[Results](results.md) · [中文结果](results.zh-CN.md)
+
 [Selection file](selection.json) · [Rebuild script](../../transfer_catalog.py) · [Primary catalog](../external/README.md)
 
 We revisit a small collection explored in earlier work. These are **secondary checks**. They do not represent complete benchmark results, a blind evaluation or a development set. The selection starts from 47 APPS and 49 TACO problems. A topic screen removed 10 tasks, and the known-contest screen removed another 21. We also checked exact identities, normalized problem text and longer case inputs against the other project splits.
