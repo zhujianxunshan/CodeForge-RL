@@ -91,6 +91,25 @@ class Experiments(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "rpo_anchor"):
                 load_config(self.write(dict(cfg, stages=[bad])))
 
+    def test_paired_negatives_in_config(self):
+        stage = dict(method="dpo", paired_negatives="joint", preference_loss="rpo")
+        self.assertEqual(
+            load_config(self.write(dict(self.live, stages=[stage])))["stages"][0],
+            dict(stage, name="dpo"),
+        )
+        for options in (
+            dict(paired_negatives=2),
+            dict(paired_negatives="unknown"),
+            dict(preference_loss="dpop"),
+            dict(rpo_token_guard="edits"),
+            dict(rpo_anchor="problem"),
+        ):
+            with (
+                self.subTest(options=options),
+                self.assertRaisesRegex(ValueError, "paired_negatives"),
+            ):
+                load_config(self.write(dict(self.live, stages=[dict(stage, **options)])))
+
     def test_optimizer_reference_batching(self):
         stage = dict(method="dpo", reference_batching="optimizer")
         actual = load_config(self.write(dict(self.live, stages=[stage])))

@@ -71,6 +71,30 @@ class OfflineLabels(unittest.TestCase):
         self.assertEqual(code, 0, err.getvalue())
         return json.loads(stdout.getvalue())
 
+    def test_paired_negatives_import_and_consistent_labels(self):
+        source = dict(PAIR, second="print(0)")
+        mapped = {"rejected_alt": "second"}
+        self.invoke(self.write([source]), mapping=mapped)
+        self.assertEqual(read_jsonl(self.out)[0]["rejected_alt"], source["second"])
+        triple = dict(PAIR, rejected_alt=source["second"])
+        for i, (rows, error) in enumerate(
+            [
+                ([triple, PAIR], "every row"),
+                ([dict(triple, rejected_alt=PAIR["target"])], "three distinct"),
+                (
+                    [triple, dict(triple, target=source["second"], rejected_alt="print(999)")],
+                    "both positive and negative",
+                ),
+            ]
+        ):
+            self.invoke(self.write(rows), out=self.root / f"bad{i}", error=error)
+        self.invoke(
+            self.write(
+                [triple, dict(triple, rejected=triple["rejected_alt"], rejected_alt="print(7)")]
+            ),
+            out=self.root / "ok",
+        )
+
     def test_chat_example_matches_flat_files_for_both_stages(self):
         examples = Path(__file__).resolve().parents[1] / "examples" / "import-data"
         for method in ("sft", "dpo"):

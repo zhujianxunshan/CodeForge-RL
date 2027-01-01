@@ -22,7 +22,7 @@ from codeforge.io import case_digest, digest, dump
 from codeforge.prompts import extract, plain_prefix, prompt
 from codeforge.rewards import Exchange
 
-from . import batching, token_guard
+from . import batching, contrast, token_guard
 
 
 def load(args):
@@ -138,6 +138,14 @@ def encode(tok, row, args):
             or (profile and len(item["rejected"]) > 769)
         ):
             raise ValueError(f"Identical or over-budget DPO pair for {row['id']}")
+        if getattr(args, "paired_negatives", None):
+            alt = item["rejected_alt"] = answer(row["rejected_alt"])
+            if alt in (target, item["rejected"]):
+                raise ValueError(
+                    f"Paired answers become identical after tokenization for {row['id']}"
+                )
+            if len(prefix) + len(alt) > args.max_length or (profile and len(alt) > 769):
+                raise ValueError(f"Alternate rejected program exceeds the budget for {row['id']}")
         guard = getattr(args, "rpo_token_guard", None)
         if guard:
             item.update(token_guard.select(item["rejected"], target, guard))
@@ -219,7 +227,9 @@ def dpo_loss(model, row, beta):
 
 
 def _preference_term(model, row, args):
-    """Each row has two completions for the same prompt, including end tokens."""
+    """Score all completions for the same prompt, including their end tokens."""
+    if "rejected_alt" in row:
+        return contrast.objective(*next(_triples(model, [row])), row, args)
     if args.preference_loss == "dpo":
         return dpo_loss(model, row, args.beta)
     good = log_probs(model, row["prefix"], row["target"])
@@ -259,10 +269,30 @@ def _batched_pairs(model, group):
         yield good, bad
 
 
+def _triples(model, group):
+    """Use the same forward shapes for frozen scores and optimizer steps."""
+    fields = batching.answer_fields(group[0])
+    if len(group) == 1:
+        row = group[0]
+        yield tuple(log_probs(model, row["prefix"], row[k]) for k in fields)
+        return
+    scores = batching.scores(model, group)
+    for i, row in enumerate(group):
+        yield tuple(_log_probs(scores[3 * i + j], row[k]) for j, k in enumerate(fields))
+
+
 def _references(model, data, budget):
     """Cache both statistics in one frozen pass, including when DPOP needs the chosen sum."""
     groups = batching.groups(data, budget) if budget is not None else ([r] for r in data)
     for group in groups:
+        if "rejected_alt" in group[0]:
+            results = []
+            for chosen, other, alternate in _triples(model, group):
+                good = chosen.sum()
+                results.append(torch.stack((good - other.sum(), good, good - alternate.sum())))
+            for row, values in zip(group, torch.stack(results).tolist()):
+                row["reference"], row["reference_chosen"], row["reference_alt"] = values
+            continue
         if len(group) == 1:
             row = group[0]
             chosen = log_probs(model, row["prefix"], row["target"])
@@ -310,6 +340,11 @@ def _main_term(model, group, args, scales):
         terms = [
             _sft_scores(scores, row, args.copy_penalty, scales[id(row)])
             for row, scores in zip(group, batching.scores(model, group))
+        ]
+    elif "rejected_alt" in group[0]:
+        terms = [
+            contrast.objective(*scores, row, args)
+            for row, scores in zip(group, _triples(model, group))
         ]
     else:
         terms = [
@@ -504,6 +539,8 @@ def _manifest(args, rows, tasks, model, judge):
         options["micro_batch_tokens"] = args.micro_batch_tokens
     if args.method == "dpo":
         options["preference_loss"] = args.preference_loss
+        if getattr(args, "paired_negatives", None):
+            options["paired_negatives"] = args.paired_negatives
         if getattr(args, "reference_batching", None):
             options["reference_batching"] = args.reference_batching
         if args.preference_loss == "rpo":
@@ -635,14 +672,15 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
         manifest["supervised_tokens"] = sum(len(r["target"]) for r in data)
         manifest["target_tokens_sha256"] = digest([r["target"] for r in data])
     if args.method == "dpo":
+        fields = batching.answer_fields(data[0])
         manifest["response_pairs_sha256"] = digest(
-            [[r["id"], r["target"], r["rejected"]] for r in data]
+            [[r["id"], *(r[k] for k in fields)] for r in data]
         )
         manifest["pair_tokens_sha256"] = digest(
-            [[r["prefix"], r["target"], r["rejected"]] for r in data]
+            [[r["prefix"], *(r[k] for k in fields)] for r in data]
         )
         manifest["preference_tokens"] = {
-            k: sum(len(r[k]) for r in data) for k in ("prefix", "target", "rejected")
+            k: sum(len(r[k]) for r in data) for k in ("prefix", *fields)
         }
         if args.preference_loss == "rpo":
             manifest["chosen_prompt_sha256"] = digest(

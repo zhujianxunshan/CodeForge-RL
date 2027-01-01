@@ -60,6 +60,51 @@ class TrainingInputs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "distinct"):
             select(old, old, "edits")
 
+    def test_paired_negatives_need_explicit_consistent_inputs(self):
+        triple = dict(PAIR, rejected_alt="print(0)")
+        with tempfile.TemporaryDirectory() as tmp:
+            for method, rows, options, reason in [
+                ("dpo", [triple], [], "paired-negatives"),
+                ("sft", [triple], ["--paired-negatives", "mean"], "Preference options"),
+                ("dpo", [triple, PAIR], ["--paired-negatives", "mean"], "rejected_alt"),
+                (
+                    "dpo",
+                    [dict(triple, rejected_alt=" print(3)")],
+                    ["--paired-negatives", "joint"],
+                    "distinct",
+                ),
+                (
+                    "dpo",
+                    [dict(triple, rejected_alt="print(2)")],
+                    ["--paired-negatives", "mean"],
+                    "distinct",
+                ),
+                (
+                    "dpo",
+                    [triple],
+                    ["--paired-negatives", "mean", "--preference-loss", "simpo"],
+                    "paired_negatives",
+                ),
+                (
+                    "dpo",
+                    [triple],
+                    [
+                        "--paired-negatives",
+                        "joint",
+                        "--preference-loss",
+                        "rpo",
+                        "--rpo-token-guard",
+                        "all",
+                    ],
+                    "paired_negatives",
+                ),
+            ]:
+                with (
+                    self.subTest(options=options, reason=reason),
+                    self.assertRaisesRegex(ValueError, reason),
+                ):
+                    train(arguments(Path(tmp), method, rows, *options))
+
     def test_reference_batches_require_one_epoch_and_a_reference(self):
         with tempfile.TemporaryDirectory() as tmp:
             for method, options in [
@@ -887,7 +932,10 @@ class TrainerSmoke(unittest.TestCase):
     def test_optimizer_reference_cache_survives_restart(self):
         self.check_resume("rpo", guard="edits", matched=True)
 
-    def check_resume(self, objective, guard=None, matched=False):
+    def test_paired_negatives_resume_uses_both_original_references(self):
+        self.check_resume("rpo", matched=True, paired=True)
+
+    def check_resume(self, objective, guard=None, matched=False, paired=False):
         from codeforge.experiment import experiment
         from codeforge.io import dump
         from codeforge.training.checkpoint import Checkpoint
@@ -898,6 +946,8 @@ class TrainerSmoke(unittest.TestCase):
             rows = [dict(row, target=f"print({i})") for i in [2, 4, 5, 8, 11]]
             if matched and method == "dpo":
                 rows.extend(dict(row, target=f"print({i})") for i in (14, 15, 16, 17))
+            if method == "dpo" and paired:
+                rows = [dict(row, rejected_alt="print(32)") for row in rows]
             dump(work / (method + ".jsonl"), rows, lines=True)
         options = dict(batch=2, epochs=2, checkpoint_every=2, micro_batch_tokens=1600)
         stages = [
@@ -908,6 +958,8 @@ class TrainerSmoke(unittest.TestCase):
             stages[-1]["rpo_token_guard"] = guard
         if matched:
             stages[-1].update(epochs=1, reference_batching="optimizer")
+        if paired:
+            stages[-1]["paired_negatives"] = "joint"
         config = dict(version=1, mode="live", device="cpu", model="..", stages=stages)
         reference = work / "reference.json"
         run = work / "run.json"
@@ -949,7 +1001,12 @@ class TrainerSmoke(unittest.TestCase):
             ]
             if matched and method == "dpo":
                 self.assertEqual(saved[0]["options"]["reference_batching"], "optimizer")
-                self.assertEqual(saved[0]["history"][0]["guard_active"], 0)
+                if paired:
+                    self.assertEqual(saved[0]["options"]["paired_negatives"], "joint")
+                    self.assertGreater(saved[0]["preference_tokens"]["rejected_alt"], 0)
+                    self.assertNotIn("guard_active", saved[0]["history"][0])
+                if guard:
+                    self.assertEqual(saved[0]["history"][0]["guard_active"], 0)
                 self.assertEqual(saved[0]["steps"], 5)
             else:
                 self.assertEqual(saved[0]["steps"], 6)
@@ -992,6 +1049,98 @@ class TrainerSmoke(unittest.TestCase):
                 observed.extend(collect(*call.args))
             self.assertEqual(expected, observed)
             self.assertEqual([r["row"] for r in data], original)
+
+    def test_paired_negatives_gradient_symmetry_and_limits(self):
+        from types import SimpleNamespace
+
+        import torch
+
+        from codeforge.training.contrast import objective, reduce_margins
+
+        a = torch.tensor(
+            [[-0.7, 1.5], [3.0, 3.0], [0.0, 0.0], [1.0e6, -1.0e6]],
+            requires_grad=True,
+            dtype=torch.float64,
+        )
+        beta = 0.7
+        mean = reduce_margins(a, beta, "mean")
+        joint = reduce_margins(a, beta, "joint")
+        self.assertTrue(torch.isfinite(joint).all())
+        torch.testing.assert_close(joint, reduce_margins(a.flip(1), beta, "joint"))
+        torch.testing.assert_close(mean, torch.nn.functional.softplus(-a * beta).mean(1))
+        torch.testing.assert_close(joint[:3], (1 + (-a[:3] * beta).exp().mean(1)).log())
+        self.assertTrue((joint >= mean - 1e-12).all())
+        pair_grad = torch.autograd.grad(mean.sum(), a)[0]
+        both_grad = torch.autograd.grad(joint.sum(), a)[0]
+        torch.testing.assert_close(pair_grad[1:3], both_grad[1:3])
+        self.assertTrue(abs(pair_grad[0, 0]) < abs(both_grad[0, 0]))
+        self.assertTrue(abs(pair_grad[0, 1]) > abs(both_grad[0, 1]))
+        with self.assertRaisesRegex(ValueError, "two"):
+            reduce_margins(a[:, :1], beta, "mean")
+        good, bad, alt = [
+            torch.tensor(z, dtype=torch.float64, requires_grad=True)
+            for z in ([-0.1, -0.4], [-0.2], [-0.3, -0.8, -0.5])
+        ]
+        row = dict(reference=0.4, reference_alt=-0.9)
+        args = SimpleNamespace(
+            preference_loss="rpo", beta=beta, paired_negatives="mean", rpo_alpha=0.2
+        )
+        direct = objective(good, bad, alt, row, args)
+        classic = (
+            sum(
+                torch.nn.functional.softplus(-beta * (good.sum() - z.sum() - ref))
+                for z, ref in [(bad, 0.4), (alt, -0.9)]
+            )
+            / 2
+            - 0.2 * good.mean()
+        )
+        torch.testing.assert_close(direct, classic)
+        torch.testing.assert_close(
+            torch.autograd.grad(direct, (good, bad, alt)),
+            torch.autograd.grad(classic, (good, bad, alt)),
+        )
+
+    def test_paired_negatives_preview_and_fit_match(self):
+        from codeforge.training import defaults, preview
+
+        rows = [
+            dict(PAIR, rejected_alt="print(0)"),
+            dict(PAIR, rejected_alt="print(99999999)"),
+            dict(REPAIR, target="print(2)", rejected="print(6)", rejected_alt="print(1)"),
+        ]
+        for mode, loss in [("mean", "dpo"), ("mean", "rpo"), ("joint", "rpo")]:
+            args = arguments(
+                self.root,
+                "dpo",
+                rows,
+                "--paired-negatives",
+                mode,
+                "--preference-loss",
+                loss,
+                "--micro-batch-tokens",
+                "4096",
+                "--reference-batching",
+                "optimizer",
+            )
+            args.out = self.root / (mode + "-" + loss)
+            defaults(args)
+            planned = preview.plan(args, rows)
+            self.assertEqual(planned["paired_negatives"], mode)
+            self.assertEqual(planned["optimizer_steps"], 2)
+            train(args)
+            measured = json.loads((args.out / "training.json").read_text())
+            self.assertEqual(measured["steps"], 2)
+            self.assertEqual(measured["options"]["paired_negatives"], mode)
+            self.assertEqual(measured["encoded_rows_sha256"], planned["encoded_rows_sha256"])
+            for k in ("prefix", "target", "rejected", "rejected_alt"):
+                self.assertEqual(
+                    measured["preference_tokens"][k], planned["tokens_per_epoch"][k]["total"]
+                )
+            if loss == "dpo":
+                self.assertAlmostEqual(measured["history"][0]["loss"], 0.69314718, places=5)
+        too_long = [dict(PAIR, rejected_alt="print(1)" * 300)]
+        with self.assertRaisesRegex(ValueError, "Alternate rejected"):
+            train(arguments(self.root, "dpo", too_long, "--paired-negatives", "joint"))
 
     def test_guarded_rpo_gradients_and_counts(self):
         import torch
@@ -1513,7 +1662,7 @@ class TrainerSmoke(unittest.TestCase):
         import torch
         from safetensors.torch import load_file
 
-        for objective in ("sft", "rpo", "dpop", "guarded", "matched"):
+        for objective in ("sft", "rpo", "dpop", "guarded", "matched", "paired"):
             guarded = objective in ("guarded", "matched")
             method = "sft" if objective == "sft" else "dpo"
             rows = [
@@ -1538,7 +1687,10 @@ class TrainerSmoke(unittest.TestCase):
             if objective != "dpop":
                 flags += ["--micro-batch-tokens", "4096"]
             if method == "dpo":
-                loss = "rpo" if guarded else objective
+                loss = "rpo" if guarded or objective == "paired" else objective
+                if objective == "paired":
+                    rows = [dict(r, rejected_alt="print(0)") for r in rows]
+                    flags += ["--paired-negatives", "joint"]
                 flags += ["--preference-loss", loss, "--deterministic"]
                 if guarded:
                     flags += ["--rpo-token-guard", "edits"]

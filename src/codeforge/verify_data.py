@@ -20,6 +20,11 @@ METHODS = ("sft", "dpo", "grpo")
 
 def arguments(parser):
     parser.add_argument("--tasks", type=Path, required=True, help="Original task JSONL with tests")
+    parser.add_argument(
+        "--paired-negatives",
+        action="store_true",
+        help="Require a second negative with a runtime error or timeout in each DPO row",
+    )
     for method in METHODS:
         parser.add_argument("--" + method, type=Path, help="Prepared training JSONL")
     parser.add_argument("--out", type=Path, required=True, help="New private output directory")
@@ -34,6 +39,9 @@ def arguments(parser):
 def _prepare(args):
     if not 1 <= args.workers <= 32 or not math.isfinite(args.timeout) or args.timeout <= 0:
         raise ValueError("Use 1 to 32 workers and a positive finite timeout")
+    paired = getattr(args, "paired_negatives", False)
+    if paired and not args.dpo:
+        raise ValueError("--paired-negatives requires a --dpo input")
     catalog = {t["id"]: t for t in load_tasks(args.tasks)}
     pools = {}
     codes = {}
@@ -42,12 +50,17 @@ def _prepare(args):
         if path is None:
             continue
         settings = SimpleNamespace(method=method, data=path, tasks=args.tasks)
+        if paired and method == "dpo":
+            settings.paired_negatives = "mean"
         rows, _ = _read_training(settings)
         pools[method] = rows
         for row in rows:
             task = catalog[row["id"]]
             fingerprint = case_digest(task)
-            for field in ("code", "target", "rejected"):
+            fields = ["code", "target", "rejected"]
+            if paired and method == "dpo":
+                fields.append("rejected_alt")
+            for field in fields:
                 if (
                     field == "code"
                     and row["kind"] != "repair"
@@ -84,6 +97,11 @@ def _filter_row(row, method, task, evidence):
         if rejected["status"] != "wrong_answer":
             return "rejected_" + rejected["status"], None
         result["rejected"] = row["rejected"]
+        if "rejected_alt" in row:
+            alternate = outcome("rejected_alt")
+            if alternate["status"] not in ("timeout", "runtime_error"):
+                return "rejected_alt_" + alternate["status"], None
+            result["rejected_alt"] = row["rejected_alt"]
     if row["kind"] == "repair":
         bug = outcome("code")
         if bug["public_ok"] or not bug["feedback"].strip():

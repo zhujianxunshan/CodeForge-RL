@@ -25,7 +25,8 @@ If interrupted, call `verify_examples --resume` with the same inputs and judge s
 | Input | Evidence required |
 | --- | --- |
 | SFT | The target passes all available tests. |
-| DPO, including RPO and SimPO | The preferred program passes. The rejected one gets a wrong answer. A timeout, runtime error or pass cannot serve as the rejected answer. |
+| Single-negative DPO, including RPO and SimPO | The preferred program passes. The rejected one gets a wrong answer. A timeout, runtime error or pass cannot serve as the rejected answer. |
+| [Two failures](paired-negatives.md) with `--paired-negatives` | The target passes, `rejected` gives a wrong answer and `rejected_alt` gives a runtime error or timeout. |
 | Any row using a repair prompt | In addition to the requirements above, the broken program must produce a visible wrong answer or runtime error with feedback. |
 | GRPO first-answer prompt | There is no answer to label. Only the task join and training split are checked. |
 

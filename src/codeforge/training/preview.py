@@ -61,12 +61,14 @@ def plan(args, rows, *, encoding=None):
             target = len(item["target"])
             lengths["target"].append(target)
             longest = prefix + target
-            if "rejected" in item:
-                negative = len(item["rejected"])
-                lengths["rejected"].append(negative)
-                longest = max(longest, prefix + negative)
+            branches = 1
+            for name in ("rejected", "rejected_alt"):
+                if name in item:
+                    negative = len(item[name])
+                    lengths[name].append(negative)
+                    longest = max(longest, prefix + negative)
+                    branches += 1
             if args.micro_batch_tokens:
-                branches = 2 if "rejected" in item else 1
                 oversized += int(branches * (longest - 1) > args.micro_batch_tokens)
             if "guard_positions" in item:
                 lengths["guard_positions"].append(len(item["guard_positions"]))
@@ -95,6 +97,8 @@ def plan(args, rows, *, encoding=None):
     }
     if getattr(args, "rpo_token_guard", None):
         result["rpo_token_guard"] = args.rpo_token_guard
+    if getattr(args, "paired_negatives", None):
+        result["paired_negatives"] = args.paired_negatives
     if getattr(args, "reference_batching", None):
         result["reference_batching"] = args.reference_batching
     if getattr(args, "deterministic", False):

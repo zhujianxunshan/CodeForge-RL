@@ -10,7 +10,17 @@ from .import_data import _get, _json, _rows
 from .io import case_digest, digest, dump, load_tasks
 from .prompts import extract
 
-_FIELDS = {"id", "split", "problem", "kind", "target", "rejected", "code", "feedback"}
+_FIELDS = {
+    "id",
+    "split",
+    "problem",
+    "kind",
+    "target",
+    "rejected",
+    "rejected_alt",
+    "code",
+    "feedback",
+}
 
 _CHAT_FIELDS = {"id", "split", "messages", "prompt", "completion", "chosen", "rejected"}
 
@@ -48,7 +58,7 @@ def _paths(args):
     fields = _CHAT_FIELDS if args.chat else _FIELDS
     if not isinstance(paths, dict) or set(paths) - fields:
         raise ValueError("Expected a JSON mapping with known training fields")
-    if not args.chat and args.method == "sft" and "rejected" in paths:
+    if not args.chat and args.method == "sft" and {"rejected", "rejected_alt"}.intersection(paths):
         raise ValueError("Use --method dpo for a rejected program")
     for path in paths.values():
         if not isinstance(path, str) or any(not key.strip() for key in path.split(".")):
@@ -126,7 +136,7 @@ def _source(raw, paths, assume_train, method, *, chat=False):
         key: _get(raw, paths.get(key, key))
         for key in sorted(_CHAT_FIELDS if chat else _FIELDS)
         if (key in paths or (key in raw and key not in paths.values()))
-        and (chat or key != "rejected" or method == "dpo")
+        and (chat or key not in ("rejected", "rejected_alt") or method == "dpo")
     }
     if "split" not in src and not assume_train:
         raise ValueError("Missing split. Use --assume-train only for a training-only source")
@@ -163,6 +173,13 @@ def _source(raw, paths, assume_train, method, *, chat=False):
         result["rejected"] = _program(src.get("rejected"))
         if result["target"].strip() == result["rejected"].strip():
             raise ValueError("Identical positive and negative programs")
+        if "rejected_alt" in src:
+            result["rejected_alt"] = _program(src["rejected_alt"])
+            if result["rejected_alt"].strip() in (
+                result["target"].strip(),
+                result["rejected"].strip(),
+            ):
+                raise ValueError("Paired negatives require three distinct programs")
     if "cases_sha256" in raw:
         sha = raw["cases_sha256"]
         if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{64}", sha):
@@ -189,6 +206,7 @@ def run(args):
     counts = Counter(first=0, repair=0, duplicates=0)
 
     def records():
+        paired = None
         for path in args.input:
             number = 0
             for number, raw in enumerate(_rows(path), 1):
@@ -205,8 +223,19 @@ def run(args):
                         counts["duplicates"] += 1
                         continue
                     if args.method == "dpo":
-                        for role in ("target", "rejected"):
-                            key = name, digest(row[role].strip())
+                        if paired is None:
+                            paired = "rejected_alt" in row
+                        if paired != ("rejected_alt" in row):
+                            raise ValueError(
+                                "Provide rejected_alt on every row or omit it on all rows"
+                            )
+                        for field in (
+                            ("target", "rejected", "rejected_alt")
+                            if paired
+                            else ("target", "rejected")
+                        ):
+                            role = "target" if field == "target" else "rejected"
+                            key = name, digest(row[field].strip())
                             if labels.setdefault(key, role) != role:
                                 raise ValueError("Same program labeled both positive and negative")
                     seen.add(signature)

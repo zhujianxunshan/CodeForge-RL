@@ -82,10 +82,9 @@ class Replicas:
 
     def local(self, rows):
         """Give long and short examples to each worker without duplicating the tail."""
-        ordered = sorted(
-            rows,
-            key=lambda r: len(r["prefix"]) + max(len(r["target"]), len(r.get("rejected", ()))),
-        )
+        from .batching import width
+
+        ordered = sorted(rows, key=width)
         return ordered[self.rank :: self.size]
 
     @torch.no_grad()
@@ -98,15 +97,17 @@ class Replicas:
     def references(self, model, rows, budget, score):
         """Compute each frozen preference margin once, before shuffling for training."""
         score(model, rows[self.rank :: self.size], budget)
+        fields = ["reference", "reference_chosen"]
+        if rows and "rejected_alt" in rows[0]:
+            fields.append("reference_alt")
         values = torch.tensor(
-            [[r.get("reference", 0.0), r.get("reference_chosen", 0.0)] for r in rows],
+            [[r.get(k, 0.0) for k in fields] for r in rows],
             device=model.device,
             dtype=torch.float32,
         )
         dist.all_reduce(values, op=dist.ReduceOp.SUM)
-        for row, (margin, chosen) in zip(rows, values.tolist()):
-            row["reference"] = margin
-            row["reference_chosen"] = chosen
+        for row, record in zip(rows, values.tolist()):
+            row.update(zip(fields, record))
         if rows and "guard_positions" in rows[0]:
             # One rank scored each row. Flatten the ragged arrays in original file order.
             sizes = [len(r["guard_positions"]) for r in rows]

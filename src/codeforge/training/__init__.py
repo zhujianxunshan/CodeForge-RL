@@ -19,13 +19,23 @@ def preference_settings(
     guard=None,
     reference_batching=None,
     epochs=1,
+    paired_negatives=None,
 ):
+    """Validate objective-specific settings for both config and direct CLI runs."""
+    if paired_negatives is not None and (
+        paired_negatives not in ("mean", "joint")
+        or loss not in ("dpo", "rpo")
+        or guard is not None
+        or anchor == "problem"
+    ):
+        raise ValueError(
+            "paired_negatives requires mean or joint with DPO or pair RPO and no token guard"
+        )
     if reference_batching is not None:
         if reference_batching not in ("global", "optimizer") or loss == "simpo":
             raise ValueError("reference_batching needs global or optimizer for DPO, RPO or DPOP")
         if reference_batching == "optimizer" and epochs != 1:
             raise ValueError("Optimizer reference_batching requires a single epoch")
-    """Validate objective-specific settings for both config and direct CLI runs."""
     if loss not in PREFERENCE_LOSSES:
         raise ValueError("Unknown preference loss")
     if guard is not None and (
@@ -140,6 +150,11 @@ def add_arguments(parser):
         "--preference-loss", choices=PREFERENCE_LOSSES, help="Pair loss for --method dpo"
     )
     parser.add_argument(
+        "--paired-negatives",
+        choices=("mean", "joint"),
+        help="Use two incorrect programs per target. Average the two losses or contrast both together",
+    )
+    parser.add_argument(
         "--reference-batching",
         choices=("global", "optimizer"),
         help="Score the frozen parent globally (default), or match each optimizer batch in a one-epoch fit",
@@ -206,8 +221,15 @@ def _read_training(args, *, score_split=None):
     purpose = "Training" if score_split is None else "Scoring"
     if not rows:
         raise ValueError(f"{purpose} data is empty")
+    paired = getattr(args, "paired_negatives", None) is not None
+    if paired and (args.method != "dpo" or score_split is not None):
+        raise ValueError("Use paired negatives only for DPO or RPO training")
     for i, row in enumerate(rows, 1):
         where = f"{purpose} row {i}"
+        if not paired and "rejected_alt" in row:
+            raise ValueError(
+                f"{where} has rejected_alt. Train with --paired-negatives mean or joint"
+            )
         if row.get("split") != split:
             raise ValueError(f"{where} must have split={split}")
         required = ["id", "problem"]
@@ -216,6 +238,8 @@ def _read_training(args, *, score_split=None):
         if args.method == "dpo":
             row.setdefault("kind", "first")
             required.append("rejected")
+            if paired:
+                required.append("rejected_alt")
         else:
             row.setdefault("kind", "repair")
         if row["kind"] == "repair":
@@ -229,6 +253,11 @@ def _read_training(args, *, score_split=None):
                 raise ValueError(f"{where} requires a non-empty {key}")
         if args.method == "dpo" and row["target"].strip() == row["rejected"].strip():
             raise ValueError(f"{where} has identical DPO answers")
+        if paired and row["rejected_alt"].strip() in (
+            row["target"].strip(),
+            row["rejected"].strip(),
+        ):
+            raise ValueError(f"{where} needs three distinct programs")
         if exchange is not None and not row.get("cases_sha256"):
             raise ValueError(f"{where} requires cases_sha256 for a separate judge")
         if args.tasks:
@@ -271,6 +300,7 @@ def defaults(args):
             getattr(args, "rpo_token_guard", None),
             getattr(args, "reference_batching", None),
             getattr(args, "epochs", 1),
+            getattr(args, "paired_negatives", None),
         )
         if args.preference_loss == "rpo" and getattr(args, "rpo_alpha", None) is None:
             args.rpo_alpha = 0.2
@@ -288,6 +318,7 @@ def defaults(args):
             "dpop_lambda",
             "rpo_token_guard",
             "reference_batching",
+            "paired_negatives",
         )
     ):
         raise ValueError("Preference options require --method dpo")

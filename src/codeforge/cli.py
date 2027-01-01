@@ -10,6 +10,7 @@ from . import (
     __version__,
     batch_inference,
     coder,
+    failure_pairs,
     import_data,
     import_training,
     overlap,
@@ -144,6 +145,12 @@ def configure():
     import_data.add_arguments(
         commands.add_parser(
             "import-data", help="Import JSON, JSONL, CSV or Parquet programming tasks"
+        )
+    )
+    failure_pairs.arguments(
+        commands.add_parser(
+            "pair-failures",
+            help="Join a verified target with a wrong answer and an execution failure",
         )
     )
     import_training.add_arguments(
@@ -410,6 +417,8 @@ def dispatch(args):
         return rewards.score(args)
     if args.command == "audit-overlap":
         return overlap.run(args)
+    if args.command == "pair-failures":
+        return failure_pairs.run(args)
     if args.command == "import-training":
         return import_training.run(args)
     if args.command == "import-data":

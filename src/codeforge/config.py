@@ -35,6 +35,7 @@ _METHOD_FIELDS = {
         "rpo_anchor",
         "rpo_token_guard",
         "reference_batching",
+        "paired_negatives",
     },
     "grpo": {"samples", "max_new_tokens", "temperature"},
 }
@@ -215,6 +216,7 @@ def _stages(config, root):
                 stage.get("rpo_token_guard"),
                 stage.get("reference_batching"),
                 stage.get("epochs", 1),
+                stage.get("paired_negatives"),
             )
         if "sft_context" in stage:
             _choice(stage["sft_context"], SFT_CONTEXTS, "sft_context")

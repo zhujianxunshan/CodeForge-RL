@@ -32,10 +32,16 @@ def describe(stages):
             item["targets_seen_earlier"] = len(targets & answered)
             answered.update(targets)
         if method == "dpo":
-            rejected.update((r["id"], r["rejected"]) for r in rows)
-            item["rejected_copies"] = sum(
-                r["kind"] == "repair" and r["code"] == r["rejected"] for r in rows
+            fields = (
+                ("rejected", "rejected_alt") if stage.get("paired_negatives") else ("rejected",)
             )
+            rejected.update((r["id"], r[k]) for r in rows for k in fields)
+            item["rejected_copies"] = sum(
+                r["kind"] == "repair" and any(r["code"] == r[k] for k in fields) for r in rows
+            )
+            if stage.get("paired_negatives"):
+                item["paired_negatives"] = stage["paired_negatives"]
+                item["comparisons"] = len(rows) * 2
             item["extra_problem_prompts"] = n_repair if stage.get("rpo_anchor") == "problem" else 0
         tasks.update(current)
         table[stage["name"]] = item

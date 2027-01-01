@@ -69,6 +69,25 @@ class VerifyTrainingData(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "workers"):
             self.command("--dry-run", "--workers", "0", sft=[SFT])
 
+    @patch("codeforge.judge.DockerJudge.preflight")
+    def test_dual_negative_verification_requires_both_failure_types(self, unused):
+        rows = [
+            dict(DPO, rejected_alt="while True: pass"),
+            dict(DPO, rejected_alt="print('a')"),
+        ]
+        with self.assertRaisesRegex(ValueError, "requires a --dpo"):
+            self.command("--dry-run", "--paired-negatives", sft=[SFT])
+        with self.assertRaisesRegex(ValueError, "rejected_alt"):
+            self.command("--dry-run", dpo=rows)
+        with patch("codeforge.judge.DockerJudge.__call__", side_effect=self.verdict) as judge:
+            report = self.command("--paired-negatives", dpo=rows)
+            self.assertEqual(judge.call_count, 4)
+            self.assertEqual(self.command("--paired-negatives", "--resume", dpo=rows), report)
+            self.assertEqual(judge.call_count, 4)
+        self.assertEqual(report["pools"]["dpo"]["reasons"], {"rejected_alt_wrong_answer": 1})
+        verified = read_jsonl(self.out / "verified/dpo.jsonl")
+        self.assertEqual(verified, [dict(rows[0], cases_sha256=case_digest(TASK))])
+
     def test_rejects_bad_splits_and_stale_test_digests(self):
         with self.assertRaisesRegex(ValueError, "test cases"):
             self.command("--dry-run", dpo=[dict(DPO, cases_sha256="7" * 64)])
