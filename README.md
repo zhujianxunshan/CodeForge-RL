@@ -90,6 +90,7 @@ In a separate [176-problem development study](recipes/codeforge-coder-3b/results
 | Does a better repairer always raise the final score? | A [second DPO model](recipes/codeforge-coder-3b/results/extension/README.md) fixed 23 of 854 frozen mistakes. Both DPO models passed 90 of their own 981 trajectories. |
 | Did switching preference losses help? | On 176 dev problems across three seeds, [RPO solved two more cases than DPO](recipes/codeforge-coder-3b/results/preferences/README.md) in 528 attempts. The 95% paired interval includes zero. |
 | Did teaching the model to avoid copies fix more bugs? | [Showing the failed program during training](recipes/codeforge-coder-3b/results/conditioning/README.md) cut exact copies from 33 to zero on the same 447 retries. Successful repairs went from 34 to 32. |
+| What happened after rechecking old training labels? | Of 2,048 historical pairs, 26 negatives passed and 15 positives failed the recovered tests. [Rebuild and compare three RPO variants](recipes/codeforge-coder-3b/results/anchor/README.md) with verified pairs. |
 | Can I change the loss or group short sequences? | [DPO, RPO and SimPO](docs/baseline-notes.md) share a pair trainer. [Short A100 benchmarks](recipes/codeforge-coder-3b/results/batching/README.md) compare serial and grouped fits. |
 
 ## Inspect the demo datasets

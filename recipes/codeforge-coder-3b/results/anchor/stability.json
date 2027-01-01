@@ -1,0 +1,873 @@
+{
+  "groups": {
+    "pass": {
+      "repeat": {
+        "pass": 300
+      },
+      "unique": 300
+    },
+    "timeout": {
+      "repeat": {
+        "timeout": 212
+      },
+      "unique": 212
+    }
+  },
+  "pass_timeout_overlap": 1,
+  "policies": {
+    "p3anchor17-fixed": {
+      "confirmed_coverage": 36,
+      "confirmed_final_passes": 36,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 14
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "p3anchor17-own": {
+      "confirmed_coverage": 36,
+      "confirmed_final_passes": 36,
+      "confirmed_first_coverage": 28,
+      "confirmed_first_passes": 28,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 28
+      },
+      "first_public_timeout": {
+        "timeout": 12
+      },
+      "first_timeout": {
+        "timeout": 15
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 8
+      },
+      "repair_public_timeout": {
+        "timeout": 13
+      },
+      "repair_timeout": {
+        "timeout": 14
+      }
+    },
+    "p3anchor29-fixed": {
+      "confirmed_coverage": 32,
+      "confirmed_final_passes": 32,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "pass": 1,
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 10
+      },
+      "repair_public_timeout": {
+        "timeout": 13
+      },
+      "repair_timeout": {
+        "pass": 1,
+        "timeout": 14
+      }
+    },
+    "p3anchor29-own": {
+      "confirmed_coverage": 38,
+      "confirmed_final_passes": 38,
+      "confirmed_first_coverage": 31,
+      "confirmed_first_passes": 31,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 31
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 14
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 7
+      },
+      "repair_public_timeout": {
+        "timeout": 9
+      },
+      "repair_timeout": {
+        "timeout": 10
+      }
+    },
+    "p3anchor43-fixed": {
+      "confirmed_coverage": 33,
+      "confirmed_final_passes": 33,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 11
+      },
+      "repair_public_timeout": {
+        "timeout": 15
+      },
+      "repair_timeout": {
+        "timeout": 17
+      }
+    },
+    "p3anchor43-own": {
+      "confirmed_coverage": 35,
+      "confirmed_final_passes": 35,
+      "confirmed_first_coverage": 25,
+      "confirmed_first_passes": 25,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 25
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 14
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 10
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 10
+      }
+    },
+    "p3mixed17-fixed": {
+      "confirmed_coverage": 32,
+      "confirmed_final_passes": 32,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 10
+      },
+      "repair_public_timeout": {
+        "timeout": 11
+      },
+      "repair_timeout": {
+        "timeout": 13
+      }
+    },
+    "p3mixed17-own": {
+      "confirmed_coverage": 35,
+      "confirmed_final_passes": 35,
+      "confirmed_first_coverage": 30,
+      "confirmed_first_passes": 30,
+      "first_hidden_timeout": {
+        "timeout": 2
+      },
+      "first_pass": {
+        "pass": 30
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 13
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 5
+      },
+      "repair_public_timeout": {
+        "timeout": 12
+      },
+      "repair_timeout": {
+        "timeout": 13
+      }
+    },
+    "p3mixed29-fixed": {
+      "confirmed_coverage": 35,
+      "confirmed_final_passes": 35,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "pass": 1,
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 13
+      },
+      "repair_public_timeout": {
+        "timeout": 8
+      },
+      "repair_timeout": {
+        "pass": 1,
+        "timeout": 9
+      }
+    },
+    "p3mixed29-own": {
+      "confirmed_coverage": 37,
+      "confirmed_final_passes": 37,
+      "confirmed_first_coverage": 30,
+      "confirmed_first_passes": 30,
+      "first_hidden_timeout": {
+        "timeout": 4
+      },
+      "first_pass": {
+        "pass": 30
+      },
+      "first_public_timeout": {
+        "timeout": 12
+      },
+      "first_timeout": {
+        "timeout": 16
+      },
+      "repair_hidden_timeout": {
+        "pass": 1
+      },
+      "repair_pass": {
+        "pass": 7
+      },
+      "repair_public_timeout": {
+        "timeout": 14
+      },
+      "repair_timeout": {
+        "pass": 1,
+        "timeout": 14
+      }
+    },
+    "p3mixed43-fixed": {
+      "confirmed_coverage": 33,
+      "confirmed_final_passes": 33,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 11
+      },
+      "repair_public_timeout": {
+        "timeout": 14
+      },
+      "repair_timeout": {
+        "timeout": 15
+      }
+    },
+    "p3mixed43-own": {
+      "confirmed_coverage": 33,
+      "confirmed_final_passes": 33,
+      "confirmed_first_coverage": 27,
+      "confirmed_first_passes": 27,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 27
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 12
+      },
+      "repair_timeout": {
+        "timeout": 13
+      }
+    },
+    "p3solver17-fixed": {
+      "confirmed_coverage": 32,
+      "confirmed_final_passes": 32,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 10
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "p3solver17-own": {
+      "confirmed_coverage": 38,
+      "confirmed_final_passes": 38,
+      "confirmed_first_coverage": 31,
+      "confirmed_first_passes": 31,
+      "first_hidden_timeout": {
+        "timeout": 2
+      },
+      "first_pass": {
+        "pass": 31
+      },
+      "first_public_timeout": {
+        "timeout": 13
+      },
+      "first_timeout": {
+        "timeout": 15
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 7
+      },
+      "repair_public_timeout": {
+        "timeout": 8
+      },
+      "repair_timeout": {
+        "timeout": 8
+      }
+    },
+    "p3solver29-fixed": {
+      "confirmed_coverage": 34,
+      "confirmed_final_passes": 34,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 12
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "p3solver29-own": {
+      "confirmed_coverage": 37,
+      "confirmed_final_passes": 37,
+      "confirmed_first_coverage": 31,
+      "confirmed_first_passes": 31,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 31
+      },
+      "first_public_timeout": {
+        "timeout": 13
+      },
+      "first_timeout": {
+        "timeout": 16
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "p3solver43-fixed": {
+      "confirmed_coverage": 33,
+      "confirmed_final_passes": 33,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 11
+      },
+      "repair_public_timeout": {
+        "timeout": 9
+      },
+      "repair_timeout": {
+        "timeout": 10
+      }
+    },
+    "p3solver43-own": {
+      "confirmed_coverage": 39,
+      "confirmed_final_passes": 39,
+      "confirmed_first_coverage": 31,
+      "confirmed_first_passes": 31,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 31
+      },
+      "first_public_timeout": {
+        "timeout": 14
+      },
+      "first_timeout": {
+        "timeout": 17
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 8
+      },
+      "repair_public_timeout": {
+        "timeout": 12
+      },
+      "repair_timeout": {
+        "timeout": 12
+      }
+    }
+  },
+  "selected": {
+    "pass": 300,
+    "timeout": 212
+  },
+  "sensitivity": {
+    "p3anchor17-fixed": {
+      "final_confirmed": 36,
+      "final_original": 36,
+      "final_replay_lower": 36,
+      "final_replay_upper": 36,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 14,
+      "retry_original": 14,
+      "retry_replay_on_original_inputs": 14,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3anchor17-own": {
+      "final_confirmed": 36,
+      "final_original": 36,
+      "final_replay_lower": 36,
+      "final_replay_upper": 36,
+      "first_confirmed": 28,
+      "first_original": 28,
+      "first_replay": 28,
+      "first_timeout_original": 15,
+      "first_timeout_replay": 15,
+      "retry_calls": 142,
+      "retry_confirmed": 8,
+      "retry_original": 8,
+      "retry_replay_on_original_inputs": 8,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3anchor29-fixed": {
+      "final_confirmed": 32,
+      "final_original": 32,
+      "final_replay_lower": 33,
+      "final_replay_upper": 33,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 10,
+      "retry_original": 10,
+      "retry_replay_on_original_inputs": 11,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3anchor29-own": {
+      "final_confirmed": 38,
+      "final_original": 38,
+      "final_replay_lower": 38,
+      "final_replay_upper": 38,
+      "first_confirmed": 31,
+      "first_original": 31,
+      "first_replay": 31,
+      "first_timeout_original": 14,
+      "first_timeout_replay": 14,
+      "retry_calls": 136,
+      "retry_confirmed": 7,
+      "retry_original": 7,
+      "retry_replay_on_original_inputs": 7,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3anchor43-fixed": {
+      "final_confirmed": 33,
+      "final_original": 33,
+      "final_replay_lower": 33,
+      "final_replay_upper": 33,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 11,
+      "retry_original": 11,
+      "retry_replay_on_original_inputs": 11,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3anchor43-own": {
+      "final_confirmed": 35,
+      "final_original": 35,
+      "final_replay_lower": 35,
+      "final_replay_upper": 35,
+      "first_confirmed": 25,
+      "first_original": 25,
+      "first_replay": 25,
+      "first_timeout_original": 14,
+      "first_timeout_replay": 14,
+      "retry_calls": 143,
+      "retry_confirmed": 10,
+      "retry_original": 10,
+      "retry_replay_on_original_inputs": 10,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3mixed17-fixed": {
+      "final_confirmed": 32,
+      "final_original": 32,
+      "final_replay_lower": 32,
+      "final_replay_upper": 32,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 10,
+      "retry_original": 10,
+      "retry_replay_on_original_inputs": 10,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3mixed17-own": {
+      "final_confirmed": 35,
+      "final_original": 35,
+      "final_replay_lower": 35,
+      "final_replay_upper": 35,
+      "first_confirmed": 30,
+      "first_original": 30,
+      "first_replay": 30,
+      "first_timeout_original": 13,
+      "first_timeout_replay": 13,
+      "retry_calls": 141,
+      "retry_confirmed": 5,
+      "retry_original": 5,
+      "retry_replay_on_original_inputs": 5,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3mixed29-fixed": {
+      "final_confirmed": 35,
+      "final_original": 35,
+      "final_replay_lower": 36,
+      "final_replay_upper": 36,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 13,
+      "retry_original": 13,
+      "retry_replay_on_original_inputs": 14,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3mixed29-own": {
+      "final_confirmed": 37,
+      "final_original": 37,
+      "final_replay_lower": 38,
+      "final_replay_upper": 38,
+      "first_confirmed": 30,
+      "first_original": 30,
+      "first_replay": 30,
+      "first_timeout_original": 16,
+      "first_timeout_replay": 16,
+      "retry_calls": 138,
+      "retry_confirmed": 7,
+      "retry_original": 7,
+      "retry_replay_on_original_inputs": 8,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3mixed43-fixed": {
+      "final_confirmed": 33,
+      "final_original": 33,
+      "final_replay_lower": 33,
+      "final_replay_upper": 33,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 11,
+      "retry_original": 11,
+      "retry_replay_on_original_inputs": 11,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3mixed43-own": {
+      "final_confirmed": 33,
+      "final_original": 33,
+      "final_replay_lower": 33,
+      "final_replay_upper": 33,
+      "first_confirmed": 27,
+      "first_original": 27,
+      "first_replay": 27,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 143,
+      "retry_confirmed": 6,
+      "retry_original": 6,
+      "retry_replay_on_original_inputs": 6,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3solver17-fixed": {
+      "final_confirmed": 32,
+      "final_original": 32,
+      "final_replay_lower": 32,
+      "final_replay_upper": 32,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 10,
+      "retry_original": 10,
+      "retry_replay_on_original_inputs": 10,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3solver17-own": {
+      "final_confirmed": 38,
+      "final_original": 38,
+      "final_replay_lower": 38,
+      "final_replay_upper": 38,
+      "first_confirmed": 31,
+      "first_original": 31,
+      "first_replay": 31,
+      "first_timeout_original": 15,
+      "first_timeout_replay": 15,
+      "retry_calls": 139,
+      "retry_confirmed": 7,
+      "retry_original": 7,
+      "retry_replay_on_original_inputs": 7,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3solver29-fixed": {
+      "final_confirmed": 34,
+      "final_original": 34,
+      "final_replay_lower": 34,
+      "final_replay_upper": 34,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 12,
+      "retry_original": 12,
+      "retry_replay_on_original_inputs": 12,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3solver29-own": {
+      "final_confirmed": 37,
+      "final_original": 37,
+      "final_replay_lower": 37,
+      "final_replay_upper": 37,
+      "first_confirmed": 31,
+      "first_original": 31,
+      "first_replay": 31,
+      "first_timeout_original": 16,
+      "first_timeout_replay": 16,
+      "retry_calls": 136,
+      "retry_confirmed": 6,
+      "retry_original": 6,
+      "retry_replay_on_original_inputs": 6,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3solver43-fixed": {
+      "final_confirmed": 33,
+      "final_original": 33,
+      "final_replay_lower": 33,
+      "final_replay_upper": 33,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 11,
+      "retry_original": 11,
+      "retry_replay_on_original_inputs": 11,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p3solver43-own": {
+      "final_confirmed": 39,
+      "final_original": 39,
+      "final_replay_lower": 39,
+      "final_replay_upper": 39,
+      "first_confirmed": 31,
+      "first_original": 31,
+      "first_replay": 31,
+      "first_timeout_original": 17,
+      "first_timeout_replay": 17,
+      "retry_calls": 138,
+      "retry_confirmed": 8,
+      "retry_original": 8,
+      "retry_replay_on_original_inputs": 8,
+      "trials": 176,
+      "unknown_retries": 0
+    }
+  },
+  "timeout_seconds": 3.0,
+  "unique_programs": 512,
+  "workers": 1
+}

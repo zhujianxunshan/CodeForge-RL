@@ -1,0 +1,10 @@
+arm,seed,eligible,final,first,first_timeouts,fixed,fixed_copies,fixed_eligible,fixed_timeouts,own,tasks,training_job_seconds,own_hidden_only,own_copies,own_retry_timeouts,first_confirmed,first_replay,final_confirmed,final_replay_lower,final_replay_upper,unknown_retries,fixed_confirmed,fixed_replay
+solver,17,139,38,31,15,10,17,149,11,7,176,458,5,25,8,31,31,38,38,38,0,10,10
+solver,29,136,37,31,16,12,18,149,11,6,176,454,8,36,11,31,31,37,37,37,0,12,12
+solver,43,138,39,31,17,11,17,149,10,8,176,460,6,30,12,31,31,39,39,39,0,11,11
+mixed,17,141,35,30,13,10,0,149,13,5,176,551,5,0,13,30,30,35,35,35,0,10,10
+mixed,29,138,37,30,16,13,0,149,10,7,176,527,7,0,15,30,30,37,38,38,0,13,14
+mixed,43,143,33,27,12,11,0,149,15,6,176,545,6,0,13,27,27,33,33,33,0,11,11
+anchor,17,142,36,28,15,14,0,149,11,8,176,659,6,0,14,28,28,36,36,36,0,14,14
+anchor,29,136,38,31,14,10,0,149,15,7,176,669,7,0,10,31,31,38,38,38,0,10,11
+anchor,43,143,35,25,14,11,0,149,17,10,176,651,8,0,10,25,25,35,35,35,0,11,11

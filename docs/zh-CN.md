@@ -12,6 +12,8 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 
 我们又固定了 2,048 对正负例，在 176 道开发题上对照 [DPO、RPO、SimPO](../recipes/codeforge-coder-3b/results/preferences/zh-CN.md)。三个训练种子合计 528 次作答，RPO 最终比 DPO 多通过 2 次，区间仍包含零。继续在训练时[展示错误程序与报错](../recipes/codeforge-coder-3b/results/conditioning/zh-CN.md)，固定重试中的照抄次数从 33 次降到零，修复成功次数却从 34 次降至 32 次。
 
+随后复判了 7,623 份历史程序。在恢复的训练用例上，2,048 对程序中有 26 个负例通过、15 个正例失败。旧用例缺少指纹，原因可能包括用例变化。[重新筛选后的三组 RPO 实验](../recipes/codeforge-coder-3b/results/anchor/zh-CN.md)中，只看题面的方案最终通过 114/528 次。给出同一批失败再单独测修复时，另两组分别修好 34 和 35 次，略高于该方案的 33 次。差异的配对区间包含零。
+
 ## 拿自己的数据开始
 
 手头只有题面和正确代码，或带有 `chosen`、`rejected` 的偏好表时，用 [`codeforge import-training`](import-data.md#import-labeled-sft-or-preference-data) 映射字段。它支持 JSON、JSONL、CSV 和 Parquet。可以只准备 SFT，也可以从同一份表分别提取正确代码和偏好对。若来源没有划分字段，确认只有训练数据后再加 `--assume-train`。有测试用例时，用 `--tasks` 核对题目身份，再用 `verify-data` 复判程序。仅做格式转换无法验证程序正确性。
