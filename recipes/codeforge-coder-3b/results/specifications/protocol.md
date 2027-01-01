@@ -1,0 +1,17 @@
+# Do the solutions follow one change in the problem statement?
+
+This is a separate, author-designed diagnostic. It is being planned while primary test scoring and the first SFT source check are incomplete, after seeing P1–P4 development results, the first repairer-transfer comparison and reference availability. We have not opened the aggregate independent results. No training, ranking, demonstration choice or checkpoint publication will use this diagnostic. It does not change the P1–P4 decisions or the P7 development protocol. Do not use it as an independent competition benchmark.
+
+## Problems and checks
+
+Write 32 small original Python standard input/output problem pairs in English. Eight pairs each concern number sequences, parameterized sequence rules, strings and grids. In each pair the two statements differ in one requirement. The input format, limits, visible examples, order of hidden inputs and comparison rule are identical. Require exactly two distinct visible examples and 16 distinct hidden inputs per pair. Both example answers must agree between variants. Eight hidden inputs must separate the two rules and eight must give equal answers. Use bounded deterministic input generation and two implementations per rule to check all expected outputs. Publish original task-generation code and counts. Keep generated model programs private. Freeze all problem, solution-key and manifest digests before inference. No use of model outputs to set difficulty or exclude pairs.
+
+## Systems
+
+Use all seeds 17, 29 and 43 of the P7 narrow, broad and spread RPO stages, without selection. For context include the previously selected P3 solver and P1 RPO (three seeds each), the bare Qwen2.5-Coder-3B-Instruct model and the original public adapter. The last two models are single controls. If the predeclared P7 data check prevents a stage, mark it unavailable. Never substitute a winner. Use the original 3B prompt profile and greedy decoder, 768 new tokens, seed 71251, 48 sequences and 60,000 padded prompt tokens. One first attempt per problem, no retries. Run generation on problem-only rows with no hidden inputs or reference code. Keep the task and test builder off the model host. Judge in the isolated Python 3.12 Alpine environment, three workers and the same three-second time limit per test. Recheck distinct passes and timeouts on one worker. Retain original outcomes and report any changes.
+
+## Readout
+
+Primary diagnostic is **broad minus narrow** on strict pair success after RPO. Count a pair only when the same trained model solves both versions. Use 32 pairs × three training seeds per group and average the three seeds, with no cross-seed voting. Also report the same comparison for spread minus broad. Report individual first passes, both, exactly one, neither, timeouts and nonempty identical programs after stripping surrounding whitespace. Agreement of source text is descriptive. Distinct programs might still implement the same function. Report each configuration and each topic family.
+
+For intervals resample the 32 whole pairs with replacement, using all methods and seeds together in every draw. Use Python random seed 17, 10,000 draws, percentile 95% bounds and percentage-point differences. No training-seed inference or multiplicity correction. Related tasks, short inputs, deliberate boundary cases and author choices limit any extrapolation. The check cannot establish semantic understanding or real-world generalization.
