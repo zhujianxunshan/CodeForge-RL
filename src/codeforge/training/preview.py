@@ -70,6 +70,8 @@ def plan(args, rows, *, encoding=None):
                     branches += 1
             if args.micro_batch_tokens:
                 oversized += int(branches * (longest - 1) > args.micro_batch_tokens)
+            if "kl_positions" in item:
+                lengths["kl_positions"].append(len(item["kl_positions"]))
             if "guard_positions" in item:
                 lengths["guard_positions"].append(len(item["guard_positions"]))
             if "anchor_prefix" in item:
@@ -103,6 +105,16 @@ def plan(args, rows, *, encoding=None):
             "tasks": len({r["id"] for r in labels}),
             "kinds": dict(Counter(r["kind"] for r in labels)),
             "normalized_rows_sha256": digest(labels),
+        }
+    if getattr(args, "sft_loss", None) is not None:
+        result["sft_loss"] = args.sft_loss
+    if getattr(args, "first_kl", None) is not None:
+        result["first_kl"] = {
+            "weight": args.first_kl,
+            "mode": args.first_kl_mode,
+            "tokens": args.first_kl_tokens,
+            "rows_per_epoch": len(lengths["kl_positions"]),
+            "positions_per_epoch": sum(lengths["kl_positions"]),
         }
     if getattr(args, "rpo_token_guard", None):
         result["rpo_token_guard"] = args.rpo_token_guard

@@ -159,6 +159,10 @@ codeforge train --method grpo --model "$MODEL" --adapter adapters/sft \
 
 To run SFT → GRPO → DPO, use `--adapter adapters/grpo` and a fresh `--out` in the DPO command. The selected starting weights determine the DPO reference.
 
+## Check for first-answer regressions
+
+If ordinary SFT hurts first attempts, compare a smaller learning rate with [dynamic fine-tuning and first-answer KL](first-answer-kl.md). `--sft-loss dft` scales each supervised token by its current detached probability. `--first-kl 1` adds a frozen-base distribution target at the opening positions of first-answer examples. Compare `--first-kl-mode uniform` at the same number of positions to test whether placement matters. Always include the unchanged base. Report execution outcomes and training cost alongside the loss.
+
 ## Hold the target programs fixed
 
 Two questions need different controls. [Changing the source pool](data.md#compare-first-answer-repair-only-and-mixed-sft) measures the effect of selecting genuine first answers or repairs. The question here is how much the failed program and feedback help when the correct solution stays the same.

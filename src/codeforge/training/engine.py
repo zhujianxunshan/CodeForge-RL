@@ -22,7 +22,7 @@ from codeforge.io import case_digest, digest, dump
 from codeforge.prompts import extract, plain_prefix, prompt
 from codeforge.rewards import Exchange
 
-from . import batching, contrast, token_guard
+from . import batching, contrast, retention, token_guard
 
 
 def load(args):
@@ -161,6 +161,10 @@ def encode(tok, row, args):
             item.update(token_guard.select(item["rejected"], target, guard))
     else:
         item["weights"] = [1.0] * len(target)
+        if row["kind"] == "first" and getattr(args, "first_kl", None) is not None:
+            item["kl_positions"] = retention.positions(
+                len(target), args.first_kl_tokens, args.first_kl_mode
+            )
         if row["kind"] == "repair":
             old = answer(row["code"])
             if old == target:
@@ -210,14 +214,11 @@ def sft_loss(model, row, penalty, *, ce_scale=1.0):
     return _sft_scores(scores, row, penalty, ce_scale)
 
 
-def _sft_scores(scores, row, penalty, ce_scale):
+def _sft_scores(scores, row, penalty, ce_scale, *, loss_type=None):
     labels = torch.tensor(row["target"], device=scores.device)
     weights = scores.new_tensor(row["weights"])
-    loss = (
-        ce_scale
-        * (F.cross_entropy(scores, labels, reduction="none") * weights).sum()
-        / weights.sum()
-    )
+    nll = F.cross_entropy(scores, labels, reduction="none")
+    loss = ce_scale * (retention.weighted_nll(nll, loss_type) * weights).sum() / weights.sum()
     if penalty and "divergence" in row:
         i, old = row["divergence"]
         prob = scores[i].softmax(-1)[old]
@@ -339,19 +340,36 @@ def _cache_references(model, data, args, replicas):
         _references(model, data, budget)
 
 
-def _main_term(model, group, args, scales):
-    """Return a sum. Divide by the original optimizer batch size before backward."""
+def _supervised_logits(model, group):
     if len(group) == 1:
         row = group[0]
-        if args.method == "sft":
-            return sft_loss(model, row, args.copy_penalty, ce_scale=scales[id(row)])
-        return _preference_term(model, row, args)
+        return [logits(model, row["prefix"], row["target"])]
+    return batching.scores(model, group)
+
+
+def _retained_sft(model, group, args, scales):
+    # Complete the reference pass before constructing any student graph.
+    refs = retention.references(model, group, _supervised_logits)
+    scores = _supervised_logits(model, group)
+    parts = []
+    for row, score, ref in zip(group, scores, refs):
+        scale = scales[id(row)]
+        term = _sft_scores(
+            score, row, args.copy_penalty, scale, loss_type=getattr(args, "sft_loss", None)
+        )
+        if ref is not None:
+            term = term + scale * args.first_kl * retention.penalty(score, ref, row)
+        parts.append(term)
+    return torch.stack(parts).sum()
+
+
+def _main_term(model, group, args, scales):
+    """Return a sum. Divide by the original optimizer batch size before backward."""
     if args.method == "sft":
-        terms = [
-            _sft_scores(scores, row, args.copy_penalty, scales[id(row)])
-            for row, scores in zip(group, batching.scores(model, group))
-        ]
-    elif "rejected_alt" in group[0]:
+        return _retained_sft(model, group, args, scales)
+    if len(group) == 1:
+        return _preference_term(model, group[0], args)
+    if "rejected_alt" in group[0]:
         terms = [
             contrast.objective(*scores, row, args)
             for row, scores in zip(group, _triples(model, group))
@@ -537,6 +555,11 @@ def _manifest(args, rows, tasks, model, judge):
         "dpo": ["beta"],
         "grpo": ["samples", "max_new_tokens", "temperature", "timeout"],
     }[args.method]
+    if args.method == "sft":
+        if getattr(args, "sft_loss", None) is not None:
+            keys.append("sft_loss")
+        if getattr(args, "first_kl", None) is not None:
+            keys += ["first_kl", "first_kl_tokens", "first_kl_mode"]
     options = {k: getattr(args, k) for k in keys}
     if getattr(args, "deterministic", False):
         options["deterministic"] = True
@@ -684,6 +707,8 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
     for item in data:
         record_encoding(encoded, item)
     if args.method == "sft":
+        if getattr(args, "first_kl", None) is not None:
+            manifest["first_kl"] = retention.summary(data)
         manifest["input_tokens"] = sum(len(r["prefix"]) for r in data)
         manifest["supervised_tokens"] = sum(len(r["target"]) for r in data)
         manifest["target_tokens_sha256"] = digest([r["target"] for r in data])
@@ -792,7 +817,10 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
                 )
                 forwards = 0
                 extra_forwards = 0
+                reference_forwards = 0
                 for group in groups:
+                    if "first_kl" in manifest:
+                        reference_forwards += int(any("kl_positions" in row for row in group))
                     for index, loss in enumerate(loss_terms(model, group, args, scales)):
                         (loss / len(batch)).backward()
                         total += loss.item()
@@ -807,6 +835,10 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
                 stats = {"loss": total / len(batch)}
                 if "token_guard" in manifest:
                     stats.update(token_guard.counts(batch, local, model.device, replicas))
+                if "first_kl" in manifest:
+                    stats.update(
+                        retention.counts(batch, local, model.device, replicas, reference_forwards)
+                    )
                 if args.micro_batch_tokens is not None:
                     stats["micro_batches"] = forwards
                 if extra_forwards:
@@ -829,6 +861,8 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
         return None
     if "token_guard" in manifest:
         token_guard.finish(manifest["token_guard"], history, args.epochs)
+    if "first_kl" in manifest:
+        retention.finish(manifest["first_kl"], history, args.epochs)
     args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
     # We never resize the vocabulary. PEFT's auto mode can query the Hub
     # for a portable parent's base config even after a local-only load.

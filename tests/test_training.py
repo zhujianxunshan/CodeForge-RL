@@ -990,7 +990,12 @@ class TrainerSmoke(unittest.TestCase):
     def test_replay_checkpoint_resume_preserves_the_aligned_auxiliary_loss(self):
         self.check_resume("rpo", matched=True, paired=True, replay=True)
 
-    def check_resume(self, objective, guard=None, matched=False, paired=False, replay=False):
+    def test_sft_retention_resume_reproduces_kl_counts_and_weights(self):
+        self.check_resume("dpo", retention=True)
+
+    def check_resume(
+        self, objective, guard=None, matched=False, paired=False, replay=False, retention=False
+    ):
         from codeforge.experiment import experiment
         from codeforge.io import dump
         from codeforge.training.checkpoint import Checkpoint
@@ -999,6 +1004,8 @@ class TrainerSmoke(unittest.TestCase):
         work.mkdir()
         for method, row in (("sft", REPAIR), ("dpo", PAIR)):
             rows = [dict(row, target=f"print({i})") for i in [2, 4, 5, 8, 11]]
+            if retention and method == "sft":
+                rows[:2] = [FIRST, dict(FIRST, target="print(1+1)")]
             if matched and method == "dpo":
                 rows.extend(dict(row, target=f"print({i})") for i in (14, 15, 16, 17))
             if method == "dpo" and paired:
@@ -1009,6 +1016,10 @@ class TrainerSmoke(unittest.TestCase):
             dict(options, method="sft", data="sft.jsonl", rank=2),
             dict(options, method="dpo", data="dpo.jsonl", preference_loss=objective),
         ]
+        if retention:
+            stages[0].update(
+                sft_loss="dft", first_kl=0.4, first_kl_tokens=3, first_kl_mode="uniform"
+            )
         if replay:
             stages[-1]["rpo_replay"] = "labels.jsonl"
             labels = [
@@ -1061,6 +1072,11 @@ class TrainerSmoke(unittest.TestCase):
                 json.loads((work / key / folder / "training.json").read_text())
                 for key in ("full", "partial")
             ]
+            if retention and method == "sft":
+                self.assertEqual(saved[0]["first_kl"], saved[1]["first_kl"])
+                self.assertEqual(saved[0]["first_kl"]["positions_per_epoch"], 6)
+                self.assertEqual(saved[0]["options"]["sft_loss"], "dft")
+                self.assertGreater(saved[0]["first_kl"]["mean_kl"], 0.0)
             if matched and method == "dpo":
                 self.assertEqual(saved[0]["options"]["reference_batching"], "optimizer")
                 if replay:
@@ -1377,13 +1393,19 @@ class TrainerSmoke(unittest.TestCase):
 
         first = dict(FIRST, problem="Longer request. Print two and stop.")
         fixed = dict(REPAIR, target="print(1+1)")
-        for obj in ("sft", "dpo", "rpo", "simpo", "dpop"):
-            sft = obj == "sft"
+        for obj in ("sft", "retention", "dpo", "rpo", "simpo", "dpop"):
+            sft = obj in ("sft", "retention")
             args = arguments(
                 self.root,
                 "sft" if sft else "dpo",
                 [FIRST],
-                *([] if sft else ["--preference-loss", obj]),
+                *(
+                    ["--first-kl", "0.8", "--first-kl-mode", "uniform", "--sft-loss", "dft"]
+                    if obj == "retention"
+                    else []
+                    if sft
+                    else ["--preference-loss", obj]
+                ),
             )
             tok, model = engine.load(args)
             examples = [first, fixed, dict(first, target="print(2 + 0)")]
@@ -1852,9 +1874,18 @@ class TrainerSmoke(unittest.TestCase):
         import torch
         from safetensors.torch import load_file
 
-        for objective in ("sft", "rpo", "dpop", "guarded", "matched", "paired", "replay"):
+        for objective in (
+            "sft",
+            "retention",
+            "rpo",
+            "dpop",
+            "guarded",
+            "matched",
+            "paired",
+            "replay",
+        ):
             guarded = objective in ("guarded", "matched")
-            method = "sft" if objective == "sft" else "dpo"
+            method = "sft" if objective in ("sft", "retention") else "dpo"
             rows = [
                 FIRST,
                 dict(REPAIR, target="print(1+1)"),
@@ -1873,6 +1904,8 @@ class TrainerSmoke(unittest.TestCase):
             if objective == "matched":
                 flags[-1] = "1"
                 flags += ["--reference-batching", "optimizer"]
+            if objective == "retention":
+                flags += ["--sft-loss", "dft", "--first-kl", "0.5", "--first-kl-tokens", "4"]
             # Match unpadded calls at the DPOP hinge. The other cases also test grouping.
             if objective != "dpop":
                 flags += ["--micro-batch-tokens", "4096"]
@@ -1916,6 +1949,10 @@ class TrainerSmoke(unittest.TestCase):
             if guarded:
                 self.assertEqual(before["token_guard"], after["token_guard"])
             for x, y in zip(before["history"], after["history"]):
+                if objective == "retention":
+                    self.assertEqual(x["kl_positions"], y["kl_positions"])
+                    self.assertEqual(x["kl_rows"], y["kl_rows"])
+                    self.assertAlmostEqual(x["kl_sum"], y["kl_sum"], delta=5e-5)
                 self.assertAlmostEqual(x["loss"], y["loss"], delta=5e-5)
             self.assertEqual(set(a), set(b))
             for key in a:

@@ -5,7 +5,7 @@ from copy import copy
 from pathlib import Path
 
 from .. import coder
-from . import token_guard
+from . import retention, token_guard
 
 SFT_CONTEXTS = ("repair", "problem", "balanced")
 PREFERENCE_LOSSES = ("dpo", "rpo", "simpo", "dpop")
@@ -142,6 +142,24 @@ def add_arguments(parser):
     parser.add_argument("--lr", type=float, help="Default SFT 1e-4, DPO 4e-5, GRPO 5e-6")
     parser.add_argument(
         "--max-length", type=int, help="Prompt and answer token limit (default 4096)"
+    )
+    parser.add_argument(
+        "--sft-loss",
+        choices=retention.LOSSES,
+        help="Cross-entropy (ce, default) or dynamic fine-tuning (dft)",
+    )
+    parser.add_argument(
+        "--first-kl",
+        type=float,
+        help="SFT weight for matching frozen base distributions on first answers",
+    )
+    parser.add_argument(
+        "--first-kl-tokens", type=int, help="Positions per first answer for KL (default 16)"
+    )
+    parser.add_argument(
+        "--first-kl-mode",
+        choices=retention.POSITIONS,
+        help="KL positions at the start (prefix, default) or spaced across the answer (uniform)",
     )
     parser.add_argument(
         "--edit-weight", type=float, help="SFT edit weight (4 or 1 with --sft-context)"
@@ -312,10 +330,26 @@ def _read_training(args, *, score_split=None):
             raise ValueError("--sft-context requires SFT on repair records only")
         if args.edit_weight != 1 or args.copy_penalty != 0:
             raise ValueError("Use --edit-weight 1 --copy-penalty 0 for matched SFT contexts")
+    if getattr(args, "first_kl", None) is not None and not any(
+        row["kind"] == "first" for row in rows
+    ):
+        raise ValueError("First-answer KL needs at least one first-answer training row")
     return rows, tasks
 
 
 def defaults(args):
+    retention.settings(
+        args.method,
+        getattr(args, "sft_loss", None),
+        getattr(args, "first_kl", None),
+        getattr(args, "first_kl_tokens", None),
+        getattr(args, "first_kl_mode", None),
+        adapter=getattr(args, "adapter", None),
+        context=getattr(args, "sft_context", None),
+    )
+    if getattr(args, "first_kl", None) is not None:
+        args.first_kl_mode = getattr(args, "first_kl_mode", None) or "prefix"
+        args.first_kl_tokens = getattr(args, "first_kl_tokens", None) or retention.DEFAULT_COUNT
     profile = args.profile == "coder-3b"
     args.micro_batch_tokens = getattr(args, "micro_batch_tokens", None)
     if args.micro_batch_tokens is not None and (

@@ -147,6 +147,37 @@ class DenseTextTest(unittest.TestCase):
         options.adapter = portable
         self.assertEqual(load_generator(options).batch(requests, 55), expected)
 
+    def test_dft_with_first_answer_kl_tracks_only_first_rows(self):
+        from test_training import FIRST, REPAIR, arguments
+
+        from codeforge.training import train
+
+        rows = [FIRST, dict(REPAIR, target="print(1+1)"), dict(FIRST, target="print(4-2)")]
+        flags = [
+            "--profile",
+            "qwen35-direct",
+            "--micro-batch-tokens",
+            "2100",
+            "--sft-loss",
+            "dft",
+            "--first-kl",
+            "0.5",
+            "--first-kl-tokens",
+            "8",
+        ]
+        plan = train(arguments(self.root, "sft", rows, *flags, "--dry-run"))
+        self.assertEqual(plan["first_kl"]["positions_per_epoch"], 16)
+        self.assertEqual(plan["first_kl"]["mode"], "prefix")
+        run = arguments(self.root, "sft", rows, *flags)
+        self.assertEqual(train(run)["steps"], 2)
+        info = json.loads((run.out / "training.json").read_text())
+        self.assertEqual(info["encoded_rows_sha256"], plan["encoded_rows_sha256"])
+        self.assertEqual(info["first_kl"]["rows_per_epoch"], 2)
+        self.assertEqual(info["first_kl"]["positions_per_epoch"], 16)
+        self.assertEqual(info["options"]["first_kl"], 0.5)
+        self.assertEqual(sum(v["kl_rows"] for v in info["history"]), 2)
+        self.assertAlmostEqual(info["history"][0]["kl_sum"], 0.0, delta=1e-5)
+
     def test_rollouts_ignore_saved_sampling_defaults(self):
         from test_training import FIRST, arguments
         from transformers import GenerationConfig

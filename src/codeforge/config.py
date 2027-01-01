@@ -9,7 +9,7 @@ from . import coder
 from .build import SFT_SOURCES
 from .io import RETRY_STRATEGIES, dump
 from .pairs import DPO_CONTEXTS
-from .training import SFT_CONTEXTS, preference_settings
+from .training import SFT_CONTEXTS, preference_settings, retention
 
 _SCHEMA = 1
 _MAX_BYTES = 256 * 1024
@@ -22,6 +22,10 @@ _METHOD_FIELDS = {
         "edit_weight",
         "copy_penalty",
         "sft_context",
+        "sft_loss",
+        "first_kl",
+        "first_kl_mode",
+        "first_kl_tokens",
     },
     "dpo": {
         "devices",
@@ -118,6 +122,7 @@ def _numbers(values):
             "batch",
             "max_length",
             "micro_batch_tokens",
+            "first_kl_tokens",
             "checkpoint_every",
             "devices",
             "rank",
@@ -132,6 +137,7 @@ def _numbers(values):
                 raise ValueError("Use a 63-bit seed")
         if key in (
             "lr",
+            "first_kl",
             "temperature",
             "timeout",
             "copy_penalty",
@@ -224,6 +230,20 @@ def _stages(config, root):
                 if "data" not in stage:
                     raise ValueError("rpo_replay requires prepared preference data")
                 stage["rpo_replay"] = _path(root, stage["rpo_replay"], "RPO replay")
+        if key == "sft":
+            if "sft_loss" in stage:
+                _choice(stage["sft_loss"], retention.LOSSES, "sft_loss")
+            if "first_kl_mode" in stage:
+                _choice(stage["first_kl_mode"], retention.POSITIONS, "first_kl_mode")
+            retention.settings(
+                key,
+                stage.get("sft_loss"),
+                stage.get("first_kl"),
+                stage.get("first_kl_tokens"),
+                stage.get("first_kl_mode"),
+                adapter=i > 0 or "starting_adapter" in config,
+                context=stage.get("sft_context"),
+            )
         if "sft_context" in stage:
             _choice(stage["sft_context"], SFT_CONTEXTS, "sft_context")
             if stage.get("edit_weight", 1) != 1 or stage.get("copy_penalty", 0) != 0:

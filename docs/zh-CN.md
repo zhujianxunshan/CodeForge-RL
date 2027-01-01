@@ -422,6 +422,23 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
 
 每个适配器目录包含 `training.json`，记录超参数、依赖版本、训练数据指纹和适配器权重校验值。GRPO 还记录执行通过数和有效分组数。正式实验应另行记录基座模型的准确版本。分享适配器前请检查 PEFT 自动生成的模型卡和配置文件，其中可能含有本地路径。
 
+### 首答退步时，如何检查监督训练
+
+先保留同一个基座、同一份训练文件和采样顺序，比较原学习率和较小的学习率。保持其他条件一致，再在 `codeforge train --method sft` 后加入下表的参数。完整用法见[首答训练对照](first-answer-kl.md)。
+
+| 训练方式 | 额外参数 |
+| --- | --- |
+| 交叉熵 | `--sft-loss ce` |
+| 动态微调（DFT） | `--sft-loss dft` |
+| DFT 加均匀位置约束 | `--sft-loss dft --first-kl 1 --first-kl-mode uniform` |
+| DFT 加开头位置约束 | `--sft-loss dft --first-kl 1 --first-kl-mode prefix` |
+
+[DFT 论文公式 9](https://arxiv.org/html/2508.05629v1#S3.E9) 用当前模型对目标 token 的预测概率调整梯度，权重本身不求导。这里保留了已有的编辑权重与复制惩罚。设 `--edit-weight 1 --copy-penalty 0` 可以单看动态加权的作用。
+
+首答约束只用于从基座新建的 LoRA。固定正确答案的前文，比较基座和训练模型在同一位置的全词表概率，用正向 KL 散度约束变化。默认每行最多取 16 个受监督位置，包括训练配置实际监督的结束标记。短答案全部取用。`uniform` 在整个答案上等距取点，`prefix` 从开头连续取点。两组的参考前向次数和受约束位置数可以在 `training.json` 中核对。
+
+评测时分开看首答通过数、一次修复后的最终通过数以及固定错题上的修复率。教师强制下的 KL 变小，不能说明模型独立写出的程序一定更好。
+
 ### 同一个种子训练两次，权重一定相同吗？
 
 不一定。固定随机种子可以控制初始化和训练样本顺序，浮点运算的顺序仍可能变化。希望复查同一台机器上的两次训练时，可以在 `codeforge train` 命令加 `--deterministic`，或在实验配置的训练阶段写入 `"deterministic": true`。CUDA 训练要在启动命令前指定 `CUBLAS_WORKSPACE_CONFIG=:4096:8`，CPU 只需打开选项。
