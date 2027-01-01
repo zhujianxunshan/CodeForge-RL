@@ -91,6 +91,19 @@ class Experiments(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "rpo_anchor"):
                 load_config(self.write(dict(cfg, stages=[bad])))
 
+    def test_optimizer_reference_batching(self):
+        stage = dict(method="dpo", reference_batching="optimizer")
+        actual = load_config(self.write(dict(self.live, stages=[stage])))
+        self.assertEqual(actual["stages"][0], dict(stage, name="dpo"))
+        for options in [
+            dict(epochs=2),
+            dict(method="sft"),
+            dict(preference_loss="simpo"),
+            dict(reference_batching="unknown"),
+        ]:
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                load_config(self.write(dict(self.live, stages=[dict(stage, **options)])))
+
     def test_token_guard_in_config(self):
         stage = dict(method="dpo", preference_loss="rpo", rpo_token_guard="edits")
         self.assertEqual(

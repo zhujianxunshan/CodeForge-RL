@@ -10,7 +10,21 @@ SFT_CONTEXTS = ("repair", "problem", "balanced")
 PREFERENCE_LOSSES = ("dpo", "rpo", "simpo", "dpop")
 
 
-def preference_settings(loss, alpha=None, gamma=None, anchor=None, dpop_lambda=None, guard=None):
+def preference_settings(
+    loss,
+    alpha=None,
+    gamma=None,
+    anchor=None,
+    dpop_lambda=None,
+    guard=None,
+    reference_batching=None,
+    epochs=1,
+):
+    if reference_batching is not None:
+        if reference_batching not in ("global", "optimizer") or loss == "simpo":
+            raise ValueError("reference_batching needs global or optimizer for DPO, RPO or DPOP")
+        if reference_batching == "optimizer" and epochs != 1:
+            raise ValueError("Optimizer reference_batching requires a single epoch")
     """Validate objective-specific settings for both config and direct CLI runs."""
     if loss not in PREFERENCE_LOSSES:
         raise ValueError("Unknown preference loss")
@@ -124,6 +138,11 @@ def add_arguments(parser):
     )
     parser.add_argument(
         "--preference-loss", choices=PREFERENCE_LOSSES, help="Pair loss for --method dpo"
+    )
+    parser.add_argument(
+        "--reference-batching",
+        choices=("global", "optimizer"),
+        help="Score the frozen parent globally (default), or match each optimizer batch in a one-epoch fit",
     )
     parser.add_argument("--beta", type=float, help="Scale (DPO/RPO/DPOP 0.1, SimPO 2)")
     parser.add_argument(
@@ -250,6 +269,8 @@ def defaults(args):
             getattr(args, "rpo_anchor", None),
             getattr(args, "dpop_lambda", None),
             getattr(args, "rpo_token_guard", None),
+            getattr(args, "reference_batching", None),
+            getattr(args, "epochs", 1),
         )
         if args.preference_loss == "rpo" and getattr(args, "rpo_alpha", None) is None:
             args.rpo_alpha = 0.2
@@ -266,6 +287,7 @@ def defaults(args):
             "rpo_anchor",
             "dpop_lambda",
             "rpo_token_guard",
+            "reference_batching",
         )
     ):
         raise ValueError("Preference options require --method dpo")

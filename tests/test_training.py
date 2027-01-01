@@ -60,6 +60,20 @@ class TrainingInputs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "distinct"):
             select(old, old, "edits")
 
+    def test_reference_batches_require_one_epoch_and_a_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for method, options in [
+                ("sft", []),
+                ("dpo", ["--epochs", "2"]),
+                ("dpo", ["--preference-loss", "simpo"]),
+            ]:
+                with self.subTest(method=method, options=options), self.assertRaises(ValueError):
+                    train(
+                        arguments(
+                            Path(tmp), method, [PAIR], "--reference-batching", "optimizer", *options
+                        )
+                    )
+
     def test_guard_requires_pair_rpo(self):
         with tempfile.TemporaryDirectory() as tmp:
             for method, rows, flags in (
@@ -870,7 +884,10 @@ class TrainerSmoke(unittest.TestCase):
     def test_guard_resume_keeps_frozen_token_scores_and_training_counts(self):
         self.check_resume("rpo", guard="shifted")
 
-    def check_resume(self, objective, guard=None):
+    def test_optimizer_reference_cache_survives_restart(self):
+        self.check_resume("rpo", guard="edits", matched=True)
+
+    def check_resume(self, objective, guard=None, matched=False):
         from codeforge.experiment import experiment
         from codeforge.io import dump
         from codeforge.training.checkpoint import Checkpoint
@@ -879,6 +896,8 @@ class TrainerSmoke(unittest.TestCase):
         work.mkdir()
         for method, row in (("sft", REPAIR), ("dpo", PAIR)):
             rows = [dict(row, target=f"print({i})") for i in [2, 4, 5, 8, 11]]
+            if matched and method == "dpo":
+                rows.extend(dict(row, target=f"print({i})") for i in (14, 15, 16, 17))
             dump(work / (method + ".jsonl"), rows, lines=True)
         options = dict(batch=2, epochs=2, checkpoint_every=2, micro_batch_tokens=1600)
         stages = [
@@ -887,6 +906,8 @@ class TrainerSmoke(unittest.TestCase):
         ]
         if guard:
             stages[-1]["rpo_token_guard"] = guard
+        if matched:
+            stages[-1].update(epochs=1, reference_batching="optimizer")
         config = dict(version=1, mode="live", device="cpu", model="..", stages=stages)
         reference = work / "reference.json"
         run = work / "run.json"
@@ -926,12 +947,51 @@ class TrainerSmoke(unittest.TestCase):
                 json.loads((work / key / folder / "training.json").read_text())
                 for key in ("full", "partial")
             ]
-            self.assertEqual(saved[0]["steps"], 6)
+            if matched and method == "dpo":
+                self.assertEqual(saved[0]["options"]["reference_batching"], "optimizer")
+                self.assertEqual(saved[0]["history"][0]["guard_active"], 0)
+                self.assertEqual(saved[0]["steps"], 5)
+            else:
+                self.assertEqual(saved[0]["steps"], 6)
             self.assertEqual(saved[0]["history"], saved[1]["history"])
             if guard and method == "dpo":
                 self.assertEqual(saved[0]["token_guard"], saved[1]["token_guard"])
                 self.assertEqual(saved[0]["options"]["rpo_token_guard"], guard)
             self.assertEqual(saved[0]["adapter_sha256"], saved[1]["adapter_sha256"])
+
+    def test_frozen_batches_replay_row_order_and_rank_assignment(self):
+        import random
+
+        from codeforge.training import batching, engine
+        from codeforge.training.parallel import Replicas
+
+        data = [
+            dict(prefix=[1] * w, target=[2], rejected=[3], row=i)
+            for i, w in enumerate([3, 7, 1, 4, 8, 2, 3, 9, 4])
+        ]
+        args = argparse.Namespace(
+            seed=17, reference_batching="optimizer", batch=4, micro_batch_tokens=24
+        )
+        original = list(range(9))
+        shuffled = list(data)
+        random.Random(17).shuffle(shuffled)
+        for rank in range(3):
+            replicas = Replicas(rank, 3)
+            expected = []
+            observed = []
+            for start in range(0, len(data), 4):
+                part = replicas.local(shuffled[start : start + 4])
+                expected.extend([[r["row"] for r in group] for group in batching.groups(part, 24)])
+
+            def collect(_, rows, budget):
+                return [[r["row"] for r in group] for group in batching.groups(rows, budget)]
+
+            with patch.object(engine, "_references", side_effect=collect) as calls:
+                engine._cache_references(None, data, args, replicas)
+            for call in calls.call_args_list:
+                observed.extend(collect(*call.args))
+            self.assertEqual(expected, observed)
+            self.assertEqual([r["row"] for r in data], original)
 
     def test_guarded_rpo_gradients_and_counts(self):
         import torch
@@ -1453,7 +1513,8 @@ class TrainerSmoke(unittest.TestCase):
         import torch
         from safetensors.torch import load_file
 
-        for objective in ("sft", "rpo", "dpop", "guarded"):
+        for objective in ("sft", "rpo", "dpop", "guarded", "matched"):
+            guarded = objective in ("guarded", "matched")
             method = "sft" if objective == "sft" else "dpo"
             rows = [
                 FIRST,
@@ -1470,13 +1531,16 @@ class TrainerSmoke(unittest.TestCase):
                 "--epochs",
                 "2",
             ]
+            if objective == "matched":
+                flags[-1] = "1"
+                flags += ["--reference-batching", "optimizer"]
             # Match unpadded calls at the DPOP hinge. The other cases also test grouping.
             if objective != "dpop":
                 flags += ["--micro-batch-tokens", "4096"]
             if method == "dpo":
-                loss = "rpo" if objective == "guarded" else objective
+                loss = "rpo" if guarded else objective
                 flags += ["--preference-loss", loss, "--deterministic"]
-                if objective == "guarded":
+                if guarded:
                     flags += ["--rpo-token-guard", "edits"]
                 if objective == "rpo":
                     flags += ["--rpo-anchor", "problem"]
@@ -1486,7 +1550,7 @@ class TrainerSmoke(unittest.TestCase):
                 opts = arguments(self.root, method, rows, *flags, "--devices", str(devices))
                 opts.out = self.root / f"{objective}-{devices}"
                 record = train(opts)
-                self.assertEqual(record["steps"], 4)
+                self.assertEqual(record["steps"], 2 if objective == "matched" else 4)
                 self.assertEqual(record["out"], str(opts.out))
                 info = json.loads((opts.out / "training.json").read_text(encoding="utf8"))
                 weights = load_file(str(opts.out / "adapter_model.safetensors"))
@@ -1498,7 +1562,7 @@ class TrainerSmoke(unittest.TestCase):
             (before, a), (after, b) = results
             self.assertEqual(before["normalized_rows_sha256"], after["normalized_rows_sha256"])
             self.assertEqual(before.get("pair_tokens_sha256"), after.get("pair_tokens_sha256"))
-            if objective == "guarded":
+            if guarded:
                 self.assertEqual(before["token_guard"], after["token_guard"])
             for x, y in zip(before["history"], after["history"]):
                 self.assertAlmostEqual(x["loss"], y["loss"], delta=5e-5)

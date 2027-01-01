@@ -120,6 +120,22 @@ For a single stage use `--method dpo --preference-loss rpo --rpo-token-guard edi
 
 A different implementation can change many tokens without changing behavior. The `edits` positions identify textual differences, and can include formatting or renaming. See the [experimental protocol](../recipes/codeforge-coder-3b/results/edits/protocol.md) for alignment details and comparison rules. In `training.json` look at `token_guard.active / token_guard.observed` for the fraction exceeding the tolerance immediately before their updates. This measures the penalty during training. Evaluate actual passes separately.
 
+## Match reference and policy batches
+
+With BF16, the same frozen model can assign slightly different scores to the same token when neighboring examples or padding change. A small difference matters near a hinge threshold. The default reference pass groups rows across the full dataset for throughput. To use the same grouping for the parent and policy in one epoch, add `--reference-batching optimizer` to `codeforge train`, or put `"reference_batching": "optimizer"` in a DPO stage. This applies to DPO, DPO-Positive and RPO, including RPO with the token penalty. SimPO has no frozen parent.
+
+Before the first update the trainer reproduces the seeded shuffle, rank assignment and microbatch partition. It caches only the scores each rank will need. Resuming from a checkpoint rebuilds them from the original parent. This option is limited to one epoch because a new shuffle changes batch membership. It may increase reference time. Repeating a shape does not guarantee identical results across devices, kernels or software versions.
+
+For a numerical check with the `coder-3b` profile, keep the parent unchanged and compare global and optimizer-shaped reference passes against the same shuffled policy pass. The command reads local training pairs, never runs candidate programs and saves counts and costs by batch. It requires the original 3B environment, PEFT 0.18.1 and BF16 CUDA.
+
+```bash
+CUBLAS_WORKSPACE_CONFIG=:4096:8 python examples/calibrate_token_guard.py \
+  --model "$BASE" --adapter "$SFT" --data "$PAIRS" \
+  --batch 16 --micro-batch-tokens 2560 --seed 17 --out runs/calibration.json
+```
+
+An active position in this check measures a numerical difference before learning. It cannot be subtracted from post-update activations to estimate a true effect. See the [matched comparison](../recipes/codeforge-coder-3b/results/matched/protocol.md) for the controls.
+
 ## Add real failed retries
 
 Use [collected, judged attempts](collection.md) for training tasks only. `base`, `student` and `teacher` take first-only verdicts. The student and teacher inputs are optional. `retries` contains both the original first verdict and the real repair. Only one witnessed retry per initial program is supported. Files can be sharded by task. Use the same training cases as the historical audit and the local 3B tokenizer.

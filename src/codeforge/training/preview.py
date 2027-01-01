@@ -95,6 +95,8 @@ def plan(args, rows, *, encoding=None):
     }
     if getattr(args, "rpo_token_guard", None):
         result["rpo_token_guard"] = args.rpo_token_guard
+    if getattr(args, "reference_batching", None):
+        result["reference_batching"] = args.reference_batching
     if getattr(args, "deterministic", False):
         result["deterministic"] = True
     if args.method == "grpo":

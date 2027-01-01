@@ -34,6 +34,7 @@ _METHOD_FIELDS = {
         "dpop_lambda",
         "rpo_anchor",
         "rpo_token_guard",
+        "reference_batching",
     },
     "grpo": {"samples", "max_new_tokens", "temperature"},
 }
@@ -212,6 +213,8 @@ def _stages(config, root):
                 stage.get("rpo_anchor"),
                 stage.get("dpop_lambda"),
                 stage.get("rpo_token_guard"),
+                stage.get("reference_batching"),
+                stage.get("epochs", 1),
             )
         if "sft_context" in stage:
             _choice(stage["sft_context"], SFT_CONTEXTS, "sft_context")

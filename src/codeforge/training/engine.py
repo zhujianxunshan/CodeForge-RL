@@ -280,6 +280,25 @@ def _references(model, data, budget):
             row["reference_chosen"] = chosen
 
 
+def _cache_references(model, data, args, replicas):
+    """Compute reference values before fitting, including when resuming a run."""
+    budget = args.micro_batch_tokens
+    if getattr(args, "reference_batching", None) == "optimizer":
+        # Reproduce the single epoch's shuffle without advancing the training RNG.
+        # Keep the original dictionaries so the assigned replica can reuse its scores.
+        order = list(data)
+        random.Random(args.seed).shuffle(order)
+        for start in range(0, len(order), args.batch):
+            batch = order[start : start + args.batch]
+            local = replicas.local(batch) if replicas else batch
+            if local:
+                _references(model, local, budget)
+    elif replicas:
+        replicas.references(model, data, budget, _references)
+    else:
+        _references(model, data, budget)
+
+
 def _main_term(model, group, args, scales):
     """Return a sum. Divide by the original optimizer batch size before backward."""
     if len(group) == 1:
@@ -485,6 +504,8 @@ def _manifest(args, rows, tasks, model, judge):
         options["micro_batch_tokens"] = args.micro_batch_tokens
     if args.method == "dpo":
         options["preference_loss"] = args.preference_loss
+        if getattr(args, "reference_batching", None):
+            options["reference_batching"] = args.reference_batching
         if args.preference_loss == "rpo":
             options["rpo_alpha"] = args.rpo_alpha
             options["rpo_anchor"] = getattr(args, "rpo_anchor", None) or "pair"
@@ -639,10 +660,7 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
     if args.method == "dpo" and args.preference_loss != "simpo":
         # Score before any updates, including when continuing an existing adapter.
         with torch.no_grad():
-            if replicas:
-                replicas.references(model, data, args.micro_batch_tokens, _references)
-            else:
-                _references(model, data, args.micro_batch_tokens)
+            _cache_references(model, data, args, replicas)
 
     optimizer = torch.optim.AdamW(params, lr=args.lr, **optimizer_options(args))
     rng = random.Random(args.seed)
