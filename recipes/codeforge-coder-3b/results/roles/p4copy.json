@@ -1,0 +1,322 @@
+{
+  "bootstrap": {
+    "ci95_pp": {
+      "final": [
+        -3.4487741678293795,
+        1.4056224899598393
+      ],
+      "first": [
+        0.0,
+        0.0
+      ],
+      "first_timeouts": [
+        0.0,
+        0.0
+      ],
+      "fixed": [
+        -3.828828828828829,
+        5.128205128205129
+      ],
+      "fixed_copies": [
+        -16.666666666666668,
+        -6.971246532186022
+      ],
+      "fixed_timeouts": [
+        0.20833333333333334,
+        8.061002178649238
+      ],
+      "repair_gain_gap": [
+        -6.188596519688956,
+        2.5251900450946683
+      ],
+      "solver_copies": [
+        -28.26615812373743,
+        -16.20228235880675
+      ],
+      "solver_repair": [
+        -4.40771349862259,
+        1.837270341207349
+      ],
+      "solver_timeouts": [
+        -1.9851527451399273,
+        4.9504950495049505
+      ]
+    },
+    "draws": 10000,
+    "groups": 144,
+    "groups_with_fixed_errors": 124,
+    "groups_with_solver_errors": 120,
+    "seed": 17,
+    "unit": "group",
+    "usable_draws": {
+      "final": 10000,
+      "first": 10000,
+      "first_timeouts": 10000,
+      "fixed": 10000,
+      "fixed_copies": 10000,
+      "fixed_timeouts": 10000,
+      "repair_gain_gap": 10000,
+      "solver_copies": 10000,
+      "solver_repair": 10000,
+      "solver_timeouts": 10000
+    }
+  },
+  "distinct_policies": {
+    "baseline": 3,
+    "current": 3
+  },
+  "pooled": {
+    "attempts": 528,
+    "baseline": {
+      "final": 114,
+      "first": 93,
+      "first_timeouts": 48,
+      "fixed": 33,
+      "fixed_copies": 52,
+      "fixed_timeouts": 32,
+      "solver_copies": 91,
+      "solver_repair": 21,
+      "solver_timeouts": 31
+    },
+    "current": {
+      "final": 109,
+      "first": 93,
+      "first_timeouts": 48,
+      "fixed": 36,
+      "fixed_copies": 0,
+      "fixed_timeouts": 50,
+      "solver_copies": 0,
+      "solver_repair": 16,
+      "solver_timeouts": 37
+    },
+    "delta_pp": {
+      "final": -0.946969696969697,
+      "first": 0.0,
+      "first_timeouts": 0.0,
+      "fixed": 0.6711409395973155,
+      "fixed_copies": -11.6331096196868,
+      "fixed_timeouts": 4.026845637583893,
+      "solver_copies": -22.033898305084747,
+      "solver_repair": -1.2106537530266344,
+      "solver_timeouts": 1.4527845036319613
+    },
+    "fixed_errors": 447,
+    "gained": {
+      "final": 11,
+      "first": 0,
+      "first_timeouts": 0,
+      "fixed": 22,
+      "fixed_copies": 0,
+      "fixed_timeouts": 28,
+      "solver_copies": 0,
+      "solver_repair": 11,
+      "solver_timeouts": 18
+    },
+    "lost": {
+      "final": 16,
+      "first": 0,
+      "first_timeouts": 0,
+      "fixed": 19,
+      "fixed_copies": 52,
+      "fixed_timeouts": 10,
+      "solver_copies": 91,
+      "solver_repair": 16,
+      "solver_timeouts": 12
+    },
+    "repair_gain_gap_pp": -1.88179469262395,
+    "solver_errors": 413
+  },
+  "runs": [
+    {
+      "attempts": 176,
+      "baseline": {
+        "final": 38,
+        "first": 31,
+        "first_timeouts": 15,
+        "fixed": 10,
+        "fixed_copies": 17,
+        "fixed_timeouts": 11,
+        "solver_copies": 25,
+        "solver_repair": 7,
+        "solver_timeouts": 8
+      },
+      "current": {
+        "final": 35,
+        "first": 31,
+        "first_timeouts": 15,
+        "fixed": 9,
+        "fixed_copies": 0,
+        "fixed_timeouts": 17,
+        "solver_copies": 0,
+        "solver_repair": 4,
+        "solver_timeouts": 13
+      },
+      "delta_pp": {
+        "final": -1.7045454545454546,
+        "first": 0.0,
+        "first_timeouts": 0.0,
+        "fixed": -0.6711409395973155,
+        "fixed_copies": -11.409395973154362,
+        "fixed_timeouts": 4.026845637583893,
+        "solver_copies": -17.985611510791365,
+        "solver_repair": -2.158273381294964,
+        "solver_timeouts": 3.597122302158273
+      },
+      "fixed_errors": 149,
+      "gained": {
+        "final": 4,
+        "first": 0,
+        "first_timeouts": 0,
+        "fixed": 6,
+        "fixed_copies": 0,
+        "fixed_timeouts": 10,
+        "solver_copies": 0,
+        "solver_repair": 4,
+        "solver_timeouts": 7
+      },
+      "lost": {
+        "final": 7,
+        "first": 0,
+        "first_timeouts": 0,
+        "fixed": 7,
+        "fixed_copies": 17,
+        "fixed_timeouts": 4,
+        "solver_copies": 25,
+        "solver_repair": 7,
+        "solver_timeouts": 2
+      },
+      "repair_gain_gap_pp": -1.4871324416976486,
+      "solver_errors": 139,
+      "training_seed": 17
+    },
+    {
+      "attempts": 176,
+      "baseline": {
+        "final": 37,
+        "first": 31,
+        "first_timeouts": 16,
+        "fixed": 12,
+        "fixed_copies": 18,
+        "fixed_timeouts": 11,
+        "solver_copies": 36,
+        "solver_repair": 6,
+        "solver_timeouts": 11
+      },
+      "current": {
+        "final": 37,
+        "first": 31,
+        "first_timeouts": 16,
+        "fixed": 13,
+        "fixed_copies": 0,
+        "fixed_timeouts": 18,
+        "solver_copies": 0,
+        "solver_repair": 6,
+        "solver_timeouts": 13
+      },
+      "delta_pp": {
+        "final": 0.0,
+        "first": 0.0,
+        "first_timeouts": 0.0,
+        "fixed": 0.6711409395973155,
+        "fixed_copies": -12.080536912751677,
+        "fixed_timeouts": 4.697986577181208,
+        "solver_copies": -26.470588235294116,
+        "solver_repair": 0.0,
+        "solver_timeouts": 1.4705882352941178
+      },
+      "fixed_errors": 149,
+      "gained": {
+        "final": 4,
+        "first": 0,
+        "first_timeouts": 0,
+        "fixed": 7,
+        "fixed_copies": 0,
+        "fixed_timeouts": 11,
+        "solver_copies": 0,
+        "solver_repair": 4,
+        "solver_timeouts": 8
+      },
+      "lost": {
+        "final": 4,
+        "first": 0,
+        "first_timeouts": 0,
+        "fixed": 6,
+        "fixed_copies": 18,
+        "fixed_timeouts": 4,
+        "solver_copies": 36,
+        "solver_repair": 4,
+        "solver_timeouts": 6
+      },
+      "repair_gain_gap_pp": -0.6711409395973155,
+      "solver_errors": 136,
+      "training_seed": 29
+    },
+    {
+      "attempts": 176,
+      "baseline": {
+        "final": 39,
+        "first": 31,
+        "first_timeouts": 17,
+        "fixed": 11,
+        "fixed_copies": 17,
+        "fixed_timeouts": 10,
+        "solver_copies": 30,
+        "solver_repair": 8,
+        "solver_timeouts": 12
+      },
+      "current": {
+        "final": 37,
+        "first": 31,
+        "first_timeouts": 17,
+        "fixed": 14,
+        "fixed_copies": 0,
+        "fixed_timeouts": 15,
+        "solver_copies": 0,
+        "solver_repair": 6,
+        "solver_timeouts": 11
+      },
+      "delta_pp": {
+        "final": -1.1363636363636365,
+        "first": 0.0,
+        "first_timeouts": 0.0,
+        "fixed": 2.0134228187919465,
+        "fixed_copies": -11.409395973154362,
+        "fixed_timeouts": 3.3557046979865772,
+        "solver_copies": -21.73913043478261,
+        "solver_repair": -1.4492753623188406,
+        "solver_timeouts": -0.7246376811594203
+      },
+      "fixed_errors": 149,
+      "gained": {
+        "final": 3,
+        "first": 0,
+        "first_timeouts": 0,
+        "fixed": 9,
+        "fixed_copies": 0,
+        "fixed_timeouts": 7,
+        "solver_copies": 0,
+        "solver_repair": 3,
+        "solver_timeouts": 3
+      },
+      "lost": {
+        "final": 5,
+        "first": 0,
+        "first_timeouts": 0,
+        "fixed": 6,
+        "fixed_copies": 17,
+        "fixed_timeouts": 2,
+        "solver_copies": 30,
+        "solver_repair": 5,
+        "solver_timeouts": 4
+      },
+      "repair_gain_gap_pp": -3.4626981811107873,
+      "solver_errors": 138,
+      "training_seed": 43
+    }
+  ],
+  "split": "dev",
+  "strategy": "repair",
+  "tasks": 176,
+  "trials_per_task": 1,
+  "version": 1
+}
