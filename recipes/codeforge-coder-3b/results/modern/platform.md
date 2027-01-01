@@ -1,0 +1,11 @@
+# Numerical portability check before allowing 4B continuations on a second runtime
+
+This is an engineering check with two synthetic prompts. It cannot select a checkpoint or change the 176-problem protocol. The same starting weights, dependencies, GPU family and driver were verified on both platforms. The system interpreters differ (Python 3.10.12 and 3.14.4). A deterministic training operator flag was not used for the 4B study.
+
+The first official checkpoint rerun on the second platform had identical unpadded inputs, two repeated generations, and generation digests across platforms. An additional strict local gate for the two losses and initial gradient norm (absolute difference < 0.00001 for each scalar) failed. Original / repeat initial losses were 0.5768153667 / 0.5732698441. Losses one update later were 0.5346376896 / 0.5277041197. This remains recorded as a failed numerical match. No development outcomes for these models have been measured.
+
+## Additional checks fixed before repeats
+
+- On the second platform, run two further official probes, each with an empty private cache. Run three such probes for the community checkpoint if available. Always retain all probes. Report min and max of each scalar and per-probe digests. Even similar spread does not establish a cause or numerical equivalence.
+- Preserve the existing strict numerical check and report it separately from functional portability. To use this runtime, all input and software identities must match the first platform. Require correct trainable size and layer count, two nonempty and repeatable generations per probe, identical synthetic outputs across probes and platforms, finite positive gradient norm and a lower finite loss after the first update in every probe. A differing generation needs a separate investigation.
+- Do not mix the three continuation objectives for one parent across platforms if avoidable. Compare only weights trained from the exact registered SFT file. Do not silently replace existing generation files or select by outcomes. Treat any cross-platform comparisons as exploratory and report the runtime split. If the original platform is available, retain the original placement and report this check as a separate diagnostic.
