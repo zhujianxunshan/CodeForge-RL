@@ -227,6 +227,8 @@ For example, a change in chosen/rejected means from −1/−2 to −1.5/−3 wid
 
 The reference check matches the base weights, input order, token sequences, profile, token limits, device type, dtype and package versions. A checksum detects accidental edits. `scores.json` contains numeric token counts and log probability sums in input order, so treat it as private. The summary does not include prompts or programs. Tiny floating-point changes can flip the sign of a near-tie.
 
+In the [3B scoring example](../recipes/codeforge-coder-3b/results/likelihood/README.md), DPO increased the chosen-minus-rejected gap by 0.06123 per answer token on problem-only prompts. The chosen score fell by 0.04419 and the rejected score fell by 0.10542. The report separates the two changes for four training methods and two prompt types.
+
 ## Compare multiple training seeds
 
 Suppose you trained DPO and RPO from the same parent three times. Use one `--pair` for each training seed. Each argument triple gives the training seed, the baseline file and the candidate file, in that order. Each file contains a complete set of judged trajectories with its `.meta.json` sidecar. The example uses local paths to your own results.

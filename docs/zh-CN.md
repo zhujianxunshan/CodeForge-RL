@@ -210,6 +210,8 @@ codeforge run --model models/Qwen2.5-Coder-3B-Instruct --profile coder-3b \
 
 `change.task_mean` 先对同题的多个偏好对求平均，再对题目求平均。`chosen_per_token` 和 `rejected_per_token` 分别表示两种答案的平均对数概率变化。`margin_up_chosen_down` 统计每个 token 的偏好差增大、正确答案分数同时变低的比例，分母包含所有样本。该命令不执行程序。模型能否答对新题，仍需用独立题目生成和判题。
 
+[3B 模型的实际打分结果](../recipes/codeforge-coder-3b/results/likelihood/zh-CN.md)也出现了这种情况。只给题面时，DPO 组的正例平均分下降 0.04419，负例下降 0.10542，分差反而增加 0.06123。报告同时列出了四种训练方法在题面和修复提示下的两侧得分。
+
 ### 比较多个训练种子
 
 每个 `--pair` 后依次填训练种子、基线判题文件、候选模型判题文件。保留对应的 `.meta.json`。下面用两次训练演示，固定推理参数，对比同一批开发题。`--seed` 只控制区间估计的随机抽样。

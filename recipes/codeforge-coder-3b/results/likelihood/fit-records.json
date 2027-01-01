@@ -1,0 +1,104 @@
+{
+  "audit": {
+    "additional": 31,
+    "inputs": "95359cd87a7b3321d5f5ffb02e85a1c378a5899efca1798dfa1fa54a834b74ac",
+    "lengths_sha256": "fde7ba40b84ea5eb6c9f4bf22df057ba7f928ba9976af22b3df8e4b9900f71d9",
+    "original": 2048,
+    "plan": "926adb6e741c1b6d04011b4cd14863b2b3b551c40f8fb9d51a29a25f069655a0",
+    "revision": "ceac7b52966545ac350a8b55a4358f25e4a1e40c",
+    "rows": 3423,
+    "selected": 1696,
+    "tasks": 471,
+    "tokens": "c8b4fc372c95fe4a4cd106f0d2e5572edfac25b3d7e347cd7eb13bcfde7819a9",
+    "tokens_per_answer": {
+      "rejected": 400988,
+      "target": 397313
+    },
+    "training_tasks": 440,
+    "verified": 1840
+  },
+  "measurements": {
+    "dpo17": {
+      "digest": "e2730c788ab42dc3d900df5a1610eb2369211279d12fcccb2a597ac472873e16",
+      "seconds": 305,
+      "weights": "e35e15611f2622e0ccab8a41b5d07524fd5298ef1732aa99b6d13fd1e744c0d2"
+    },
+    "dpo29": {
+      "digest": "c714d5915bf07102d5fad476020b92a4e93b167b92c282b68c534fb23fdd2de6",
+      "seconds": 305,
+      "weights": "886c218ad5e3ad9ea56ebad5bf33bfd291ab0a350f03f3b6b9d5b9ea36b9a512"
+    },
+    "dpo43": {
+      "digest": "58e0bfa6dcb3434c4c5192f2e80ca4b895a0269419cc1d8ca73f07074e413ac8",
+      "seconds": 307,
+      "weights": "5cb1b3391e494fcedea5c4eb30555f984ee847b8dfb918750e5ac98934d8dea7"
+    },
+    "public17": {
+      "digest": "1d7c11b76619b11f12a7dc49c03faf1f2c0727b9f1f1b64756214d0b6785c087",
+      "seconds": 309,
+      "weights": "2917319131eeb79d8420bf0203bd83f4093bbf380e94e4d893a2cf7b0f2172c0"
+    },
+    "public29": {
+      "digest": "840745eb359293bb11e12fdfdf4020d30b0e02890bee10b5214934e988c2b282",
+      "seconds": 315,
+      "weights": "743a187037e44fa1c083fd416580d048196417d983b75c4d2849ddd3ce9981cf"
+    },
+    "public43": {
+      "digest": "ce8db7482f10106b577a9965ef8e27bb1c67259bed827dc1dd09c7c67bedf624",
+      "seconds": 308,
+      "weights": "6b4b0d3a0d6edc34c55df481369a5bb7f55dd74b71e7cdff1abe1c24884ffac5"
+    },
+    "rpo17": {
+      "digest": "f426dc166c6a1038bf1ec1465996e72bef91a7d4c946aef5ea2c52ff4c73868c",
+      "seconds": 306,
+      "weights": "3a40046197c92bf7f14b91097d5c4b4701415b8bf6fd69a66dcef706742dd9ba"
+    },
+    "rpo29": {
+      "digest": "7bea169492d871b6785fb69c538334eda635a86bb76b6120e413bf5a84457ea0",
+      "seconds": 299,
+      "weights": "89f1f114ad72faaf64fcef663981b9b8e497fea96f5f1813300204bbe7572cd9"
+    },
+    "rpo43": {
+      "digest": "57e511a69fa8a347317d785d8825d589a2f8992bddb312e8854b1d7a018d4e1a",
+      "seconds": 317,
+      "weights": "21a0f2df1a2359af64364b8547ecfcc6637abc1e297b8fe025e3ac211d4d7389"
+    },
+    "sft": {
+      "digest": "b230f074977ccd0f7a484fea6752570f9dce038954d8ab3ba81f3a649099dfdc",
+      "seconds": 301,
+      "weights": "3861693a2acd3cf8bf5e961f721aae0017fce8931e2a300dd5c2603159868e69"
+    },
+    "simpo17": {
+      "digest": "0799bed451793ea22fc80134905f0f68baa0ca4c5c8becf732e171defc99bebc",
+      "seconds": 309,
+      "weights": "114919727fb4ef1e3bf85771846c2e6c0bbbe662bfb6214f6b76e7b7bc266061"
+    },
+    "simpo29": {
+      "digest": "c1c91388f6b6561fe74db7a14d52c62102f0db5376a63ff9b5dc77b7b22339e8",
+      "seconds": 311,
+      "weights": "7341b0cecc8cfaf5c7dcfa0eeb7c56cf7c1820a11d58bc754d681c059719b31b"
+    },
+    "simpo43": {
+      "digest": "2d455bbe848e46f0f5a87678bf313bc1a11cc10c244bc4e5cd444c03593c4e28",
+      "seconds": 306,
+      "weights": "e55f2d0132ff21bd52124f809577fa9be128b237f6692efc2f19a12212d47114"
+    }
+  },
+  "settings": {
+    "base": "e6bbdc8225d2d703361b2c6f0113da79717b03d04e62eea5abbb5a6a48a9af4c",
+    "dependencies": {
+      "peft": "0.18.1",
+      "torch": "2.10.0",
+      "transformers": "4.57.6"
+    },
+    "device": "cuda",
+    "dtype": "torch.bfloat16",
+    "inputs": "95359cd87a7b3321d5f5ffb02e85a1c378a5899efca1798dfa1fa54a834b74ac",
+    "max_length": 3650,
+    "micro_batch_tokens": 2560,
+    "profile": "coder-3b",
+    "split": "train",
+    "tokens": "c8b4fc372c95fe4a4cd106f0d2e5572edfac25b3d7e347cd7eb13bcfde7819a9",
+    "version": "0.3.0"
+  }
+}
