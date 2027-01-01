@@ -4,14 +4,13 @@ import json
 import tempfile
 from pathlib import Path
 
+from codeforge import coder
 from codeforge.experiment import experiment
 from codeforge.io import dump
 
 
 def training_arguments(parser, batch):
-    parser.add_argument(
-        "--profile", choices=("default", "plain", "fenced", "coder-3b"), default="default"
-    )
+    parser.add_argument("--profile", choices=coder.PROFILES, default="default")
     parser.add_argument("--device", choices=("cpu", "cuda", "auto"), default="auto")
     parser.add_argument("--batch", type=int, default=batch, help="Global training rows per update")
     parser.add_argument(

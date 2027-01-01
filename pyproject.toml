@@ -18,6 +18,14 @@ parquet = ["pyarrow>=17"]
 config = ["PyYAML>=6,<7"]
 train = ["torch>=2.6,<3", "transformers>=4.53,<5", "peft>=0.16,<0.19", "accelerate>=1.6,<2", "safetensors>=0.5"]
 
+train-qwen35 = [
+    "torch>=2.6,<3",
+    "transformers==5.5.4",
+    "peft==0.19.1",
+    "accelerate>=1.6,<2",
+    "safetensors>=0.5",
+]
+
 [project.scripts]
 codeforge = "codeforge.cli:main"
 

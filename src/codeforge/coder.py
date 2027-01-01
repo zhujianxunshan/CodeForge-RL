@@ -1,4 +1,4 @@
-"""The original Qwen2.5-Coder-3B prompt format and decoding rules for dpo43."""
+"""Shared code prompts, fence handling and the original Qwen2.5-Coder-3B recipe."""
 
 from contextlib import contextmanager
 from functools import lru_cache
@@ -6,6 +6,15 @@ from functools import lru_cache
 OPENING = "```python\n"
 CLOSING = "```"
 END_IDS = (151645, 151643)
+PROFILES = ("default", "fenced", "plain", "coder-3b", "qwen35-direct")
+FENCED = ("fenced", "qwen35-direct")
+
+
+def check_direct_config(config):
+    """Keep the dense Qwen3.5 text recipe separate from the original 3B controls."""
+    if getattr(config, "model_type", None) not in ("qwen3_5", "qwen3_5_text"):
+        raise ValueError("qwen35-direct requires a dense Qwen3.5 model")
+    return getattr(config, "text_config", config)
 
 
 def check_model(tok, model):
@@ -69,10 +78,15 @@ def template(tok, row):
     return text + OPENING
 
 
-def fenced_prefix(tok, user_message):
+def fenced_prefix(tok, user_message, *, direct=False):
     """Use the same assistant opening at inference and in the training loss."""
     chat = [{"role": "user", "content": user_message}]
-    text = tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True)
+    options = {"enable_thinking": False} if direct else {}
+    text = tok.apply_chat_template(chat, tokenize=False, add_generation_prompt=True, **options)
+    if direct and not text.rstrip().endswith("<|im_start|>assistant\n<think>\n\n</think>"):
+        raise ValueError(
+            "qwen35-direct requires a chat template that closes the empty thinking block"
+        )
     return tok.encode(text + OPENING, add_special_tokens=False)
 
 

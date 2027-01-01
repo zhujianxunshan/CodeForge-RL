@@ -17,7 +17,7 @@ from torch.nn import functional as F
 from transformers import GenerationConfig
 
 from codeforge import __version__, coder
-from codeforge.generation import load_local
+from codeforge.generation import generation_options, load_local
 from codeforge.io import case_digest, digest, dump
 from codeforge.prompts import extract, plain_prefix, prompt
 from codeforge.rewards import Exchange
@@ -35,7 +35,13 @@ def load(args):
         raise RuntimeError("CUDA is unavailable")
     dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float32
     torch.manual_seed(args.seed)
-    tok, base = load_local(args.model, device, dtype, plain=args.profile == "plain")
+    tok, base = load_local(
+        args.model,
+        device,
+        dtype,
+        plain=args.profile == "plain",
+        direct=args.profile == "qwen35-direct",
+    )
     if args.profile == "coder-3b":
         coder.check_model(tok, base)
         if device == "cuda" and dtype != torch.bfloat16:
@@ -82,13 +88,16 @@ def load(args):
 def _prefix(tok, row, args):
     if args.profile == "coder-3b":
         prefix = tok.encode(coder.template(tok, row), add_special_tokens=False)
-    elif args.profile == "fenced":
-        prefix = coder.fenced_prefix(tok, prompt(row))
+    elif args.profile in coder.FENCED:
+        prefix = coder.fenced_prefix(tok, prompt(row), direct=args.profile == "qwen35-direct")
     elif args.profile == "plain":
         prefix = plain_prefix(tok, prompt(row))
     else:
         prefix = tok.apply_chat_template(
-            [{"role": "user", "content": prompt(row)}], tokenize=True, add_generation_prompt=True
+            [{"role": "user", "content": prompt(row)}],
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=False,
         )
     if not prefix:
         raise ValueError("Empty prompt")
@@ -106,7 +115,7 @@ def encode(tok, row, args):
 
     def answer(code):
         text = code if profile else code.rstrip()
-        if not profile and args.profile != "fenced":
+        if not profile and args.profile not in coder.FENCED:
             text = coder.OPENING + text
         ids = tok.encode(text + "\n```", add_special_tokens=False)
         if tok.eos_token_id in ids or (profile and tok.pad_token_id in ids):
@@ -345,7 +354,7 @@ def sample(model, tok, prefix, args):
     )
     ids = torch.tensor([prefix], device=model.device)
     options = {}
-    fenced = args.profile == "fenced"
+    fenced = args.profile in coder.FENCED
     if profile or fenced:
         from transformers import StoppingCriteriaList
 
@@ -362,7 +371,7 @@ def sample(model, tok, prefix, args):
         input_ids=ids,
         attention_mask=torch.ones_like(ids),
         generation_config=config,
-        use_model_defaults=False,
+        **generation_options(),
         **options,
     )
     responses = []
@@ -379,7 +388,7 @@ def _program(tok, answer, profile):
     if profile == "coder-3b":
         program, _ = coder.decode(tok, answer)
         return program or ""
-    if profile == "fenced":
+    if profile in coder.FENCED:
         response = coder.fenced_response(tok, answer)
     elif answer and answer[-1] == tok.eos_token_id:
         response = tok.decode(answer[:-1], skip_special_tokens=True)

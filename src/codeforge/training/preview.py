@@ -29,6 +29,8 @@ def load_encoding(args):
     tok = load_tokenizer(args.model, plain=args.profile == "plain")
     if args.profile == "coder-3b":
         coder.check_model(tok, SimpleNamespace(config=config))
+    if args.profile == "qwen35-direct":
+        config = coder.check_direct_config(config)
     return tok, getattr(config, "max_position_embeddings", None)
 
 

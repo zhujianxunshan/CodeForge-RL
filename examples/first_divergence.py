@@ -130,7 +130,13 @@ def probe(args):
         if p.is_file()
         and p.suffix in (".json", ".safetensors", ".txt", ".model", ".jinja", ".tiktoken")
     }
-    tok, model = load_local(args.model, args.device, dtype, plain=args.profile == "plain")
+    tok, model = load_local(
+        args.model,
+        args.device,
+        dtype,
+        plain=args.profile == "plain",
+        direct=args.profile == "qwen35-direct",
+    )
     if args.profile == "coder-3b":
         coder.check_model(tok, model)
     if args.adapter:
@@ -172,9 +178,7 @@ def main(argv=None):
     parser.add_argument(
         "--data", type=Path, action="append", required=True, help="Repair DPO JSONL"
     )
-    parser.add_argument(
-        "--profile", choices=("default", "fenced", "plain", "coder-3b"), default="default"
-    )
+    parser.add_argument("--profile", choices=coder.PROFILES, default="default")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     parser.add_argument("--max-length", type=int, default=3650)
     parser.add_argument(

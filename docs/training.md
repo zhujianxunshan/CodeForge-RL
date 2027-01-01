@@ -40,6 +40,8 @@ In a [3B check on one A100 host](../recipes/codeforge-coder-3b/results/generic/d
 
 ## Choose a model profile
 
+For dense Qwen3.5 snapshots, use the separate [direct-answer profile and training environment](qwen35.md). It checks the chat template before prefilling the Python fence and keeps generation settings independent of the checkpoint's sampling defaults.
+
 | Profile | Suitable model | Prompt |
 | --- | --- | --- |
 | `default` | Local instruction model with a chat template | User message rendered by the tokenizer |

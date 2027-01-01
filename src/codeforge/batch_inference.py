@@ -36,9 +36,7 @@ def arguments(commands):
         default=1,
         help="At most this many local replicas, one complete model per visible GPU or CPU worker",
     )
-    p.add_argument(
-        "--profile", choices=("default", "fenced", "plain", "coder-3b"), default="default"
-    )
+    p.add_argument("--profile", choices=coder.PROFILES, default="default")
     p.add_argument("--batch-size", type=int, default=8, help="Maximum programs per batch")
     p.add_argument(
         "--max-input-tokens", type=int, default=8192, help="Padded prompt tokens per batch"

@@ -9,6 +9,7 @@ from pathlib import Path
 from . import (
     __version__,
     batch_inference,
+    coder,
     import_data,
     import_training,
     overlap,
@@ -214,9 +215,9 @@ def configure():
         if name != "judge":
             p.add_argument(
                 "--profile",
-                choices=("default", "fenced", "plain", "coder-3b"),
+                choices=coder.PROFILES,
                 default="default",
-                help="Choose a chat prompt, prefilled Python fence, plain LM or original 3B recipe",
+                help="Chat, prefilled fence, plain LM, original 3B recipe or direct Qwen3.5 code",
             )
             p.add_argument("--model", type=Path, required=True, help="Local HF chat model")
             p.add_argument("--adapter", type=Path, help="Optional PEFT adapter directory")

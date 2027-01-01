@@ -3,6 +3,7 @@
 import math
 from pathlib import Path
 
+from .. import coder
 from . import token_guard
 
 SFT_CONTEXTS = ("repair", "problem", "balanced")
@@ -70,7 +71,7 @@ def add_arguments(parser):
     )
     parser.add_argument(
         "--profile",
-        choices=("default", "fenced", "plain", "coder-3b"),
+        choices=coder.PROFILES,
         default="default",
         help="Prompt and training profile. Use plain for a model without a chat template",
     )

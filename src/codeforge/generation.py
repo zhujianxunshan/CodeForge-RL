@@ -21,17 +21,55 @@ def load_tokenizer(path, *, plain=False):
     return tokenizer
 
 
-def load_local(path, device, dtype, *, plain=False):
+def load_local(path, device, dtype, *, plain=False, direct=False):
     """Share the tokenizer, weight format and Transformers API across stages."""
     from transformers import AutoModelForCausalLM, __version__
 
     tokenizer = load_tokenizer(path, plain=plain)
     # Transformers 4.56 renamed torch_dtype to dtype.
     param = "dtype" if tuple(map(int, __version__.split(".")[:2])) >= (4, 56) else "torch_dtype"
-    model = AutoModelForCausalLM.from_pretrained(
-        path, local_files_only=True, use_safetensors=True, trust_remote_code=False, **{param: dtype}
-    ).to(device)
-    return tokenizer, model
+    loader = AutoModelForCausalLM
+    options = {param: dtype}
+    if direct:
+        try:
+            from transformers import AutoConfig, Qwen3_5ForCausalLM
+        except ImportError as exc:
+            raise RuntimeError("Install the train-qwen35 extra in its own environment") from exc
+        config = AutoConfig.from_pretrained(path, local_files_only=True, trust_remote_code=False)
+        coder.check_direct_config(config)
+        loader = Qwen3_5ForCausalLM
+        options["output_loading_info"] = True
+    loaded = loader.from_pretrained(
+        path, local_files_only=True, use_safetensors=True, trust_remote_code=False, **options
+    )
+    if direct:
+        model, info = loaded
+        if any(
+            info.get(k)
+            for k in ("missing_keys", "mismatched_keys", "error_msgs", "conversion_errors")
+        ):
+            raise ValueError("Incomplete Qwen3.5 text checkpoint")
+        if any(
+            not k.startswith(("model.visual.", "mtp.")) for k in info.get("unexpected_keys", ())
+        ):
+            raise ValueError("Unexpected text weights in Qwen3.5 checkpoint")
+    else:
+        model = loaded
+    # Transformers 5 always fills unspecified generation parameters from this
+    # object. The model belongs to this loader, so discard checkpoint sampling
+    # defaults once, before PEFT wraps it. We supply EOS and padding explicitly.
+    if int(__version__.split(".")[0]) >= 5:
+        from transformers import GenerationConfig
+
+        model.generation_config = GenerationConfig()
+    return tokenizer, model.to(device)
+
+
+def generation_options():
+    """Version 5 removed the switch that bypasses the checkpoint defaults."""
+    from transformers import __version__
+
+    return {"use_model_defaults": False} if int(__version__.split(".")[0]) < 5 else {}
 
 
 class Generator(NamedTuple):
@@ -87,10 +125,12 @@ def load_generator(args):
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     elif device == "mps":
         dtype = torch.float16
-    plain = getattr(args, "profile", "default") == "plain"
-    tok, model = load_local(args.model, device, dtype, plain=plain)
-    profile = getattr(args, "profile", "default") == "coder-3b"
-    fenced = getattr(args, "profile", "default") == "fenced"
+    family = getattr(args, "profile", "default")
+    plain = family == "plain"
+    direct = family == "qwen35-direct"
+    tok, model = load_local(args.model, device, dtype, plain=plain, direct=direct)
+    profile = family == "coder-3b"
+    fenced = family in coder.FENCED
     if profile:
         coder.check_model(tok, model)
         if device == "cuda" and dtype != torch.bfloat16:
@@ -117,11 +157,13 @@ def load_generator(args):
     def encode(message):
         chat = [{"role": "user", "content": message}]
         if profile or fenced:
-            tokens = coder.fenced_prefix(tok, message)
+            tokens = coder.fenced_prefix(tok, message, direct=direct)
         elif plain:
             tokens = plain_prefix(tok, message)
         else:
-            tokens = tok.apply_chat_template(chat, tokenize=True, add_generation_prompt=True)
+            tokens = tok.apply_chat_template(
+                chat, tokenize=True, add_generation_prompt=True, return_dict=False
+            )
         if not tokens:
             raise ValueError("The tokenizer produced an empty prompt")
         if context and len(tokens) + args.max_new_tokens > context:
@@ -182,7 +224,7 @@ def load_generator(args):
                 input_ids=ids,
                 attention_mask=mask,
                 generation_config=config,
-                use_model_defaults=False,
+                **generation_options(),
                 **kwargs,
             )
         answers = output[:, width:].tolist()

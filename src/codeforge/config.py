@@ -5,6 +5,7 @@ import math
 import re
 from pathlib import Path
 
+from . import coder
 from .build import SFT_SOURCES
 from .io import RETRY_STRATEGIES, dump
 from .pairs import DPO_CONTEXTS
@@ -358,7 +359,7 @@ def load_config(path):
     _choice(config.setdefault("device", "auto"), ("auto", "cpu", "cuda"), "device")
     _choice(
         config.setdefault("profile", "default"),
-        ("default", "fenced", "plain", "coder-3b"),
+        coder.PROFILES,
         "profile",
     )
     _choice(ev.setdefault("strategy", "repair"), RETRY_STRATEGIES, "retry strategy")

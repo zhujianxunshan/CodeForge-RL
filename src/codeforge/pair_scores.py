@@ -26,9 +26,7 @@ def arguments(parser):
     parser.add_argument(
         "--tasks", type=Path, help="Optional local catalog for checking task identity"
     )
-    parser.add_argument(
-        "--profile", choices=("default", "fenced", "plain", "coder-3b"), default="default"
-    )
+    parser.add_argument("--profile", choices=coder.PROFILES, default="default")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--max-length", type=int, help="Limit for each prompt and answer together")
     parser.add_argument("--micro-batch-tokens", type=int, help="Optional padded token budget")
@@ -175,7 +173,13 @@ def _measure(args, rows):
         raise ValueError("coder-3b on CUDA requires BF16 support")
     weights = _adapter(args.adapter)
     model_digest = _base_digest(args)
-    tok, model = load_local(args.model, device, dtype, plain=args.profile == "plain")
+    tok, model = load_local(
+        args.model,
+        device,
+        dtype,
+        plain=args.profile == "plain",
+        direct=args.profile == "qwen35-direct",
+    )
     if profile:
         coder.check_model(tok, model)
     context = getattr(model.config, "max_position_embeddings", None)

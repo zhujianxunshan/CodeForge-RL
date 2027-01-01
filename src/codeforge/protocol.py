@@ -6,7 +6,7 @@ import math
 import re
 from pathlib import Path
 
-from . import __version__
+from . import __version__, coder
 from .io import RETRY_STRATEGIES, digest
 
 
@@ -104,10 +104,7 @@ def _validate(protocol):
             or not _adapter_hashes(decode.get("lora"))
             or decode["profile"]
             not in (
-                "default",
-                "fenced",
-                "plain",
-                "coder-3b",
+                *coder.PROFILES,
                 "coder-7b-teacher",
                 "coder-7b-reference",
             )
