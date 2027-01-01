@@ -228,6 +228,90 @@ class BatchCollection(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.prepare()
 
+    def test_diagnostics_preserve_programs_and_protocol(self):
+        self.prepare()
+        flags = ["--profile", "fenced", "--batch-size", 2, "--max-new-tokens", 8]
+
+        def emit(ids, seed, greedy, diagnostics=None):
+            if diagnostics is not None:
+                diagnostics.extend([[4, "fence"], [8, "limit"]])
+            return ["print(3)", ""]
+
+        self.batch.side_effect = emit
+        baseline = self.predict(*flags)
+        self.assertNotIn("diagnostics", baseline)
+        out = self.root / "comparison.jsonl"
+        observed = self.predict(*flags, "--diagnostics", target=out)
+        self.assertEqual(observed["invalid"], 2)
+        self.assertEqual(
+            observed["diagnostics"],
+            dict(
+                output_tokens=24,
+                invalid_tokens=16,
+                stops={"fence": 2, "limit": 2},
+                invalid_by_stop={"limit": 2},
+            ),
+        )
+        self.assertEqual(out.read_bytes(), self.first.read_bytes())
+        self.assertEqual(read_protocol(out), read_protocol(self.first))
+
+    def test_diagnostics_resume_and_tamper_detection(self):
+        self.prepare()
+        flags = ["--batch-size", 2, "--max-new-tokens", 5]
+
+        def emit(ids, seed, greedy, diagnostics):
+            if self.batch.call_count == 2:
+                raise RuntimeError("interrupted")
+            diagnostics.extend([[3, "eos"], [5, "eos"]])
+            return ["print(1)", "```python\nincomplete"]
+
+        self.batch.side_effect = emit
+        with self.assertRaisesRegex(RuntimeError, "interrupted"):
+            self.predict(*flags, "--diagnostics")
+        saved = Path(str(self.first) + ".partial") / "0.json"
+        original = saved.read_text()
+        with self.assertRaisesRegex(ValueError, "matching input"):
+            self.predict(*flags, "--resume")
+        for changed in ([[2, "eos"], [5, "eos"]], [[3, "eos"]], None):
+            saved.write_text(json.dumps(dict(json.loads(original), stops=changed)))
+            with self.assertRaises(ValueError):
+                self.predict(*flags, "--resume", "--diagnostics")
+        saved.write_text(original)
+        self.assertNotIn("incomplete", original)
+        result = self.predict(*flags, "--resume", "--diagnostics")
+        self.assertEqual(result["reused_batches"], 1)
+        self.assertEqual(
+            result["diagnostics"],
+            dict(output_tokens=16, invalid_tokens=10, stops={"eos": 4}, invalid_by_stop={"eos": 2}),
+        )
+
+    def test_diagnostics_reject_inconsistent_stops(self):
+        from codeforge.completion_stats import check
+
+        for value in (
+            False,
+            ["5", "limit"],
+            [True, "eos"],
+            [0, "eos"],
+            [5, "other"],
+            [1, "limit"],
+            [6, "eos"],
+            [1, "unknown"],
+            [4, "fence"],
+        ):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                check([value], 1, "default", 5)
+        check([[5, "eos"], [5, "fence"], [5, "limit"], [1, "other"]], 4, "qwen35-direct", 5)
+
+    def test_termination_ignores_padding_and_explicit_stops_win_ties(self):
+        from codeforge.completion_stats import termination
+
+        self.assertEqual(termination([3, 7, 7, 7], 0, (7,), 4), [2, "eos"])
+        self.assertEqual(termination([3, 4, 7, 7], 2, (7,), 4), [2, "fence"])
+        self.assertEqual(termination([3, 4, 7], 3, (6, 7), 3), [3, "eos"])
+        self.assertEqual(termination([3, 4, 5], 0, (6, 7), 3), [3, "limit"])
+        self.assertEqual(termination([3], 0, (6, 7), 3), [1, "other"])
+
     def test_interruption_preserves_batching_seeds_and_rejects_damage(self):
         self.prepare()
         self.batch.side_effect = [["print(2)", ""], RuntimeError("interrupted")]

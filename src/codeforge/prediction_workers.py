@@ -65,7 +65,7 @@ def _replica(rank, args, decode, items):
     ):
         raise ValueError("All prediction replicas must use the same weights, device type and dtype")
     for item in items:
-        _generate(model, item)
+        _generate(model, item, args)
 
 
 def _check(children):
@@ -94,7 +94,7 @@ def generate(args, model, decode, work):
             children.append(child)
         for item in groups[0]:
             _check(children)
-            _generate(model, item)
+            _generate(model, item, args)
         pending = {child.sentinel: child for child in children}
         while pending:
             for handle in wait(pending):

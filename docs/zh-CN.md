@@ -176,6 +176,11 @@ codeforge build-data --input complete.jsonl --out train
 
 判题机核对原始错误程序和反馈，只执行重试程序。开发集和测试集用 `evaluate` 做评估。批量预测中断后，保持模型、输入、参数和输出路径不变，追加 `--resume` 即可复用已完成的批次。显存紧张时可以减少 `--batch-size` 或 `--max-input-tokens`，改参数后换一个输出文件。对照实验应固定批次设置。[24 道训练题上的实测](../recipes/codeforge-coder-3b/results/generic/prediction.md)显示，即使采用贪心解码，改变批次也可能改变生成结果。[完整说明](batch-inference.md)
 
+给 `codeforge predict` 加上 `--diagnostics`，命令会汇总生成的 token 数和停止原因。`output_tokens` 统计所有生成，`invalid_tokens` 只统计没能提取出程序的输出。`stops` 和 `invalid_by_stop` 分别统计全部输出和无效输出的停止原因。只计到停止标记，排除输入和后续填充。恢复任务时保持这个选项不变，汇总会包含已恢复的批次。
+
+- `limit` 表示用完生成预算仍未出现停止标记。`eos` 和 `fence` 分别表示遇到结束符和代码块结尾，即使它们恰好出现在最后一个允许生成的位置。`other` 表示提前结束且没有识别到终止标记。
+- 比如 `qwen35-direct` 在代码块闭合前就生成了结束符，这一条会计入无效输出。成功提取出的程序也有可能运行失败。两者都要保留在评测分母中。若要增加生成上限，在开发集单独做对照并保持各组预算相同。
+
 ### 固定正确代码，只改变训练提示
 
 如果想知道模型是否过度依赖错误代码，先用 `build-data --sft-source repair` 导出一份通过测试的修复样本。用同一份文件从同一基座分别训练三次。`train --sft-context repair` 保留题面、错误代码和公开反馈，`problem` 只保留题面，`balanced` 将两种提示各分配一半，每道题内相差最多一条。三个设置都使用普通交叉熵，关闭编辑加权和复制惩罚。

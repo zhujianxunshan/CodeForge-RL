@@ -137,6 +137,10 @@ class DenseTextTest(unittest.TestCase):
             requests.append(encoded["prefix"])
         expected = net.batch(requests, 55)
         self.assertEqual(len(expected), 2)
+        stats = []
+        self.assertEqual(net.batch(requests, 55, diagnostics=stats), expected)
+        self.assertEqual(len(stats), 2)
+        self.assertTrue(all(0 < n <= 3 and stop in ("fence", "eos", "limit") for n, stop in stats))
         portable = self.root / "portable"
         exported = export_adapter(dpo.out, "local/tiny-qwen35", portable)
         self.assertEqual(exported["sha256"]["adapter_model.safetensors"], after["adapter_sha256"])

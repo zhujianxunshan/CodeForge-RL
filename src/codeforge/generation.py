@@ -6,7 +6,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from typing import NamedTuple
 
-from . import coder
+from . import coder, completion_stats
 from .prompts import plain_prefix
 
 
@@ -181,7 +181,7 @@ def load_generator(args):
         return tok.decode(answer[: answer.index(tok.eos_token_id)], skip_special_tokens=True)
 
     @torch.inference_mode()
-    def batch(sequences, seed, *, retry=False, greedy=False):
+    def batch(sequences, seed, *, retry=False, greedy=False, diagnostics=None):
         width = max(map(len, sequences))
         padding = [width - len(tokens) for tokens in sequences]
         ids = torch.tensor(
@@ -228,9 +228,19 @@ def load_generator(args):
                 **kwargs,
             )
         answers = output[:, width:].tolist()
+        if fenced or (profile and diagnostics is not None):
+            ends = stop.done.tolist()
+        if diagnostics is not None:
+            if not (profile or fenced):
+                ends = [0] * len(answers)
+            end_ids = coder.END_IDS if profile else (tok.eos_token_id,)
+            diagnostics.extend(
+                completion_stats.termination(a, end, end_ids, args.max_new_tokens)
+                for a, end in zip(answers, ends)
+            )
         if fenced:
             # Do not decode generated padding for rows which stopped at the fence.
-            answers = [a[:n] if n else a for a, n in zip(answers, stop.done.tolist())]
+            answers = [a[:n] if n else a for a, n in zip(answers, ends)]
         return [decode(answer) for answer in answers]
 
     return Generator(encode, batch, device, str(dtype))

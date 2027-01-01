@@ -35,6 +35,21 @@ The example collects a greedy first program and two samples per training problem
 
 The default profile uses a chat template. Use `--profile plain` for a base model without chat roles or `--profile coder-3b` for the original Qwen recipe. If a chat model frequently adds commentary, [`--profile fenced`](training.md#choose-a-model-profile) starts the code block for it. An optional `--adapter DIR` loads one local LoRA. The command defaults to CUDA. Use `--device cpu` for a small model.
 
+### Diagnose missing programs
+
+Add `--diagnostics` to `codeforge predict` for aggregate counters in the command's JSON output. Keep this flag unchanged on resume. The prediction JSONL and protocol contain the same fields with or without it. The counters include batches restored from the journal. They exclude prompts and post-stop padding. Each stop token counts toward the generated length.
+
+| Field under `diagnostics` | Interpretation |
+| --- | --- |
+| `output_tokens` | New tokens across all requests, including invalid responses |
+| `invalid_tokens` | New tokens from responses that yielded no program |
+| `stops` | Number of completions per stop reason |
+| `invalid_by_stop` | Number yielding no extracted program, grouped by the same stop reason |
+
+`limit` means the generation used its entire budget without a stop marker. `eos` and `fence` mean an end token or a code fence ended generation, even on the last allowed token. `other` is a shorter output without a recognized stop. Counts omit absent categories. A stop reason alone cannot tell you whether the program was correct. For example, `qwen35-direct` may generate EOS before closing its Python fence. That response yields no program. A complete fence may also contain malformed Python that goes on to fail in the judge.
+
+If `invalid_by_stop.limit` is high, check output length on development problems before increasing the budget. Keep matched budgets for every model in a comparison. A new budget is a separate experiment. Missing output stays in the original denominator.
+
 ### Use multiple GPUs on one host
 
 Run one launcher on the devices assigned to your job. For four visible GPUs, add `--devices 4`. Each process loads its own copy of the base and optional adapter. The full model and one batch must fit on each GPU. Allow host memory for the concurrent loads.

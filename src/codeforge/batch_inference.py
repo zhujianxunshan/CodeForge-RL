@@ -3,12 +3,12 @@
 import json
 import math
 import os
-from argparse import Namespace
+from argparse import SUPPRESS, Namespace
 from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import __version__, coder, function_tasks
+from . import __version__, coder, completion_stats, function_tasks
 from .io import check_trials, digest, dump, identities, load_tasks, read_jsonl, validate
 from .pipeline import _checkpoint, _publish_rows, _recover_metadata, eligible, identity
 from .prompts import extract, prompt
@@ -48,6 +48,12 @@ def arguments(commands):
     p.add_argument("--seed", type=int, default=17)
     p.add_argument("--out", type=Path, required=True, help="New program JSONL for the judge")
     p.add_argument("--resume", action="store_true", help="Reuse verified complete batches")
+    p.add_argument(
+        "--diagnostics",
+        action="store_true",
+        default=SUPPRESS,
+        help="Count generated tokens and stop reasons, including rejected completions",
+    )
 
 
 def _validate_requests(rows):
@@ -195,17 +201,25 @@ def _extract(text):
         return ""
 
 
-def _read_batch(path, part):
+def _read_batch(path, part, args):
     record = json.loads(path.read_text(encoding="utf-8"))
     answers = record.get("answers") if isinstance(record, dict) else None
     if (
         not isinstance(answers, list)
         or len(answers) != len(part)
         or any(not isinstance(a, str) for a in answers)
-        or record.get("sha256") != digest([part, answers])
     ):
         raise ValueError(f"Corrupted prediction batch at {path}")
-    return answers
+    evidence = [part, answers]
+    stops = record.get("stops")
+    if getattr(args, "diagnostics", False):
+        completion_stats.check(stops, len(part), args.profile, args.max_new_tokens)
+        evidence.append(stops)
+    elif "stops" in record:
+        raise ValueError("Unexpected prediction diagnostics")
+    if record.get("sha256") != digest(evidence):
+        raise ValueError(f"Corrupted prediction batch at {path}")
+    return answers, stops
 
 
 def _pending(args, jobs, tokens, plan, retry, directory):
@@ -213,7 +227,7 @@ def _pending(args, jobs, tokens, plan, retry, directory):
     for index, part in enumerate(plan):
         path = directory / f"{index}.json"
         if path.is_file():
-            _read_batch(path, part)
+            _read_batch(path, part, args)
             continue
         trial = jobs[part[0]]["trial"]
         seed = int(
@@ -225,16 +239,24 @@ def _pending(args, jobs, tokens, plan, retry, directory):
         yield path, part, [tokens[i] for i in part], seed, args.greedy_first and trial == 0
 
 
-def _generate(model, work):
+def _generate(model, work, args=None):
     path, part, sequences, seed, greedy = work
-    output = model.batch(sequences, seed, greedy=greedy)
+    options = {"diagnostics": []} if getattr(args, "diagnostics", False) else {}
+    output = model.batch(sequences, seed, greedy=greedy, **options)
     if len(output) != len(part):
         raise ValueError("Expected one completion per request")
     answers = [_extract(x) for x in output]
     temp = path.with_suffix(".tmp")
     if temp.exists():
         temp.unlink()
-    dump(temp, dict(answers=answers, sha256=digest([part, answers])))
+    record = dict(answers=answers)
+    evidence = [part, answers]
+    if options:
+        stats = options["diagnostics"]
+        completion_stats.check(stats, len(part), args.profile, args.max_new_tokens)
+        record["stops"] = stats
+        evidence.append(stats)
+    dump(temp, dict(record, sha256=digest(evidence)))
     os.replace(temp, path)
 
 
@@ -286,16 +308,24 @@ def predict(args):
     work = list(_pending(args, jobs, tokens, plan, retry, directory))
     decode = protocol["retry_decode" if retry else "first_decode"]
     generate(args, model, decode, work)
+    field = "repair" if retry else "first"
+    records = [None] * len(jobs) if getattr(args, "diagnostics", False) else None
     for n, part in enumerate(plan):
-        answers = _read_batch(directory / f"{n}.json", part)
-        for i, answer in zip(part, answers):
-            jobs[i]["repair" if retry else "first"] = answer
+        answers, stops = _read_batch(directory / f"{n}.json", part, args)
+        for j, i in enumerate(part):
+            jobs[i][field] = answers[j]
+            if records is not None:
+                records[i] = stops[j]
     check_trials(jobs)
+    info = {}
+    if records is not None:
+        info["diagnostics"] = completion_stats.summarize(records, [r[field] for r in jobs])
     result = _publish_rows(args, jobs, protocol, directory, len(plan))
     return dict(
         result,
         batches=len(plan),
         reused_batches=len(plan) - len(work),
         active_replicas=min(args.devices, len(work)),
-        invalid=sum(not r["repair" if retry else "first"] for r in jobs),
+        invalid=sum(not r[field] for r in jobs),
+        **info,
     )

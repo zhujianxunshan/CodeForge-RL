@@ -801,6 +801,9 @@ class TrainerSmoke(unittest.TestCase):
 
         with patch.object(Qwen2ForCausalLM, "generate", complete):
             results = model.batch(sequences, 17)
+            stats = []
+            self.assertEqual(model.batch(sequences, 17, diagnostics=stats), results)
+        self.assertEqual(stats, [[len(good), "fence"], [len(short), "eos"]])
         self.assertEqual(extract(results[0]), "print(2)")
         self.assertEqual(results[1], "")
         probe = coder.fence_stop(self.tok, 1, 1, "cpu", end_ids=(self.tok.eos_token_id,))
@@ -937,14 +940,15 @@ class TrainerSmoke(unittest.TestCase):
             "--batch-size",
             "1",
         ]
+        prefix.append("--diagnostics")
         one = work / "one.jsonl"
         two = work / "two.jsonl"
         result = dispatch(parser.parse_args([*prefix, "--out", str(one)]))
         parallel = [*prefix, "--out", str(two), "--devices", "2"]
         original = prediction_workers._generate
 
-        def interrupt(model, item):
-            original(model, item)
+        def interrupt(model, item, args):
+            original(model, item, args)
             raise RuntimeError("parent interrupted")
 
         interrupted = patch.object(prediction_workers, "_generate", side_effect=interrupt)
@@ -959,6 +963,9 @@ class TrainerSmoke(unittest.TestCase):
         self.assertEqual(retried["batches"], result["batches"])
         self.assertEqual(retried["active_replicas"], 2)
         self.assertEqual(retried["reused_batches"], len(complete))
+        self.assertEqual(retried["diagnostics"], result["diagnostics"])
+        self.assertEqual(sum(result["diagnostics"]["stops"].values()), result["trials"])
+        self.assertEqual(sum(result["diagnostics"]["invalid_by_stop"].values()), result["invalid"])
         self.assertEqual(one.read_bytes(), two.read_bytes())
         self.assertFalse((work / "two.jsonl.partial").exists())
         info = read_protocol(two)
