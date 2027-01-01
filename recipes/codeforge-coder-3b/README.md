@@ -12,6 +12,8 @@ Starting from a common repair adapter, [compare DPO, RPO and SimPO](results/pref
 
 We then [rechecked 7,623 historical programs](results/anchor/README.md) and kept 1,824 repairs and 1,840 preference pairs. In the new study, showing the failed program for the preference loss while hiding it for the extra supervision term added four final solves in 528 development attempts relative to using the same prompts for both terms. The paired interval includes zero. The problem-only model ranked first under the development rule.
 
+In a [comparison of two ways to reject a repair](results/expansion/README.md), we changed 333 negatives in the same 2,144 pairs. Training against a real failed edit instead of the unchanged program gave ten more first passes but six fewer final passes across 528 development attempts. Both paired intervals include zero.
+
 The [development study](results/dev/README.md) compares intermediate checkpoints, two new 3B training runs, separate solvers and repairers, and six retry settings. The [anonymous matrix](results/dev/dev-matrix.json) supports paired comparisons without access to the original submissions.
 
 To evaluate an existing adapter on your own problems, copy the [evaluation configuration](../../examples/experiments/adapter.json), adjust its local paths and run `codeforge experiment --config adapter.json`. Use [matched retry batches](retries.md) to isolate the effect of the second prompt at a fixed temperature.

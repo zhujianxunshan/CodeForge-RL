@@ -1,6 +1,6 @@
 # Can problem-only supervision preserve first answers?
 
-[中文](zh-CN.md) · [Previous study](../conditioning/README.md) · [How to rebuild the training pairs](../../../../docs/preference-experiments.md) · [Protocol](../../protocols/anchor.md)
+[中文](zh-CN.md) · [Next study](../expansion/README.md) · [Previous study](../conditioning/README.md) · [How to rebuild the training pairs](../../../../docs/preference-experiments.md) · [Protocol](../../protocols/anchor.md)
 
 **anchor and mixed finished with 109 and 105 solves in 528 development attempts. The paired difference was +0.76 [-1.27, +2.94] percentage points.** They solved 84 and 87 on the first attempt and repaired 35 and 34 of the same 447 errors. Under the fixed ranking rule, all three seeds of solver advance to the independent evaluation.
 

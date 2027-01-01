@@ -1,0 +1,10 @@
+arm,seed,eligible,final,first,first_timeouts,fixed,fixed_copies,fixed_eligible,fixed_timeouts,own,tasks,training_job_seconds,own_hidden_only,own_copies,own_retry_timeouts,first_confirmed,first_replay,final_confirmed,final_replay_lower,final_replay_upper,unknown_retries,fixed_confirmed,fixed_replay
+replay,17,135,34,28,19,12,13,149,14,6,176,539,10,17,16,28,28,34,34,34,0,12,12
+replay,29,134,35,32,20,11,9,149,13,3,176,539,7,15,19,32,32,35,35,35,0,11,11
+replay,43,134,39,33,18,12,9,149,11,6,176,545,7,16,18,33,33,39,39,39,0,12,12
+copy,17,139,33,25,18,9,0,149,17,8,176,606,9,0,15,25,25,33,33,33,0,9,9
+copy,29,137,36,26,19,13,0,149,18,10,176,629,11,0,11,26,26,36,36,36,0,13,13
+copy,43,142,32,22,20,14,0,149,15,10,176,626,12,0,15,22,22,32,32,32,0,14,14
+observed,17,141,31,27,21,7,0,149,11,4,176,631,6,0,14,27,27,31,31,31,0,7,7
+observed,29,139,33,29,18,9,0,149,11,4,176,622,6,0,15,29,29,33,33,33,0,9,9
+observed,43,142,31,27,16,12,0,149,10,4,176,616,6,0,14,27,27,31,31,31,0,12,12

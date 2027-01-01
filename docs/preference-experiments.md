@@ -1,6 +1,6 @@
 # Measure first answers and repairs on the same problems
 
-[3B example with rechecked labels and matched answer tokens](../recipes/codeforge-coder-3b/results/anchor/README.md)
+[3B example with rechecked labels and matched answer tokens](../recipes/codeforge-coder-3b/results/anchor/README.md) · [3B experiment with real failed edits](../recipes/codeforge-coder-3b/results/expansion/README.md)
 
 A passing program tells you that it satisfied this task's tests. It does not tell you whether a model would write it after seeing a specific error. This guide keeps those two kinds of evidence separate. All scripts below run from a source checkout. Keep your catalogs, generated text and adapters private unless their terms allow redistribution.
 

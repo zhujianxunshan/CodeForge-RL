@@ -1,0 +1,876 @@
+{
+  "groups": {
+    "pass": {
+      "repeat": {
+        "pass": 268
+      },
+      "unique": 268
+    },
+    "timeout": {
+      "repeat": {
+        "runtime_error": 1,
+        "timeout": 264,
+        "wrong_answer": 2
+      },
+      "unique": 267
+    }
+  },
+  "pass_timeout_overlap": 0,
+  "policies": {
+    "p4copy17-fixed": {
+      "confirmed_coverage": 31,
+      "confirmed_final_passes": 31,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 9
+      },
+      "repair_public_timeout": {
+        "timeout": 15
+      },
+      "repair_timeout": {
+        "timeout": 17
+      }
+    },
+    "p4copy17-own": {
+      "confirmed_coverage": 33,
+      "confirmed_final_passes": 33,
+      "confirmed_first_coverage": 25,
+      "confirmed_first_passes": 25,
+      "first_hidden_timeout": {
+        "timeout": 4
+      },
+      "first_pass": {
+        "pass": 25
+      },
+      "first_public_timeout": {
+        "timeout": 14
+      },
+      "first_timeout": {
+        "timeout": 18
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 8
+      },
+      "repair_public_timeout": {
+        "timeout": 13
+      },
+      "repair_timeout": {
+        "timeout": 15
+      }
+    },
+    "p4copy29-fixed": {
+      "confirmed_coverage": 35,
+      "confirmed_final_passes": 35,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 13
+      },
+      "repair_public_timeout": {
+        "timeout": 16
+      },
+      "repair_timeout": {
+        "timeout": 18
+      }
+    },
+    "p4copy29-own": {
+      "confirmed_coverage": 36,
+      "confirmed_final_passes": 36,
+      "confirmed_first_coverage": 26,
+      "confirmed_first_passes": 26,
+      "first_hidden_timeout": {
+        "timeout": 4
+      },
+      "first_pass": {
+        "pass": 26
+      },
+      "first_public_timeout": {
+        "timeout": 15
+      },
+      "first_timeout": {
+        "timeout": 19
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 10
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "p4copy43-fixed": {
+      "confirmed_coverage": 36,
+      "confirmed_final_passes": 36,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 14
+      },
+      "repair_public_timeout": {
+        "timeout": 13
+      },
+      "repair_timeout": {
+        "timeout": 15
+      }
+    },
+    "p4copy43-own": {
+      "confirmed_coverage": 32,
+      "confirmed_final_passes": 32,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 6
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 14
+      },
+      "first_timeout": {
+        "timeout": 20
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 10
+      },
+      "repair_public_timeout": {
+        "runtime_error": 1,
+        "timeout": 14
+      },
+      "repair_timeout": {
+        "runtime_error": 1,
+        "timeout": 14
+      }
+    },
+    "p4observed17-fixed": {
+      "confirmed_coverage": 29,
+      "confirmed_final_passes": 29,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 7
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "p4observed17-own": {
+      "confirmed_coverage": 31,
+      "confirmed_final_passes": 31,
+      "confirmed_first_coverage": 27,
+      "confirmed_first_passes": 27,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 27
+      },
+      "first_public_timeout": {
+        "timeout": 18
+      },
+      "first_timeout": {
+        "timeout": 21
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 12
+      },
+      "repair_timeout": {
+        "timeout": 14
+      }
+    },
+    "p4observed29-fixed": {
+      "confirmed_coverage": 31,
+      "confirmed_final_passes": 31,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 9
+      },
+      "repair_public_timeout": {
+        "timeout": 9
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "p4observed29-own": {
+      "confirmed_coverage": 33,
+      "confirmed_final_passes": 33,
+      "confirmed_first_coverage": 29,
+      "confirmed_first_passes": 29,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 29
+      },
+      "first_public_timeout": {
+        "timeout": 15
+      },
+      "first_timeout": {
+        "timeout": 18
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 14
+      },
+      "repair_timeout": {
+        "timeout": 15
+      }
+    },
+    "p4observed43-fixed": {
+      "confirmed_coverage": 34,
+      "confirmed_final_passes": 34,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 12
+      },
+      "repair_public_timeout": {
+        "timeout": 9
+      },
+      "repair_timeout": {
+        "timeout": 10
+      }
+    },
+    "p4observed43-own": {
+      "confirmed_coverage": 31,
+      "confirmed_final_passes": 31,
+      "confirmed_first_coverage": 27,
+      "confirmed_first_passes": 27,
+      "first_hidden_timeout": {
+        "timeout": 2
+      },
+      "first_pass": {
+        "pass": 27
+      },
+      "first_public_timeout": {
+        "timeout": 14
+      },
+      "first_timeout": {
+        "timeout": 16
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 13
+      },
+      "repair_timeout": {
+        "timeout": 14
+      }
+    },
+    "p4replay17-fixed": {
+      "confirmed_coverage": 34,
+      "confirmed_final_passes": 34,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 12
+      },
+      "repair_public_timeout": {
+        "timeout": 12
+      },
+      "repair_timeout": {
+        "timeout": 14
+      }
+    },
+    "p4replay17-own": {
+      "confirmed_coverage": 34,
+      "confirmed_final_passes": 34,
+      "confirmed_first_coverage": 28,
+      "confirmed_first_passes": 28,
+      "first_hidden_timeout": {
+        "timeout": 5
+      },
+      "first_pass": {
+        "pass": 28
+      },
+      "first_public_timeout": {
+        "timeout": 14
+      },
+      "first_timeout": {
+        "timeout": 19
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 16
+      },
+      "repair_timeout": {
+        "timeout": 16
+      }
+    },
+    "p4replay29-fixed": {
+      "confirmed_coverage": 33,
+      "confirmed_final_passes": 33,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 11
+      },
+      "repair_public_timeout": {
+        "timeout": 11
+      },
+      "repair_timeout": {
+        "timeout": 13
+      }
+    },
+    "p4replay29-own": {
+      "confirmed_coverage": 35,
+      "confirmed_final_passes": 35,
+      "confirmed_first_coverage": 32,
+      "confirmed_first_passes": 32,
+      "first_hidden_timeout": {
+        "timeout": 4
+      },
+      "first_pass": {
+        "pass": 32
+      },
+      "first_public_timeout": {
+        "timeout": 16
+      },
+      "first_timeout": {
+        "timeout": 20
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 3
+      },
+      "repair_public_timeout": {
+        "timeout": 18,
+        "wrong_answer": 1
+      },
+      "repair_timeout": {
+        "timeout": 18,
+        "wrong_answer": 1
+      }
+    },
+    "p4replay43-fixed": {
+      "confirmed_coverage": 34,
+      "confirmed_final_passes": 34,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 12
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "p4replay43-own": {
+      "confirmed_coverage": 39,
+      "confirmed_final_passes": 39,
+      "confirmed_first_coverage": 33,
+      "confirmed_first_passes": 33,
+      "first_hidden_timeout": {
+        "timeout": 4
+      },
+      "first_pass": {
+        "pass": 33
+      },
+      "first_public_timeout": {
+        "timeout": 14
+      },
+      "first_timeout": {
+        "timeout": 18
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 6
+      },
+      "repair_public_timeout": {
+        "timeout": 16,
+        "wrong_answer": 1
+      },
+      "repair_timeout": {
+        "timeout": 17,
+        "wrong_answer": 1
+      }
+    }
+  },
+  "selected": {
+    "pass": 268,
+    "timeout": 267
+  },
+  "sensitivity": {
+    "p4copy17-fixed": {
+      "final_confirmed": 31,
+      "final_original": 31,
+      "final_replay_lower": 31,
+      "final_replay_upper": 31,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 9,
+      "retry_original": 9,
+      "retry_replay_on_original_inputs": 9,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4copy17-own": {
+      "final_confirmed": 33,
+      "final_original": 33,
+      "final_replay_lower": 33,
+      "final_replay_upper": 33,
+      "first_confirmed": 25,
+      "first_original": 25,
+      "first_replay": 25,
+      "first_timeout_original": 18,
+      "first_timeout_replay": 18,
+      "retry_calls": 139,
+      "retry_confirmed": 8,
+      "retry_original": 8,
+      "retry_replay_on_original_inputs": 8,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4copy29-fixed": {
+      "final_confirmed": 35,
+      "final_original": 35,
+      "final_replay_lower": 35,
+      "final_replay_upper": 35,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 13,
+      "retry_original": 13,
+      "retry_replay_on_original_inputs": 13,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4copy29-own": {
+      "final_confirmed": 36,
+      "final_original": 36,
+      "final_replay_lower": 36,
+      "final_replay_upper": 36,
+      "first_confirmed": 26,
+      "first_original": 26,
+      "first_replay": 26,
+      "first_timeout_original": 19,
+      "first_timeout_replay": 19,
+      "retry_calls": 137,
+      "retry_confirmed": 10,
+      "retry_original": 10,
+      "retry_replay_on_original_inputs": 10,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4copy43-fixed": {
+      "final_confirmed": 36,
+      "final_original": 36,
+      "final_replay_lower": 36,
+      "final_replay_upper": 36,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 14,
+      "retry_original": 14,
+      "retry_replay_on_original_inputs": 14,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4copy43-own": {
+      "final_confirmed": 32,
+      "final_original": 32,
+      "final_replay_lower": 32,
+      "final_replay_upper": 32,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 20,
+      "first_timeout_replay": 20,
+      "retry_calls": 142,
+      "retry_confirmed": 10,
+      "retry_original": 10,
+      "retry_replay_on_original_inputs": 10,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4observed17-fixed": {
+      "final_confirmed": 29,
+      "final_original": 29,
+      "final_replay_lower": 29,
+      "final_replay_upper": 29,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 7,
+      "retry_original": 7,
+      "retry_replay_on_original_inputs": 7,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4observed17-own": {
+      "final_confirmed": 31,
+      "final_original": 31,
+      "final_replay_lower": 31,
+      "final_replay_upper": 31,
+      "first_confirmed": 27,
+      "first_original": 27,
+      "first_replay": 27,
+      "first_timeout_original": 21,
+      "first_timeout_replay": 21,
+      "retry_calls": 141,
+      "retry_confirmed": 4,
+      "retry_original": 4,
+      "retry_replay_on_original_inputs": 4,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4observed29-fixed": {
+      "final_confirmed": 31,
+      "final_original": 31,
+      "final_replay_lower": 31,
+      "final_replay_upper": 31,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 9,
+      "retry_original": 9,
+      "retry_replay_on_original_inputs": 9,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4observed29-own": {
+      "final_confirmed": 33,
+      "final_original": 33,
+      "final_replay_lower": 33,
+      "final_replay_upper": 33,
+      "first_confirmed": 29,
+      "first_original": 29,
+      "first_replay": 29,
+      "first_timeout_original": 18,
+      "first_timeout_replay": 18,
+      "retry_calls": 139,
+      "retry_confirmed": 4,
+      "retry_original": 4,
+      "retry_replay_on_original_inputs": 4,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4observed43-fixed": {
+      "final_confirmed": 34,
+      "final_original": 34,
+      "final_replay_lower": 34,
+      "final_replay_upper": 34,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 12,
+      "retry_original": 12,
+      "retry_replay_on_original_inputs": 12,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4observed43-own": {
+      "final_confirmed": 31,
+      "final_original": 31,
+      "final_replay_lower": 31,
+      "final_replay_upper": 31,
+      "first_confirmed": 27,
+      "first_original": 27,
+      "first_replay": 27,
+      "first_timeout_original": 16,
+      "first_timeout_replay": 16,
+      "retry_calls": 142,
+      "retry_confirmed": 4,
+      "retry_original": 4,
+      "retry_replay_on_original_inputs": 4,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4replay17-fixed": {
+      "final_confirmed": 34,
+      "final_original": 34,
+      "final_replay_lower": 34,
+      "final_replay_upper": 34,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 12,
+      "retry_original": 12,
+      "retry_replay_on_original_inputs": 12,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4replay17-own": {
+      "final_confirmed": 34,
+      "final_original": 34,
+      "final_replay_lower": 34,
+      "final_replay_upper": 34,
+      "first_confirmed": 28,
+      "first_original": 28,
+      "first_replay": 28,
+      "first_timeout_original": 19,
+      "first_timeout_replay": 19,
+      "retry_calls": 135,
+      "retry_confirmed": 6,
+      "retry_original": 6,
+      "retry_replay_on_original_inputs": 6,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4replay29-fixed": {
+      "final_confirmed": 33,
+      "final_original": 33,
+      "final_replay_lower": 33,
+      "final_replay_upper": 33,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 11,
+      "retry_original": 11,
+      "retry_replay_on_original_inputs": 11,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4replay29-own": {
+      "final_confirmed": 35,
+      "final_original": 35,
+      "final_replay_lower": 35,
+      "final_replay_upper": 35,
+      "first_confirmed": 32,
+      "first_original": 32,
+      "first_replay": 32,
+      "first_timeout_original": 20,
+      "first_timeout_replay": 20,
+      "retry_calls": 134,
+      "retry_confirmed": 3,
+      "retry_original": 3,
+      "retry_replay_on_original_inputs": 3,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4replay43-fixed": {
+      "final_confirmed": 34,
+      "final_original": 34,
+      "final_replay_lower": 34,
+      "final_replay_upper": 34,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 12,
+      "retry_original": 12,
+      "retry_replay_on_original_inputs": 12,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "p4replay43-own": {
+      "final_confirmed": 39,
+      "final_original": 39,
+      "final_replay_lower": 39,
+      "final_replay_upper": 39,
+      "first_confirmed": 33,
+      "first_original": 33,
+      "first_replay": 33,
+      "first_timeout_original": 18,
+      "first_timeout_replay": 18,
+      "retry_calls": 134,
+      "retry_confirmed": 6,
+      "retry_original": 6,
+      "retry_replay_on_original_inputs": 6,
+      "trials": 176,
+      "unknown_retries": 0
+    }
+  },
+  "timeout_seconds": 3.0,
+  "unique_programs": 535,
+  "workers": 1
+}

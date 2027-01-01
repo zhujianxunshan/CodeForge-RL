@@ -1,6 +1,6 @@
 # 偏好比较看错误，答案监督只看题面，能保住首答吗？
 
-[English](README.md) · [上一项实验](../conditioning/zh-CN.md) · [对照方法](../../../../docs/preference-experiments.md) · [实验设计](../../protocols/anchor.md)
+[English](README.md) · [下一项实验](../expansion/zh-CN.md) · [上一项实验](../conditioning/zh-CN.md) · [对照方法](../../../../docs/preference-experiments.md) · [实验设计](../../protocols/anchor.md)
 
 **anchor 和 mixed 在 528 次开发集作答中分别通过 109 次和 105 次，最终通过率相差 +0.76 [-1.27, +2.94] 个百分点。** 两组的首答通过数分别为 84 次和 87 次，在同一批固定错误上分别修对 35 次和 34 次。按事先约定的排序规则，本项实验选出 solver 的三个种子进入独立评测。
 

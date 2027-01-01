@@ -11,7 +11,7 @@ These files preserve the local plans, including the information available when e
 | [P1 · Preference objective](preferences.md) | DPO, RPO or SimPO | SFT parent, 2,048 response pairs, three shuffle seeds and 128 updates |
 | [P2 · Public feedback](conditioning.md) | Share of repair prompts with the original rejection shown | The DPO control from P1, answer tokens and row order |
 | [P3 · Problem-only supervision](anchor.md) · [Results](../results/anchor/README.md) | Whether the auxiliary likelihood term sees the failed program | Clean SFT parent and, in the main contrast, identical pair prompts and answers |
-| [P4 · Observed failures](expansion.md) | Rejecting a copied answer or a genuinely changed, unsuccessful retry | Additional verified solutions, matched repair prompts and identical positive targets |
+| [P4 · Observed failures](expansion.md) · [Results](../results/expansion/README.md) | Rejecting a copied answer or a genuinely changed, unsuccessful retry | Additional verified solutions, matched repair prompts and identical positive targets |
 
 P1 and P2 preserve historical training labels. We found disagreements when executing those programs again on a recovered catalog. P3 and P4 filter on the new verdicts. Their training populations and token counts can differ from those of P1. A cross-study comparison therefore measures the **whole recipe**. Only the within-study controls isolate an individual change.
 
