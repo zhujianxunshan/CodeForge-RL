@@ -75,8 +75,9 @@ def plan(args, rows, *, encoding=None):
             if "anchor_prefix" in item:
                 extra = len(item["anchor_prefix"])
                 lengths["extra_prefix"].append(extra)
-                lengths["extra_target"].append(target)
-                longest = max(longest, extra + target)
+                extra_target = len(item.get("anchor_target", item["target"]))
+                lengths["extra_target"].append(extra_target)
+                longest = max(longest, extra + extra_target)
         lengths["longest_sequence"].append(longest)
     batches = math.ceil(len(rows) / args.batch) * args.epochs
     result = {
@@ -95,6 +96,14 @@ def plan(args, rows, *, encoding=None):
         "last_batch": len(rows) % args.batch or args.batch,
         "tokens_per_epoch": {key: _distribution(items) for key, items in lengths.items()},
     }
+    if getattr(args, "rpo_replay", None) is not None:
+        labels = [row["_rpo_replay"] for row in rows]
+        result["replay_supervision"] = {
+            "rows": len(labels),
+            "tasks": len({r["id"] for r in labels}),
+            "kinds": dict(Counter(r["kind"] for r in labels)),
+            "normalized_rows_sha256": digest(labels),
+        }
     if getattr(args, "rpo_token_guard", None):
         result["rpo_token_guard"] = args.rpo_token_guard
     if getattr(args, "paired_negatives", None):

@@ -1,6 +1,7 @@
 """Small local LoRA trainers. The base CLI needs no ML dependencies."""
 
 import math
+from copy import copy
 from pathlib import Path
 
 from .. import coder
@@ -20,8 +21,15 @@ def preference_settings(
     reference_batching=None,
     epochs=1,
     paired_negatives=None,
+    replay=None,
 ):
     """Validate objective-specific settings for both config and direct CLI runs."""
+    if replay is not None and (
+        loss != "rpo" or anchor is not None or guard is not None or alpha == 0
+    ):
+        raise ValueError(
+            "rpo_replay needs RPO with positive alpha and no rpo_anchor or token guard"
+        )
     if paired_negatives is not None and (
         paired_negatives not in ("mean", "joint")
         or loss not in ("dpo", "rpo")
@@ -166,6 +174,11 @@ def add_arguments(parser):
         help="Condition the RPO chosen-answer term on the pair prompt or just the problem",
     )
     parser.add_argument(
+        "--rpo-replay",
+        type=Path,
+        help="Replace the RPO supervised term with one aligned, train-only SFT row per preference row",
+    )
+    parser.add_argument(
         "--rpo-token-guard",
         choices=token_guard.MODES,
         help="Experimental pair RPO penalty at edit starts, shifted positions or all chosen tokens",
@@ -226,6 +239,8 @@ def _read_training(args, *, score_split=None):
         raise ValueError("Use paired negatives only for DPO or RPO training")
     for i, row in enumerate(rows, 1):
         where = f"{purpose} row {i}"
+        if "_rpo_replay" in row:
+            raise ValueError(f"{where} contains the reserved _rpo_replay key")
         if not paired and "rejected_alt" in row:
             raise ValueError(
                 f"{where} has rejected_alt. Train with --paired-negatives mean or joint"
@@ -267,7 +282,27 @@ def _read_training(args, *, score_split=None):
                 raise ValueError(f"{where} does not match a {name}")
             if row.get("cases_sha256") and row["cases_sha256"] != case_digest(task):
                 raise ValueError(f"{where} does not match the {purpose.lower()} test cases")
-    identities(rows)
+    replay = getattr(args, "rpo_replay", None)
+    if replay is not None:
+        if (
+            score_split is not None
+            or args.method != "dpo"
+            or getattr(args, "preference_loss", None) != "rpo"
+        ):
+            raise ValueError("Replay rows are for RPO training only")
+        extra = copy(args)
+        extra.method, extra.data, extra.rpo_replay = "sft", replay, None
+        extra.paired_negatives, extra.rpo_anchor = None, None
+        labels, _ = _read_training(extra)
+        if len(labels) != len(rows):
+            raise ValueError("rpo_replay needs exactly one SFT row per preference row")
+        for row, label in zip(rows, labels):
+            if "rejected" in label:
+                raise ValueError("rpo_replay expects SFT rows without rejected answers")
+            row["_rpo_replay"] = label
+        identities([*rows, *labels])
+    else:
+        identities(rows)
     if getattr(args, "rpo_anchor", None) == "problem" and not any(
         r["kind"] == "repair" for r in rows
     ):
@@ -301,6 +336,7 @@ def defaults(args):
             getattr(args, "reference_batching", None),
             getattr(args, "epochs", 1),
             getattr(args, "paired_negatives", None),
+            getattr(args, "rpo_replay", None),
         )
         if args.preference_loss == "rpo" and getattr(args, "rpo_alpha", None) is None:
             args.rpo_alpha = 0.2
@@ -315,6 +351,7 @@ def defaults(args):
             "rpo_alpha",
             "simpo_gamma",
             "rpo_anchor",
+            "rpo_replay",
             "dpop_lambda",
             "rpo_token_guard",
             "reference_batching",

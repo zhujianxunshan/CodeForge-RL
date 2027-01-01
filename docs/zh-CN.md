@@ -427,6 +427,8 @@ SFT 与偏好训练可试用 `--micro-batch-tokens 2560`。它在同一优化器
 
 先用 `verify-data` 在隔离的判题机上重新执行程序。`examples/verified_preferences.py` 从同一批通过测试的解答构建三种提示，分别只给题目、给一半可见错误、给全部可见错误。`examples/expand_preferences.py` 支持为每道训练题补充一对经过验证的正负样本，并对比两类负例。一类是直接复制原来的错误程序，另一类是模型读完公开报错后实际改过、再次被判错的程序。只把真实观察到的报错放进提示。
 
+如果同一道题有多条偏好对，可将部分重复监督换成其他经过验证的题目。详见[独立解题回放与等行数对照](rpo-replay.zh-CN.md)。在仓库根目录运行 `sh examples/check_replay.sh` 即可用 CPU 核对三种分配方式。
+
 使用 `--method dpo --preference-loss rpo --rpo-anchor problem` 时，偏好损失仍比较同一条修复提示下的两个程序。额外的正确答案监督只看题目，用来检验模型能否在缺少报错时独立解题。这个设置会额外计算一次题面和正确答案。详见[训练命令和数据检查](preference-experiments.md)。
 
 用 `codeforge recheck --sensitivity` 对原先通过和超时的程序去重，单进程重判。`sensitivity.json` 分开记录原始通过数、两次都通过的数量和复查结果。原先通过的首答如果复查时产生新的公开错误，就没有对应的真实重试。这类题会计入最终通过数的上下界之差。[复查指南](evaluation.md#estimate-how-much-a-rerun-could-change-the-result)列出了字段含义。

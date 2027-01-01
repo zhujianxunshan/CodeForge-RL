@@ -31,6 +31,8 @@ def objective(good, bad, alt, row, args):
     )
     value = reduce_margins(margins, args.beta, args.paired_negatives)
     if args.preference_loss == "rpo":
+        if "anchor_prefix" in row:
+            return value  # The replay forward supplies the full auxiliary term.
         return value - args.rpo_alpha * good.mean()
     if args.preference_loss != "dpo":
         raise ValueError("Paired negatives need DPO or RPO")

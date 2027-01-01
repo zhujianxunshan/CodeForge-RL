@@ -180,6 +180,51 @@ class TrainingInputs(unittest.TestCase):
                 with self.subTest(method=method), self.assertRaisesRegex(ValueError, "budget"):
                     defaults(arguments(Path(tmp), method, [PAIR], "--micro-batch-tokens", n))
 
+    def test_independent_replay_requires_matching_training_tables(self):
+        from codeforge.io import dump
+        from codeforge.training import _read_training, defaults
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "labels.jsonl"
+
+            def load(rows, flags=(), pairs=None, method="dpo", loss="rpo"):
+                if src.exists():
+                    src.unlink()
+                dump(src, rows, lines=True)
+                opts = ["--rpo-replay", str(src), *flags]
+                if loss:
+                    opts += ["--preference-loss", loss]
+                args = arguments(root, method, pairs or [PAIR], *opts)
+                defaults(args)
+                return _read_training(args)[0]
+
+            external = dict(FIRST, id="b", problem="Different problem")
+            self.assertEqual(load([external])[0]["_rpo_replay"], external)
+            for rows in (
+                [],
+                [FIRST, FIRST],
+                [dict(FIRST, split="test")],
+                [PAIR],
+                [dict(FIRST, problem="Changed")],
+                [dict(FIRST, _rpo_replay=FIRST)],
+            ):
+                with self.subTest(rows=rows), self.assertRaises(ValueError):
+                    load(rows)
+            for flags in (
+                ["--rpo-anchor", "problem"],
+                ["--rpo-anchor", "pair"],
+                ["--rpo-alpha", "0"],
+                ["--rpo-token-guard", "edits"],
+            ):
+                with self.subTest(flags=flags), self.assertRaises(ValueError):
+                    load([FIRST], flags)
+            for method, loss in (("sft", None), ("dpo", "dpo"), ("dpo", "simpo"), ("dpo", "dpop")):
+                with self.subTest(loss=loss), self.assertRaises(ValueError):
+                    load([FIRST], method=method, loss=loss)
+            with self.assertRaisesRegex(ValueError, "reserved"):
+                load([FIRST], pairs=[dict(PAIR, _rpo_replay=FIRST)])
+
     def test_rejects_inactive_or_unsupported_anchor(self):
         with tempfile.TemporaryDirectory() as tmp:
             for flags in [
@@ -935,7 +980,10 @@ class TrainerSmoke(unittest.TestCase):
     def test_paired_negatives_resume_uses_both_original_references(self):
         self.check_resume("rpo", matched=True, paired=True)
 
-    def check_resume(self, objective, guard=None, matched=False, paired=False):
+    def test_replay_checkpoint_resume_preserves_the_aligned_auxiliary_loss(self):
+        self.check_resume("rpo", matched=True, paired=True, replay=True)
+
+    def check_resume(self, objective, guard=None, matched=False, paired=False, replay=False):
         from codeforge.experiment import experiment
         from codeforge.io import dump
         from codeforge.training.checkpoint import Checkpoint
@@ -954,6 +1002,13 @@ class TrainerSmoke(unittest.TestCase):
             dict(options, method="sft", data="sft.jsonl", rank=2),
             dict(options, method="dpo", data="dpo.jsonl", preference_loss=objective),
         ]
+        if replay:
+            stages[-1]["rpo_replay"] = "labels.jsonl"
+            labels = [
+                dict(FIRST, id=f"label{i}", problem=f"Return {i}", target=f"print({i})")
+                for i in range(len(rows))
+            ]
+            dump(work / "labels.jsonl", labels, lines=True)
         if guard:
             stages[-1]["rpo_token_guard"] = guard
         if matched:
@@ -1001,6 +1056,10 @@ class TrainerSmoke(unittest.TestCase):
             ]
             if matched and method == "dpo":
                 self.assertEqual(saved[0]["options"]["reference_batching"], "optimizer")
+                if replay:
+                    self.assertEqual(saved[0]["replay_supervision"], saved[1]["replay_supervision"])
+                    self.assertEqual(saved[0]["options"]["rpo_anchor"], "replay")
+                    self.assertEqual(saved[0]["replay_supervision"]["rows"], 9)
                 if paired:
                     self.assertEqual(saved[0]["options"]["paired_negatives"], "joint")
                     self.assertGreater(saved[0]["preference_tokens"]["rejected_alt"], 0)
@@ -1513,6 +1572,130 @@ class TrainerSmoke(unittest.TestCase):
                 for x in bad.grad.tolist():
                     self.assertAlmostEqual(x, slope, places=12)
 
+    def test_independent_replay_matches_explicit_gradients_for_pair_and_joint(self):
+        import torch
+        from torch.nn import functional as F
+
+        from codeforge.io import dump
+        from codeforge.training import _read_training, defaults, engine
+
+        src = self.root / "replay.jsonl"
+        labels = [
+            dict(FIRST, id="b", problem="Print five.", target="print(5)"),
+            dict(REPAIR, target="print(1 + 1)"),
+        ]
+        dump(src, labels, lines=True)
+        for reduction in (None, "mean", "joint"):
+            pairs = [PAIR, dict(PAIR, target="print(2+0)")]
+            flags = [
+                "--preference-loss",
+                "rpo",
+                "--rpo-replay",
+                str(src),
+                "--micro-batch-tokens",
+                "4096",
+                "--rpo-alpha",
+                "0.35",
+            ]
+            if reduction:
+                flags += ["--paired-negatives", reduction]
+                pairs = [dict(row, rejected_alt="print(0)") for row in pairs]
+            args = arguments(self.root, "dpo", pairs, *flags)
+            defaults(args)
+            tok, model = engine.load(args)
+            records, _ = _read_training(args)
+            rows = [engine.encode(tok, row, args) for row in records]
+            self.assertNotEqual(rows[0]["anchor_prefix"], rows[0]["prefix"])
+            self.assertNotEqual(rows[0]["anchor_target"], rows[0]["target"])
+            with torch.no_grad():
+                engine._references(model, rows, 4096)
+            for row in rows:
+                row["reference"] += 1.25
+                if reduction:
+                    row["reference_alt"] -= 2.0
+            gradients = []
+            losses = []
+            for style in ("explicit", "batched", "serial"):
+                model.zero_grad(set_to_none=True)
+                if style == "explicit":
+                    parts = []
+                    for row in rows:
+                        pos = engine.log_probs(model, row["prefix"], row["target"]).sum()
+                        neg = engine.log_probs(model, row["prefix"], row["rejected"]).sum()
+                        a = -args.beta * (pos - neg - row["reference"])
+                        pair = F.softplus(a)
+                        if reduction:
+                            other = engine.log_probs(
+                                model, row["prefix"], row["rejected_alt"]
+                            ).sum()
+                            b = -args.beta * (pos - other - row["reference_alt"])
+                            pair = (
+                                (pair + F.softplus(b)) / 2
+                                if reduction == "mean"
+                                else torch.log1p((a.exp() + b.exp()) / 2)
+                            )
+                        replay = engine.log_probs(
+                            model, row["anchor_prefix"], row["anchor_target"]
+                        ).mean()
+                        parts.append(pair - args.rpo_alpha * replay)
+                    terms = [sum(parts)]
+                elif style == "batched":
+                    terms = engine.loss_terms(model, rows, args, {})
+                else:
+                    terms = [engine.preference_loss(model, r, args) for r in rows]
+                total = 0
+                for part in terms:
+                    total += part.item() / 2
+                    (part / 2).backward()
+                gradients.append(
+                    torch.cat([p.grad.flatten() for p in model.parameters() if p.requires_grad])
+                )
+                losses.append(total)
+            for i in (1, 2):
+                self.assertAlmostEqual(losses[0], losses[i], delta=2e-5)
+                torch.testing.assert_close(gradients[0], gradients[i], rtol=1e-4, atol=2e-5)
+
+    def test_replay_token_budget_and_fit_agree(self):
+        from codeforge.io import dump
+
+        src = self.root / "aux.jsonl"
+        labels = [
+            dict(FIRST, id="b", problem="Print five.", target="print(1 + 4)"),
+            dict(REPAIR, target="print(1+1)"),
+        ]
+        dump(src, labels, lines=True)
+
+        def options(*more):
+            return arguments(
+                self.root,
+                "dpo",
+                [PAIR, PAIR],
+                "--preference-loss",
+                "rpo",
+                "--rpo-replay",
+                str(src),
+                "--micro-batch-tokens",
+                "4096",
+                *more,
+            )
+
+        announced = train(options("--dry-run"))
+        train(options())
+        result = json.loads((self.root / "dpo" / "training.json").read_text())
+        for field in ("encoded_rows_sha256", "normalized_rows_sha256"):
+            self.assertEqual(announced[field], result[field])
+        for field, value in announced["replay_supervision"].items():
+            self.assertEqual(result["replay_supervision"][field], value)
+        self.assertEqual(result["replay_supervision"]["kinds"], {"first": 1, "repair": 1})
+        self.assertEqual(result["history"][0]["extra_forwards"], 1)
+        self.assertNotIn(str(src), json.dumps(result))
+        self.assertNotIn("Print five", json.dumps(result))
+        self.assertNotIn("problem_supervision", result)
+        self.assertEqual(
+            announced["tokens_per_epoch"]["extra_target"]["total"],
+            result["replay_supervision"]["extra_answer_tokens"],
+        )
+
     def test_problem_anchor_changes_only_chosen_nll_context(self):
         import torch
 
@@ -1662,7 +1845,7 @@ class TrainerSmoke(unittest.TestCase):
         import torch
         from safetensors.torch import load_file
 
-        for objective in ("sft", "rpo", "dpop", "guarded", "matched", "paired"):
+        for objective in ("sft", "rpo", "dpop", "guarded", "matched", "paired", "replay"):
             guarded = objective in ("guarded", "matched")
             method = "sft" if objective == "sft" else "dpo"
             rows = [
@@ -1687,7 +1870,16 @@ class TrainerSmoke(unittest.TestCase):
             if objective != "dpop":
                 flags += ["--micro-batch-tokens", "4096"]
             if method == "dpo":
-                loss = "rpo" if guarded or objective == "paired" else objective
+                loss = "rpo" if guarded or objective in ("paired", "replay") else objective
+                if objective == "replay":
+                    path = self.root / "distributed-replay.jsonl"
+                    path.write_text(
+                        "".join(
+                            json.dumps(dict(FIRST, id=str(i), target=f"print({i})")) + "\n"
+                            for i in range(len(rows))
+                        )
+                    )
+                    flags += ["--rpo-replay", str(path)]
                 if objective == "paired":
                     rows = [dict(r, rejected_alt="print(0)") for r in rows]
                     flags += ["--paired-negatives", "joint"]

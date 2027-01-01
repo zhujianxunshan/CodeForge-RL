@@ -43,6 +43,23 @@ def describe(stages):
                 item["paired_negatives"] = stage["paired_negatives"]
                 item["comparisons"] = len(rows) * 2
             item["extra_problem_prompts"] = n_repair if stage.get("rpo_anchor") == "problem" else 0
+        if "rpo_replay" in stage:
+            labels = [r["_rpo_replay"] for r in rows]
+            replay_tasks = {r["id"] for r in labels}
+            more = {(r["id"], r["target"]) for r in labels}
+            item["replay"] = {
+                "rows": len(labels),
+                "tasks": len(replay_tasks),
+                "new_tasks": len(replay_tasks - tasks - current),
+                "tasks_outside_pairs": len(replay_tasks - current),
+                "first": sum(r["kind"] == "first" for r in labels),
+                "repair": sum(r["kind"] == "repair" for r in labels),
+                "unique_targets": len(more),
+                "targets_outside_pairs": len(more - targets),
+                "missing_case_hashes": sum(not r.get("cases_sha256") for r in labels),
+            }
+            answered.update(more)
+            tasks.update(replay_tasks)
         tasks.update(current)
         table[stage["name"]] = item
     return {

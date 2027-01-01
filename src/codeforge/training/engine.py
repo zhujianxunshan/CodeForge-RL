@@ -126,7 +126,17 @@ def encode(tok, row, args):
     if len(prefix) + len(target) > args.max_length or (profile and len(target) > 769):
         raise ValueError(f"Target exceeds --max-length for {row['id']}")
     if args.method == "dpo":
-        if getattr(args, "rpo_anchor", None) == "problem" and row["kind"] == "repair":
+        if getattr(args, "rpo_replay", None) is not None:
+            label = row["_rpo_replay"]
+            item["anchor_prefix"] = _prefix(tok, label, args)
+            item["anchor_target"] = replay = answer(label["target"])
+            if len(item["anchor_prefix"]) + len(replay) > args.max_length or (
+                profile and len(replay) > 769
+            ):
+                raise ValueError(f"Replay example exceeds --max-length for {label['id']}")
+            if label["kind"] == "repair" and answer(label["code"]) == replay:
+                raise ValueError(f"Replay repair has no token changes for {label['id']}")
+        elif getattr(args, "rpo_anchor", None) == "problem" and row["kind"] == "repair":
             request = {"kind": "first", "problem": row["problem"]}
             item["anchor_prefix"] = _prefix(tok, request, args)
             if len(item["anchor_prefix"]) + len(target) > args.max_length:
@@ -355,9 +365,9 @@ def _main_term(model, group, args, scales):
 
 
 def _problem_terms(model, rows, args):
-    """Only the auxiliary likelihood sees the problem alone. Keep the pair reference fixed."""
+    """Compute auxiliary likelihoods independently of the frozen preference reference."""
     extra = [
-        {"prefix": row["anchor_prefix"], "target": row["target"]}
+        {"prefix": row["anchor_prefix"], "target": row.get("anchor_target", row["target"])}
         for row in rows
         if "anchor_prefix" in row
     ]
@@ -378,7 +388,7 @@ def _problem_terms(model, rows, args):
 
 
 def preference_loss(model, row, args):
-    """Full single-pair objective, including any problem-only supervision."""
+    """Full single-pair objective, including any external supervision."""
     return sum(_problem_terms(model, [row], args), _preference_term(model, row, args))
 
 
@@ -545,7 +555,11 @@ def _manifest(args, rows, tasks, model, judge):
             options["reference_batching"] = args.reference_batching
         if args.preference_loss == "rpo":
             options["rpo_alpha"] = args.rpo_alpha
-            options["rpo_anchor"] = getattr(args, "rpo_anchor", None) or "pair"
+            options["rpo_anchor"] = (
+                "replay"
+                if getattr(args, "rpo_replay", None) is not None
+                else getattr(args, "rpo_anchor", None) or "pair"
+            )
             if getattr(args, "rpo_token_guard", None):
                 options["rpo_token_guard"] = args.rpo_token_guard
         if args.preference_loss == "simpo":
@@ -575,7 +589,9 @@ def _manifest(args, rows, tasks, model, judge):
         else None,
     }
     if tasks:
-        ids = sorted({r["id"] for r in rows})
+        ids = sorted(
+            {r["id"] for r in rows} | {r["_rpo_replay"]["id"] for r in rows if "_rpo_replay" in r}
+        )
         record["training_cases_sha256"] = digest([(name, case_digest(tasks[name])) for name in ids])
     if judge is not None:
         record["image_id"] = str(judge.image)
@@ -682,7 +698,18 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
         manifest["preference_tokens"] = {
             k: sum(len(r[k]) for r in data) for k in ("prefix", *fields)
         }
-        if args.preference_loss == "rpo":
+        if getattr(args, "rpo_replay", None) is not None:
+            labels = [r["_rpo_replay"] for r in rows]
+            manifest["replay_supervision"] = {
+                "rows": len(labels),
+                "tasks": len({r["id"] for r in labels}),
+                "kinds": dict(Counter(r["kind"] for r in labels)),
+                "normalized_rows_sha256": digest(labels),
+                "tokens_sha256": digest([[r["anchor_prefix"], r["anchor_target"]] for r in data]),
+                "extra_prefix_tokens": sum(len(r["anchor_prefix"]) for r in data),
+                "extra_answer_tokens": sum(len(r["anchor_target"]) for r in data),
+            }
+        elif args.preference_loss == "rpo":
             manifest["chosen_prompt_sha256"] = digest(
                 [r.get("anchor_prefix", r["prefix"]) for r in data]
             )

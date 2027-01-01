@@ -76,6 +76,68 @@ class Experiments(unittest.TestCase):
     def control(self):
         return [dict(r, repair=r["first"]) if r.get("repair") else r for r in DEV]
 
+    def test_replay_table_participates_in_data_checks_and_resume_identity(self):
+        stage = dict(
+            method="dpo", preference_loss="rpo", data="pairs.jsonl", rpo_replay="labels.jsonl"
+        )
+        cfg = dict(
+            version=1, mode="live", device="cpu", output="output", model="model", stages=[stage]
+        )
+        pair = dict(
+            id="p",
+            problem="Pair",
+            kind="first",
+            split="train",
+            target="print(1)",
+            rejected="print(2)",
+        )
+        label = dict(id="s", problem="Another", kind="first", split="train", target="print(3)")
+        dump(self.root / "pairs.jsonl", [pair], lines=True)
+        labels = self.root / "labels.jsonl"
+        dump(labels, [label], lines=True)
+        self.write(cfg)
+
+        def plan():
+            return experiment(self.cfg, until="train", dry_run=True)
+
+        before = plan()
+        audit = before["prepared_data"]
+        self.assertEqual(before["tasks"]["train"], 2)
+        self.assertEqual(audit["tasks"], 2)
+        self.assertEqual(audit["unique_targets"], 2)
+        extra = audit["stages"]["dpo"]["replay"]
+        self.assertEqual(extra["tasks_outside_pairs"], 1)
+        self.assertEqual(extra["targets_outside_pairs"], 1)
+        self.assertEqual(extra["new_tasks"], 1)
+        self.assertEqual(extra["first"], 1)
+        labels.unlink()
+        dump(labels, [dict(label, target="print(1 + 2)")], lines=True)
+        self.assertNotEqual(plan()["fingerprint"], before["fingerprint"])
+        dump(self.root / "prior.jsonl", [dict(label, problem="Different")], lines=True)
+        self.write(dict(cfg, stages=[dict(method="sft", data="prior.jsonl"), stage]))
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            plan()
+        for changes in (
+            dict(rpo_replay=""),
+            dict(preference_loss="dpo"),
+            dict(rpo_anchor="problem"),
+            dict(rpo_replay=None),
+        ):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                load_config(self.write(dict(cfg, stages=[dict(stage, **changes)])))
+        with self.assertRaisesRegex(ValueError, "prepared"):
+            load_config(
+                self.write(
+                    dict(
+                        self.live,
+                        stages=[
+                            dict(method="dpo", preference_loss="rpo", rpo_replay="labels.jsonl")
+                        ],
+                    )
+                )
+            )
+        self.assertFalse(self.out.exists())
+
     def test_problem_anchor_requires_collected_repair_prompts(self):
         stage = dict(
             method="dpo", preference_loss="rpo", rpo_anchor="problem", micro_batch_tokens=2048

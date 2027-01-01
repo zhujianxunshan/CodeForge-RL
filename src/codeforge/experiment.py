@@ -159,10 +159,13 @@ def _preflight(config, until, *, check_tokens=False, tokenizer_only=False):
         for stage in config["stages"]:
             if "data" in stage:
                 sources["data:" + stage["name"]] = file_hash(stage["data"])
+                if "rpo_replay" in stage:
+                    sources["rpo_replay:" + stage["name"]] = file_hash(stage["rpo_replay"])
                 args = _train_args(config, stage, stage["data"], None, config["output"])
                 training.defaults(args)
                 rows, _ = training._read_training(args)
                 prepared.extend(rows)
+                prepared.extend(r["_rpo_replay"] for r in rows if "_rpo_replay" in r)
                 prepared_stages.append((stage, rows))
                 if args.profile == "coder-3b" and (
                     len(rows) % args.batch

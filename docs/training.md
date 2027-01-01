@@ -196,6 +196,10 @@ python examples/matched_sft.py --model "$MODEL" --tasks "$TASKS" \
 
 Add `--check-tokens` to inspect the budget for each prompt assignment. Both the SFT and [paired preference examples](preference-experiments.md#compare-dpo-rpo-and-simpo) support `--devices`, `--micro-batch-tokens` and `--checkpoint-every`. Set the same values for each condition. Remove both dry-run flags to train. Use `--resume` on the same inputs after an interruption. Each adapter lives under `runs/prompts/NAME/train-sft/adapter`, for example `repair17` or `balanced29` in place of `NAME`. The example writes local paths in its configuration files. Keep that directory private. For separate GPU and judge hosts, check task separation locally and omit `--tasks` from the GPU command.
 
+## Rehearse an independent program during RPO
+
+Use [independent replay](rpo-replay.md) to change the supervised examples while preserving the preference rows. The optional `--rpo-replay` file contains one SFT row per preference, with its own prompt and answer. The example includes an equal-count comparison and an offline CPU check.
+
 ## Compare repeated tasks with new tasks
 
 The [coverage study](task-coverage.md) keeps the repair pool and the problem-only row budget fixed. It checks the effect of adding distinct tasks at SFT and then replacing redundant preference pairs at RPO.

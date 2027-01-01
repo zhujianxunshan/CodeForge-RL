@@ -33,6 +33,7 @@ _METHOD_FIELDS = {
         "simpo_gamma",
         "dpop_lambda",
         "rpo_anchor",
+        "rpo_replay",
         "rpo_token_guard",
         "reference_batching",
         "paired_negatives",
@@ -217,7 +218,12 @@ def _stages(config, root):
                 stage.get("reference_batching"),
                 stage.get("epochs", 1),
                 stage.get("paired_negatives"),
+                stage.get("rpo_replay"),
             )
+            if "rpo_replay" in stage:
+                if "data" not in stage:
+                    raise ValueError("rpo_replay requires prepared preference data")
+                stage["rpo_replay"] = _path(root, stage["rpo_replay"], "RPO replay")
         if "sft_context" in stage:
             _choice(stage["sft_context"], SFT_CONTEXTS, "sft_context")
             if stage.get("edit_weight", 1) != 1 or stage.get("copy_penalty", 0) != 0:
