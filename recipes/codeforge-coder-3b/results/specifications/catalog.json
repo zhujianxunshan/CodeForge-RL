@@ -1,0 +1,26 @@
+{
+  "classes": [
+    "sequence",
+    "parameter",
+    "string",
+    "grid"
+  ],
+  "digest": "0cbdde9db5a72af1ce05447507860a786a1a48e2ee7af7edd62e6c5f68b365ae",
+  "disagree": 8,
+  "examples": 2,
+  "files": {
+    "__init__.py": "bbc8b64fd42697fd5a17686b55e78271d0243ee32fb92afe0fa3441a6c98c479",
+    "__main__.py": "67340580021fe059ac00ec03c7b545a0ce497ed2b2a55d8ef21c0b90faace750",
+    "catalog.py": "4cf16b0ae636efbd6aa81c962b02edf0cdd315bb8fd790439c6db51c7a98ed9d",
+    "crosscheck.py": "32b561eecac3f16f1d9348c5785a4d595a803003f9a8c1db8075366094c39a59",
+    "problems.py": "958fb9c5a05c5d90eb6a1d2fb95472646cdeb7538286f242c45c52aed33658a7",
+    "solutions.py": "b63846027845abd61fed26f607df8eee8862e8a84f9fc58be47547b7a4ca9678"
+  },
+  "hidden": 16,
+  "pairs": 32,
+  "plan": "566da1ff0b9833550e9be3192c0fd0ed9d9f805a",
+  "probes": 9600,
+  "protocol": "111d048668249617a4fae53f3175a481cce37e596b5fa6c42b201cd1069cc37b",
+  "source": "18e50a1aa82b32ab04a3f5fd67b22f97b109ce416ce871b2130dc65fb0c9b34e",
+  "tasks": 64
+}
