@@ -1,0 +1,42 @@
+# 从 TACO 构建代码训练集
+
+[English](taco-training.md) · [导入自有数据集](import-data.md) · [判题环境](judge.md)
+
+一道题往往有多份参考解，直接拿来训练可能引入错误标签。这个例子先用已有题库排除重叠，再筛选候选程序，最后通过隔离判题挑选训练样本。仓库只提供脚本和文件摘要。获取数据前请查阅 [TACO 数据卡及原始题目的使用条款](https://huggingface.co/datasets/BAAI/TACO/tree/d593ed0a2becbbc952230bb89be09189bf1056dc/ALL)。
+
+## 1. 排除已用题目
+
+将固定版本的 9 个训练分片按原文件名放在同一个目录中。在仓库根目录运行下面的命令。`--exclude` 可以多次使用，建议加入全部开发集、测试集和需要排除的旧训练题库。
+
+```bash
+python -m pip install '.[parquet]'
+python examples/taco_training.py --shards private/taco/ALL \
+  --exclude private/dev.jsonl --exclude private/test.jsonl \
+  --exclude private/previous-train.jsonl --out private/candidates
+codeforge validate --tasks private/candidates/tasks.jsonl
+```
+
+[脚本](../examples/taco_training.py) 在解析前逐一核对[每个分片](../examples/taco-train.json)的大小与 SHA-256，再以每批 32 条的方式读取七个字段。这个步骤不运行数据集脚本或参考解，也不下载模型。
+
+- **题型**　保留五个来源的标准输入输出题，过滤需要补全函数的题、已识别的图片题、带链接的题、部分多解题和长度超出 120 至 4,096 字符的题面。
+- **测试**　每题至少有四组不同的短输入及非空输出。去掉首尾空白后相同的输入若对应冲突答案，则排除该题。按摘要顺序最多取六组，第一组用作公开测试，其余作为隐藏测试。这是本例构造的划分，评分口径与原 TACO 评测有差异。
+- **候选程序**　将参考解按摘要排序，保留第一份符合 Python 语法、长度、依赖及输入输出条件的程序。用 `ast.unparse` 统一格式，再复核语法树并去重。通过静态筛选的程序仍可能有错误或风险。
+- **去重**　遇到 `cf/<contest>/<index>` 这种已有题目标识时，排除对应的整场 Codeforces 比赛。其他检查包括题目标识、所选完整测试集、归一化题面，以及字符五元组的 Jaccard 相似度是否达到 60%。候选池内部有重复时保留先出现的记录。对部分没有比赛标识的来源，按单道题分组。
+
+查看 `summary.json` 中的剔除数量和题源分布。如果还要进一步划分训练与评测数据，先用 `groups.json` 将相关任务划到同一侧，再使用训练标签。翻译题、同题异名、部分测试用例重合、等价程序和预训练接触仍有可能漏检。
+
+## 2. 在隔离环境里验证参考解
+
+只将 `tasks.jsonl` 和 `candidates.jsonl` 送到[专用判题环境](judge.md)。使用预先加载的镜像，避免挂载宿主目录、传入凭据或让提交程序访问网络。以下命令仅在该环境中执行。
+
+```bash
+codeforge judge --tasks tasks.jsonl --input candidates.jsonl \
+  --out verdicts.jsonl --workers 3 --timeout 3
+codeforge build-data --input verdicts.jsonl --sft-source first --out verified
+```
+
+检查 `verified/audit.json`。`verified/sft.jsonl` 中的程序通过了所选用例，仍可能在其他输入上出错。要构建偏好对，还需在相同训练题上采集模型回答，并[与参考解合并](import-data.md#use-solutions-already-in-the-dataset)。每题只有一个候选时，无法同时得到正例和负例。
+
+## 3. 将训练与判题分开
+
+只把训练所需的表传到训练环境，按[训练指南](training.md#train-on-your-data)核对数据划分、词元长度和模型模板。题库、隐藏测试和候选程序文件留在本地。通过判题的参考解数量反映数据产出，泛化能力需要在另外保留的题目上检验。

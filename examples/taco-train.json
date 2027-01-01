@@ -1,0 +1,43 @@
+{
+  "directory": "ALL",
+  "files": {
+    "train-00000-of-00009.parquet": {
+      "sha256": "bee336c14dda183b1f700d54a149173418c7b3def295666159dd72c32aa8b326",
+      "size": 286917870
+    },
+    "train-00001-of-00009.parquet": {
+      "sha256": "1934cd4c4e8784bfc231b0294326a308dc2b7abf5e3c7f17622ece10ae8d8b56",
+      "size": 327223660
+    },
+    "train-00002-of-00009.parquet": {
+      "sha256": "1ad70829b190935c6cbded92d013b9b1fc10cd154dc0814c929716a1ea9ad1ae",
+      "size": 177530416
+    },
+    "train-00003-of-00009.parquet": {
+      "sha256": "934953c5693650a58ede19966db7ec1322f721e9c91b4d62e90a67dced86121d",
+      "size": 179463335
+    },
+    "train-00004-of-00009.parquet": {
+      "sha256": "d634726c27b85171494f7d38abfcd31d773a205002f9218bb54bc2cba49c99d4",
+      "size": 205709320
+    },
+    "train-00005-of-00009.parquet": {
+      "sha256": "c604f98dc0d1568939372f78fc6ed654c31b34ed3e0302636efcc8547802439c",
+      "size": 271713449
+    },
+    "train-00006-of-00009.parquet": {
+      "sha256": "e6ebb62153e93828e631f985d29466d7819262a6811a49b00a23a3cdb1904a11",
+      "size": 213807578
+    },
+    "train-00007-of-00009.parquet": {
+      "sha256": "e3dfc9a787b2234fbb25f31a7d15fad734c518c5fb6fc62a71616dae69944aef",
+      "size": 260118596
+    },
+    "train-00008-of-00009.parquet": {
+      "sha256": "16d88e9c6d4ddb5d28805dc6e03f2fb349ccf858436b86191f4c2b97170c1304",
+      "size": 251576257
+    }
+  },
+  "repository": "BAAI/TACO",
+  "revision": "d593ed0a2becbbc952230bb89be09189bf1056dc"
+}

@@ -2,6 +2,8 @@
 
 `codeforge import-data` creates a private task catalog for [collection](collection.md) or a [live experiment](experiments.md). It works offline, reads files you supply and never executes submissions. Each task needs a problem statement, a stable ID, a split and separate public and hidden stdin/stdout checks. Keep the local catalog private because it contains the expected answers.
 
+Working with [TACO training shards](taco-training.md)? The example filters references, protects existing contests and separates local screening from isolated execution.
+
 ## Try the example
 
 Run from a source checkout after installing CodeForge. These four original tasks demonstrate the format. They are too small for meaningful training or benchmarking.

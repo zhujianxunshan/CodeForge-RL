@@ -78,7 +78,7 @@ codeforge experiment --config fit/experiment.json --until train --dry-run --toke
 
 Pythia、SmolLM2 和 Qwen 两个规格已有[训练与适配器切换记录](../recipes/codeforge-coder-3b/results/generic/README.md)。分阶段训练后建议在独立开发集上同时检查首答、一次重试和固定错题修复。
 
-训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。
+训练集的每道题需要可公开的样例和隐藏测试。开发或测试集若只有隐藏测试，把 `public` 设为 `[]`，或在整组用例映射时指定 `--public-count 0`。这类题只计首答，系统不会将隐藏测试结果发给模型。可参考[导入示例](import-data.md)。多份参考解的筛选、跨题库去重与隔离判题见 [TACO 训练集示例](taco-training.zh-CN.md)。
 
 在判题机运行 `codeforge audit-overlap --tasks tasks.jsonl --out overlap.json` 检查训练、开发、测试集之间的交叉重复。分文件存储时可多次指定 `--tasks`。默认只报告重复 ID、整套输入输出相同、规范化题面相同和文本相似度达到 80% 的统计。相似度按连续五个字符组成的集合计算 Jaccard 系数。附加 `--examples 20` 可在本地查看题目 ID，`--fail-on-match` 让命中时的退出码为 1。工具不会自动删题。翻译或大幅改写仍需人工核对。[检查方法](import-data.md#check-overlap-before-training) · [3B 项目实测](../recipes/codeforge-coder-3b/results/overlap/README.md)
 
