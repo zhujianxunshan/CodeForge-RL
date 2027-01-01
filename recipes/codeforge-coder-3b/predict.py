@@ -1,4 +1,4 @@
-"""Local 3B evaluation and optional 7B teacher collection. The GPU process never receives test cases."""
+"""Local 3B and 7B prediction. Keep test cases on the judge."""
 
 import argparse
 import hashlib
@@ -44,6 +44,29 @@ def check_teacher_requests(rows, has_adapter, is_repair):
         raise ValueError("Use the unadapted 7B teacher only on train problems without test data")
 
 
+def check_reference_requests(rows, *, repair, trials):
+    """Keep the unadapted 7B reference separate from training and teacher collection."""
+    columns = {"id", "problem", "split"}
+    if repair:
+        columns.update(("trial", "code", "feedback"))
+    if (
+        type(trials) is not int
+        or trials != 1
+        or not rows
+        or any(
+            not isinstance(r, dict)
+            or set(r) != columns
+            or r["split"] not in ("dev", "test")
+            or any(not isinstance(r[k], str) or not r[k].strip() for k in columns - {"trial"})
+            or (repair and (type(r["trial"]) is not int or r["trial"] != 0))
+            for r in rows
+        )
+        or len({r["split"] for r in rows}) != 1
+        or len({r["id"] for r in rows}) != len(rows)
+    ):
+        raise ValueError("The 7B reference needs one greedy trial on a single dev or test split")
+
+
 def check_teacher_model(tok, net):
     if (
         tok.eos_token_id != coder.END_IDS[0]
@@ -52,7 +75,7 @@ def check_teacher_model(tok, net):
         or net.config.num_hidden_layers != 28
         or net.config.hidden_size != 3584
     ):
-        raise ValueError("Expected Qwen2.5-Coder-7B-Instruct for teacher collection")
+        raise ValueError("Expected Qwen2.5-Coder-7B-Instruct")
 
 
 def verify_trial(target, pending, trial):
@@ -193,6 +216,11 @@ def run(args):
     if not rows:
         raise ValueError("Input is empty")
     teacher = getattr(args, "teacher_7b", False)
+    reference = getattr(args, "reference_7b", False)
+    if reference:
+        if teacher or args.adapter or args.strategy:
+            raise ValueError("The 7B reference uses the original model and standard greedy retries")
+        check_reference_requests(rows, repair=bool(args.repairs), trials=args.trials)
     if teacher:
         check_teacher_requests(rows, bool(args.adapter), bool(args.repairs))
     if args.repairs:
@@ -205,7 +233,7 @@ def run(args):
     torch.manual_seed(args.seed)
     tok, net = load_local(args.model, args.device, dtype)
     tok.padding_side = "left"
-    if teacher:
+    if teacher or reference:
         check_teacher_model(tok, net)
     else:
         coder.check_model(tok, net)
@@ -246,6 +274,8 @@ def run(args):
     }
     if teacher:
         meta["teacher"] = "coder-7b-teacher"
+    if reference:
+        meta["reference"] = "coder-7b-reference"
     if args.strategy:
         paired, plan_hash = retry_batches(tok, rows, args)
         meta.update(
@@ -316,7 +346,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", type=Path, required=True)
     p.add_argument("--adapter", type=Path)
-    p.add_argument(
+    role = p.add_mutually_exclusive_group()
+    role.add_argument(
+        "--reference-7b",
+        action="store_true",
+        help="Measure the unadapted 7B Instruct model on dev or test with --trials 1",
+    )
+    role.add_argument(
         "--teacher-7b",
         action="store_true",
         help="Collect train-only solutions with Qwen2.5-Coder-7B-Instruct",

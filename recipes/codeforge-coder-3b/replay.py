@@ -204,8 +204,21 @@ def decoding_protocol(config, inputs):
         from predict import check_teacher_requests
 
         check_teacher_requests(inputs, False, False)
+    if "reference" in config:
+        if (
+            config["reference"] != "coder-7b-reference"
+            or "teacher" in config
+            or paired
+            or config.get("adapter_config_sha256", "") is not None
+            or config.get("adapter_sha256", "") is not None
+            or config.get("input_sha256") != digest(inputs)
+        ):
+            raise ValueError("Invalid 7B reference settings")
+        from predict import check_reference_requests
+
+        check_reference_requests(inputs, repair=not first, trials=config["trials"])
     decode = dict(
-        profile=config.get("teacher", "coder-3b"),
+        profile=config.get("reference", config.get("teacher", "coder-3b")),
         temperature=config["temperature"],
         seed=config["effective_seed"],
         max_new_tokens=config["budget"],

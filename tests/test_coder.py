@@ -873,6 +873,61 @@ class RecipeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             predict.check_teacher_model(tok, net)
 
+    def test_7b_reference_is_greedy_and_separate_from_teacher_and_adapter_runs(self):
+        q = dict(id="one", split="test", problem="Print the sum.")
+        fix = dict(q, trial=0, code="print(1)", feedback="Wrong output")
+        for label, rows, stage, seed in [
+            ("first_decode", [q], "first", 17),
+            ("retry_decode", [fix], "repair", 95171),
+        ]:
+            raw = dict(
+                codeforge_version="0.3.0",
+                reference="coder-7b-reference",
+                stage=stage,
+                trials=1,
+                seed=17,
+                effective_seed=seed,
+                budget=768,
+                batch=48,
+                token_budget=60000,
+                device="cuda",
+                dtype="torch.bfloat16",
+                dependencies=dict(torch="2.7", transformers="4.55"),
+                base_files_sha256="e" * 64,
+                adapter_config_sha256=None,
+                adapter_sha256=None,
+                schedule="greedy",
+                temperature=0.0,
+                input_sha256=digest(rows),
+            )
+            with patch.dict("sys.modules", predict=predict):
+                result = replay.decoding_protocol(raw, rows)[label]
+                self.assertEqual(result["profile"], "coder-7b-reference")
+                self.assertIsNone(result["lora"])
+                for change in (
+                    dict(adapter_sha256="c" * 64),
+                    dict(teacher="coder-7b-teacher"),
+                    dict(reference="coder-3b"),
+                    dict(input_sha256="b" * 64),
+                    dict(trials=2),
+                ):
+                    with self.subTest(change=change), self.assertRaises(ValueError):
+                        replay.decoding_protocol(dict(raw, **change), rows)
+        for invalid in (
+            [],
+            [dict(q, hidden=[])],
+            [dict(q, split="train")],
+            [q, q],
+            [q, dict(q, id="two", split="dev")],
+            [dict(q, problem="")],
+            [dict(fix, trial=1)],
+            [dict(fix, feedback="")],
+        ):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "reference"):
+                predict.check_reference_requests(
+                    invalid, repair=bool(invalid and "trial" in invalid[0]), trials=1
+                )
+
     def test_controlled_prediction_metadata_and_replay(self):
         feedback = replay.failures([TASK], [attempt(TASK, 0, BAD)], 1)
         cfg = dict(
