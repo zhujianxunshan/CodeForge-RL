@@ -1,0 +1,92 @@
+{
+  "answers": "ea9d9830abceff98f5452b140dee08c045443711ed1316f881998cf2e164dea0",
+  "candidate_digest": "587a8e701b4498a40d48650154f176ba9568076cf8ec50b08ca6659ccd576069",
+  "catalog": "6c68e7fc078024aa998e4fb0ef382a9bb90fdbea557b36bd13faa1cc66031044",
+  "groups": "90635ab41742cdd0b6ba9348ac4354703c3c69f339f17791b087814e3edd5581",
+  "inputs": {
+    "catalog": "a3b8b6de76d31c986bf92568b4379a61eae369d00c2b0840b9d4f51cf23aa10a",
+    "excluded_before": {
+      "domain_or_format": 6571,
+      "other_scope": 8381,
+      "shared_input": 1673
+    },
+    "original": 25443,
+    "protected_contests": 1079,
+    "protected_tasks": 2963,
+    "raw": "845732e4664e93d8056667e184c6edff49a5097bd13620fb0c99d9c27e1a8983",
+    "recipe": {
+      "answers": "84b0c15249024162f95e3b28571c7fafb18a53effd6b406156ad7178c9af4dda",
+      "candidates": 1711,
+      "catalog": "993ba81878c0272bc8999fb95b420ba977547e90ea98e238dae3f3d8648473ba",
+      "excluded": {
+        "blocked_contest": 1110,
+        "cases_or_solutions": 5140,
+        "internal_overlap": 54,
+        "no_candidate": 136,
+        "protected_overlap": 463,
+        "repeated_program": 12,
+        "statement": 192
+      },
+      "execution_verified": false,
+      "groups": "1edf581e4b403be0d7bca85402369392e8c95aa4c17bc737c54876b5026fa060",
+      "input": 8818,
+      "sources": {
+        "aizu": 247,
+        "atcoder": 458,
+        "codechef": 151,
+        "codeforces": 648,
+        "hackerearth": 207
+      },
+      "tests": 10053
+    },
+    "source": {
+      "example": "8d8c679b11bb6779628eb802ed7eb51876f059371ef2025a80f9b8db81799d3f",
+      "filters": "ad13cc1881520687e6056d050d4b31fb7893554489609de582b8983a0541ad82",
+      "pins": "07acb344f069308a66f78776943e1b6c05d042859983ce0f7846a1520c3ac6d2",
+      "protected": [
+        "255b1be9ca4a502757712cbef735019caf65facf3604d433e1618d78e11bf595",
+        "18c1b20b0893b15c0b8abe63804e0da031f406952b6b9a2921f2ffd514045e03",
+        "4922f85fba0ca34fca65ac6b036c4c138c33a9d049f8838bd551de2fe66edad4",
+        "4c5c05b1f6e089146d5ead0da73bc077da2ca8351a73aa342257ebdab05d193a",
+        "1aa31cc1f3800fe475b0d11ee44799e4dbeec44405b286dec88cfb8b39e2d4df",
+        "9a37a76ca8f8c6e56266ab6611103da9ac992e0f44d63a4de216c95dee9aab99",
+        "18e50a1aa82b32ab04a3f5fd67b22f97b109ce416ce871b2130dc65fb0c9b34e"
+      ]
+    }
+  },
+  "known_programs": 8770,
+  "other_tables": {
+    "breadth/broad.jsonl": "37ee58c4217d7b261eca43edea449807daea783fd9dc04459b89fd329d8df924",
+    "breadth/spread.jsonl": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+    "contrast/dual.jsonl": "131330c2d9673627feba77eca5adeed69f0121d6c361614b1de8963c10695864"
+  },
+  "records": 1622,
+  "removed": {
+    "test_long": 21,
+    "train_long": 65,
+    "train_tokens": 3
+  },
+  "test": {
+    "groups": 259,
+    "records": 328,
+    "sources": {
+      "aizu": 33,
+      "atcoder": 96,
+      "codechef": 25,
+      "codeforces": 121,
+      "hackerearth": 53
+    }
+  },
+  "tests": 9521,
+  "train": {
+    "groups": 989,
+    "records": 1294,
+    "sources": {
+      "aizu": 174,
+      "atcoder": 349,
+      "codechef": 123,
+      "codeforces": 495,
+      "hackerearth": 153
+    }
+  }
+}
