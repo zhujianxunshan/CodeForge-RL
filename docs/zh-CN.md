@@ -116,7 +116,7 @@ codeforge experiment --config "$cfg" --resume
 
 恢复时，工具会检查模型、配置、输入和已完成阶段的文件摘要。采集中断可以复用已完成的尝试。默认从被中断阶段的起始权重重新训练。修改数据或超参数后应使用新的输出目录。
 
-在首次启动前，可以给实验配置中的 SFT、DPO、RPO 或 SimPO 阶段加上 `"checkpoint_every": 25`。这样每 25 次全局参数更新保存一次，最后一次更新也会保存。中断后给原命令加上 `--resume`，即可从最近一次成功写入的快照继续。程序校验数据、模型、配置和快照摘要，恢复 LoRA、AdamW 状态和各进程的随机数状态。DPO 和 RPO 会先用原始父模型重算参考分数。更换硬件可能引入数值差异。快照保存在本地运行目录，完成该阶段后清除。[配置示例与存储开销](experiments.md#resume-inside-a-training-stage)
+在首次启动前，可以给实验配置中的 SFT、DPO、RPO、DPOP 或 SimPO 阶段加上 `"checkpoint_every": 25`。这样每 25 次全局参数更新保存一次，最后一次更新也会保存。中断后给原命令加上 `--resume`，即可从最近一次成功写入的快照继续。程序校验数据、模型、配置和快照摘要，恢复 LoRA、AdamW 状态和各进程的随机数状态。DPO、RPO 和 DPOP 会先用原始父模型重算参考分数。更换硬件可能引入数值差异。快照保存在本地运行目录，完成该阶段后清除。[配置示例与存储开销](experiments.md#resume-inside-a-training-stage)
 
 ### 在另一台机器上批量生成程序
 
@@ -159,6 +159,8 @@ codeforge build-data --input complete.jsonl --out train
 如果想知道模型是否过度依赖错误代码，先用 `build-data --sft-source repair` 导出一份通过测试的修复样本。用同一份文件从同一基座分别训练三次。`train --sft-context repair` 保留题面、错误代码和公开反馈，`problem` 只保留题面，`balanced` 将两种提示各分配一半，每道题内相差最多一条。三个设置都使用普通交叉熵，关闭编辑加权和复制惩罚。
 
 三组的目标程序都来自成功的修复。即便训练时只展示题面，也不能把这些样本算作模型真实的独立首答。比较前先核对 `training.json` 中的目标程序摘要、监督 token 摘要和更新步数，再分别看开发集首答、固定错误修复和最终通过数。[完整命令](training.md#hold-the-target-programs-fixed)
+
+偏好差距拉开时，正确程序的生成概率也可能一起降低。可用 `--preference-loss dpop --dpop-lambda 5` 测试 DPO-Positive，只对低于初始值的正例增加惩罚。参考值是答案 token 的对数概率之和。用 `score-pairs` 对同一批程序分别计分，再用开发题检查首答和修复。详见[公式与例子](baseline-notes.zh-CN.md)和[三组对照命令](preference-experiments.md#protect-the-chosen-answer)。
 
 如果手上已有 SFT 适配器和同题偏好对，可以用[对照脚本](preference-experiments.md#compare-dpo-rpo-and-simpo)从同一个起点分别训练 DPO、RPO、SimPO。使用 `--seeds 17 29 43` 会依次训练九份适配器。`--dry-run --check-tokens` 先列出每个条件的序列长度和更新次数。`--checkpoint-every 25` 每隔 25 步保存状态，中断后用 `--resume` 续跑。比较三种方法时请在同一批开发题上看通过率，各目标的训练损失尺度不同。
 
@@ -401,7 +403,7 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
 
 ### 对比训练方法
 
-保持 `--method dpo`，用 `--preference-loss` 切换 `dpo`、`rpo` 和 `simpo`。[公式与论文](baseline-notes.zh-CN.md)列出了参考模型和长度归一化的差异。用 `build-data --dpo-context mixed` 或 `public`，可把部分或全部符合条件的错误首答和公开反馈放进提示词，让模型学习偏好正确解法而非照抄错误程序。这里的正确程序来自独立首答。
+保持 `--method dpo`，用 `--preference-loss` 切换 `dpo`、`rpo`、`dpop` 和 `simpo`。[公式与论文](baseline-notes.zh-CN.md)列出了参考模型和长度归一化的差异。用 `build-data --dpo-context mixed` 或 `public`，可把部分或全部符合条件的错误首答和公开反馈放进提示词，让模型学习偏好正确解法而非照抄错误程序。这里的正确程序来自独立首答。
 
 SFT 与偏好训练可试用 `--micro-batch-tokens 2560`。它在同一优化器批次内按长度分组，不截断样本。显存、舍入和训练结果可能变化。两组 128 条样本的 [A100 小规模计时](../recipes/codeforge-coder-3b/results/batching/README.md)中，SFT 从 24.48 秒降至 14.82 秒，DPO 从 55.48 秒降至 29.98 秒。
 

@@ -91,6 +91,17 @@ class Experiments(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "rpo_anchor"):
                 load_config(self.write(dict(cfg, stages=[bad])))
 
+    def test_dpop_penalty_in_config(self):
+        for value in (0, 5, 3.5, -2, True, "3"):
+            stage = dict(method="dpo", preference_loss="dpop", dpop_lambda=value)
+            with self.subTest(value=value):
+                config = self.write(dict(self.live, stages=[stage]))
+                if type(value) in (float, int) and value >= 0:
+                    self.assertEqual(load_config(config)["stages"][0], dict(stage, name="dpo"))
+                else:
+                    with self.assertRaises(ValueError):
+                        load_config(config)
+
     def test_preference_stage_and_starting_adapter(self):
         stage = dict(method="dpo", preference_loss="simpo", simpo_gamma=0.5)
         base = dict(self.live, starting_adapter="parent", stages=[stage])
@@ -101,6 +112,7 @@ class Experiments(unittest.TestCase):
             {"rank": 8},
             {"rpo_alpha": 0.3},
             {"simpo_gamma": -1},
+            {"dpop_lambda": 5},
             {"preference_loss": "other"},
             {"beta": True},
             {"method": "sft"},

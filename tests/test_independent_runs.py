@@ -94,6 +94,21 @@ class IndependentFits(unittest.TestCase):
             self.assertEqual(report, dict(training_runs=list(configs), training_tasks=1))
             self.assertFalse(self.out.exists())
 
+    def test_chosen_study_compares_one_pool_and_three_losses(self):
+        opts = self.args("--seeds", "17", "--dry-run")
+        opts.chosen_study = True
+        opts.deterministic = True
+        configs = dict(pairs.plans(opts))
+        self.assertEqual(set(configs), {"dpo17", "rpo17", "dpop17"})
+        chosen = configs["dpop17"]["stages"][0]
+        self.assertEqual(chosen["dpop_lambda"], 5.0)
+        self.assertTrue(all(c["stages"][0]["deterministic"] for c in configs.values()))
+        self.assertEqual(chosen["preference_loss"], "dpop")
+        independent.train_many(opts, configs, pairs.check_training)
+        opts.mixed_data = opts.public_data = opts.data
+        with self.assertRaisesRegex(ValueError, "single pair file"):
+            dict(pairs.plans(opts))
+
     def test_fail_before_starting_the_first_model(self):
         opts = self.args("--dry-run")
         configs = dict(pairs.plans(opts))

@@ -30,6 +30,7 @@ _METHOD_FIELDS = {
         "preference_loss",
         "rpo_alpha",
         "simpo_gamma",
+        "dpop_lambda",
         "rpo_anchor",
     },
     "grpo": {"samples", "max_new_tokens", "temperature"},
@@ -133,6 +134,7 @@ def _numbers(values):
             "beta",
             "rpo_alpha",
             "simpo_gamma",
+            "dpop_lambda",
             "max_ratio",
             *_LIMITS,
         ):
@@ -144,7 +146,14 @@ def _numbers(values):
                 or (
                     not value
                     and key
-                    not in ("temperature", "copy_penalty", "rpo_alpha", "simpo_gamma", *_LIMITS)
+                    not in (
+                        "temperature",
+                        "copy_penalty",
+                        "rpo_alpha",
+                        "simpo_gamma",
+                        "dpop_lambda",
+                        *_LIMITS,
+                    )
                 )
             ):
                 raise ValueError(f"Invalid number for {key}")
@@ -199,6 +208,7 @@ def _stages(config, root):
                 stage.get("rpo_alpha"),
                 stage.get("simpo_gamma"),
                 stage.get("rpo_anchor"),
+                stage.get("dpop_lambda"),
             )
         if "sft_context" in stage:
             _choice(stage["sft_context"], SFT_CONTEXTS, "sft_context")

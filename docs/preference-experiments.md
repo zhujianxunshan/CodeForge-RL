@@ -54,6 +54,21 @@ This plans nine independent fits. It checks every configuration before starting 
 
 The [comparison script](../examples/paired_preferences.py) trains each adapter from the same parent in sequence. It checks the parent and output hashes, paired answers, optimizer steps and learning rate schedule. The last line of each training history records the loss for its own objective. The three values have different scales. Evaluate the adapters on held-out development problems before choosing a method. See [objective definitions and hyperparameters](baseline-notes.md).
 
+## Protect the chosen answer
+
+For a shared parent and the same pairs, compare DPO, RPO and [DPO-Positive](https://arxiv.org/abs/2402.13228v2). Each uses β = 0.1. RPO adds a chosen-token mean loss with weight 0.2. DPO-Positive penalizes a decrease in the chosen log probability sum with λ = 5. All three use the same reference policy.
+
+```bash
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+python examples/paired_preferences.py --chosen-study --deterministic \
+    --model models/Qwen2.5-Coder-3B-Instruct --adapter runs/parent \
+    --data private/verified/first.jsonl --out runs/chosen \
+    --profile coder-3b --device cuda --batch 16 --micro-batch-tokens 2560 \
+    --seeds 17 29 43 --dry-run --check-tokens
+```
+
+Remove `--dry-run --check-tokens` to fit all nine adapters. For one DPOP fit use the [training command](training.md#preference-losses-and-public-failures). Score identical answer pairs before and after training with `codeforge score-pairs`. A change in how likely the model finds a supplied solution is only a diagnostic. Evaluate new generations on separate problems to check solving and repair.
+
 ## Separate preference and likelihood prompts
 
 Use a fresh output directory for each run. The following commands use the Qwen2.5-Coder-3B-Instruct profile. The ordinary chat and plain profiles also support the same objectives.

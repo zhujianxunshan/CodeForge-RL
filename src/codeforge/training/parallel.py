@@ -99,11 +99,14 @@ class Replicas:
         """Compute each frozen preference margin once, before shuffling for training."""
         score(model, rows[self.rank :: self.size], budget)
         values = torch.tensor(
-            [r.get("reference", 0.0) for r in rows], device=model.device, dtype=torch.float32
+            [[r.get("reference", 0.0), r.get("reference_chosen", 0.0)] for r in rows],
+            device=model.device,
+            dtype=torch.float32,
         )
         dist.all_reduce(values, op=dist.ReduceOp.SUM)
-        for row, value in zip(rows, values.tolist()):
-            row["reference"] = value
+        for row, (margin, chosen) in zip(rows, values.tolist()):
+            row["reference"] = margin
+            row["reference_chosen"] = chosen
 
     @torch.no_grad()
     def gradients(self, params, total, forwards, extra):

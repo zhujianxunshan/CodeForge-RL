@@ -118,6 +118,10 @@ class TrainingInputs(unittest.TestCase):
                 ("--rpo-alpha", "-1", "dpo", "rpo"),
                 ("--simpo-gamma", "1", "dpo", "rpo"),
                 ("--simpo-gamma", "nan", "dpo", "simpo"),
+                ("--dpop-lambda", "-1", "dpo", "dpop"),
+                ("--dpop-lambda", "inf", "dpo", "dpop"),
+                ("--dpop-lambda", "5", "dpo", "dpo"),
+                ("--dpop-lambda", "0", "sft", None),
                 ("--beta", "0", "dpo", "dpo"),
                 ("--preference-loss", "simpo", "sft", None),
             ]:
@@ -777,6 +781,12 @@ class TrainerSmoke(unittest.TestCase):
         self.assertEqual(info, read_protocol(one))
 
     def test_resume_mid_epoch_replays_identical_sft_and_pair_updates(self):
+        self.check_resume("rpo")
+
+    def test_dpop_resume_uses_original_parent_for_both_references(self):
+        self.check_resume("dpop")
+
+    def check_resume(self, objective):
         from codeforge.experiment import experiment
         from codeforge.io import dump
         from codeforge.training.checkpoint import Checkpoint
@@ -789,7 +799,7 @@ class TrainerSmoke(unittest.TestCase):
         options = dict(batch=2, epochs=2, checkpoint_every=2, micro_batch_tokens=1600)
         stages = [
             dict(options, method="sft", data="sft.jsonl", rank=2),
-            dict(options, method="dpo", data="dpo.jsonl", preference_loss="rpo"),
+            dict(options, method="dpo", data="dpo.jsonl", preference_loss=objective),
         ]
         config = dict(version=1, mode="live", device="cpu", model="..", stages=stages)
         reference = work / "reference.json"
@@ -956,7 +966,7 @@ class TrainerSmoke(unittest.TestCase):
 
         first = dict(FIRST, problem="Longer request. Print two and stop.")
         fixed = dict(REPAIR, target="print(1+1)")
-        for obj in ("sft", "dpo", "rpo", "simpo"):
+        for obj in ("sft", "dpo", "rpo", "simpo", "dpop"):
             sft = obj == "sft"
             args = arguments(
                 self.root,
@@ -976,11 +986,13 @@ class TrainerSmoke(unittest.TestCase):
             if not sft and obj != "simpo":
                 with torch.no_grad():
                     engine._references(model, rows, None)
-                    ref = [r["reference"] for r in rows]
+                    ref = [(r["reference"], r["reference_chosen"]) for r in rows]
                     engine._references(model, rows, 4096)
-                for r, expected in zip(rows, ref):
+                for index, (r, (expected, chosen)) in enumerate(zip(rows, ref)):
                     self.assertAlmostEqual(r["reference"], expected, delta=2e-5)
+                    self.assertAlmostEqual(r["reference_chosen"], chosen, delta=2e-5)
                     r["reference"] = expected + 0.3
+                    r["reference_chosen"] = chosen + (-1 if index % 2 else 1) * 0.1
             gradients = []
             losses = []
             for parts in ([[r] for r in rows], groups):
@@ -1128,6 +1140,34 @@ class TrainerSmoke(unittest.TestCase):
                     for g in y.grad.tolist():
                         self.assertAlmostEqual(g, grad / b, places=12)
 
+    def test_dpop_gradient_only_penalizes_decreased_chosen_likelihood(self):
+        import math
+
+        import torch
+
+        from codeforge.training import engine
+
+        # Sequences have different lengths. Include a tie and a zero coefficient.
+        for parent_good, penalty in ((-1.5, 5), (-1.0, 5), (-0.75, 5), (-0.75, 0)):
+            with self.subTest(parent_good=parent_good, penalty=penalty):
+                beta = 0.3
+                parent_bad = -2.65
+                good = torch.tensor([-0.25, -0.75], dtype=torch.float64, requires_grad=True)
+                bad = torch.tensor([-0.5, -1.0, -0.5], dtype=torch.float64, requires_grad=True)
+                row = dict(reference=parent_good - parent_bad, reference_chosen=parent_good)
+                args = argparse.Namespace(preference_loss="dpop", beta=beta, dpop_lambda=penalty)
+                loss = engine._pair_scores(good, bad, row, args)
+                loss.backward()
+                change = -1.0 - parent_good
+                gap = change - (-2.0 - parent_bad) + penalty * min(change, 0.0)
+                expected = math.log1p(math.exp(-beta * gap))
+                slope = beta / (1 + math.exp(beta * gap))
+                self.assertAlmostEqual(loss.item(), expected, places=12)
+                for x in good.grad.tolist():
+                    self.assertAlmostEqual(x, -slope * (1 + penalty * (change < 0)), places=12)
+                for x in bad.grad.tolist():
+                    self.assertAlmostEqual(x, slope, places=12)
+
     def test_problem_anchor_changes_only_chosen_nll_context(self):
         import torch
 
@@ -1211,14 +1251,14 @@ class TrainerSmoke(unittest.TestCase):
                 logs[0]["preference_tokens"][field], logs[1]["preference_tokens"][field]
             )
 
-    def test_three_objectives_share_parent_and_pairs(self):
+    def test_four_objectives_share_parent_and_pairs(self):
         from codeforge.training import engine
 
         start = arguments(self.root, "sft", [FIRST])
         train(start)
         parent = json.loads((start.out / "training.json").read_text())
         tokens = set()
-        for loss in ("dpo", "rpo", "simpo"):
+        for loss in ("dpo", "rpo", "simpo", "dpop"):
             with self.subTest(loss=loss):
                 args = arguments(
                     self.root,
@@ -1231,15 +1271,18 @@ class TrainerSmoke(unittest.TestCase):
                     "--preference-loss",
                     loss,
                 )
-                with patch.object(engine, "pair_margin", wraps=engine.pair_margin) as margin:
+                with patch.object(engine, "log_probs", wraps=engine.log_probs) as logps:
                     self.assertEqual(train(args)["steps"], 1)
-                self.assertEqual(margin.call_count, {"dpo": 4, "rpo": 2, "simpo": 0}[loss])
+                self.assertEqual(logps.call_count, 4 if loss == "simpo" else 8)
                 record = json.loads((args.out / "training.json").read_text())
                 tokens.add(record["pair_tokens_sha256"])
                 self.assertEqual(record["parent_adapter_sha256"], parent["adapter_sha256"])
                 self.assertEqual(record["options"]["preference_loss"], loss)
                 self.assertEqual(record["options"]["beta"], 2 if loss == "simpo" else 0.1)
                 self.assertEqual(record["options"].get("rpo_alpha"), 0.2 if loss == "rpo" else None)
+                self.assertEqual(
+                    record["options"].get("dpop_lambda"), 5.0 if loss == "dpop" else None
+                )
                 self.assertEqual(
                     record["options"].get("simpo_gamma"), 1 if loss == "simpo" else None
                 )
@@ -1274,7 +1317,8 @@ class TrainerSmoke(unittest.TestCase):
         import torch
         from safetensors.torch import load_file
 
-        for method in ("sft", "dpo"):
+        for objective in ("sft", "rpo", "dpop"):
+            method = "sft" if objective == "sft" else "dpo"
             rows = [
                 FIRST,
                 dict(REPAIR, target="print(1+1)"),
@@ -1289,16 +1333,19 @@ class TrainerSmoke(unittest.TestCase):
                 "0.0001",
                 "--epochs",
                 "2",
-                "--micro-batch-tokens",
-                "4096",
             ]
+            # Match unpadded calls at the DPOP hinge. The other cases also test grouping.
+            if objective != "dpop":
+                flags += ["--micro-batch-tokens", "4096"]
             if method == "dpo":
-                flags += ["--preference-loss", "rpo", "--rpo-anchor", "problem", "--deterministic"]
+                flags += ["--preference-loss", objective, "--deterministic"]
+                if objective == "rpo":
+                    flags += ["--rpo-anchor", "problem"]
                 rows = [dict(r, rejected="print(3)") for r in rows]
             results = []
             for devices in (1, 2):
                 opts = arguments(self.root, method, rows, *flags, "--devices", str(devices))
-                opts.out = self.root / f"{method}-{devices}"
+                opts.out = self.root / f"{objective}-{devices}"
                 record = train(opts)
                 self.assertEqual(record["steps"], 4)
                 self.assertEqual(record["out"], str(opts.out))

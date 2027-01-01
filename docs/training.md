@@ -217,6 +217,8 @@ The following settings describe the default profile.
 
 Keep `--method dpo` to select the pair trainer. Choose `--preference-loss dpo` (default), `--preference-loss rpo --rpo-alpha 0.2` or `--preference-loss simpo --beta 2 --simpo-gamma 1`. RPO adds a mean chosen-answer negative log likelihood term. SimPO compares mean token log probabilities with a margin, skipping the frozen reference. See the [equations and paper sources](baseline-notes.md). Matching data and update counts does not match runtime or tune every method equally.
 
+For [DPO-Positive](preference-experiments.md#protect-the-chosen-answer), use `--preference-loss dpop --beta 0.1 --dpop-lambda 5`. Only this loss accepts `dpop_lambda` in an experiment stage. The trainer caches the frozen chosen log probability and pair margin in a single reference pass. Each score is a sum over answer tokens. The penalty activates when the current chosen sum falls below its reference. Small numerical changes from precision or grouping can change which side of this threshold an answer falls on.
+
 Use [public-error contexts](data.md#use-public-errors-in-preference-pairs) to train a preference on a repair prompt. The loss compares two completions of the same prompt. `training.json` records hashes of the ordered tokenized pairs with and without prompts. Compare these hashes and the training order before attributing a difference to the prompt.
 
 `--rpo-anchor problem` keeps the DPO comparison on the repair prompt and evaluates the chosen-answer likelihood on the original problem alone. The default `pair` uses the same prompt for both terms. The [matched training walkthrough](preference-experiments.md) covers the data builder, three seeds, extra compute, and comparisons with actual failed retries.

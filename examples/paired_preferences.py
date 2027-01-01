@@ -15,6 +15,10 @@ def datasets(args):
         raise ValueError("Pass both --mixed-data and --public-data for a context comparison")
     if args.anchor_study and not args.mixed_data:
         raise ValueError("The anchor study requires all three prompt files")
+    if getattr(args, "chosen_study", False):
+        if args.mixed_data:
+            raise ValueError("Use a single pair file for the chosen-answer study")
+        return {name: args.data for name in ("dpo", "rpo", "dpop")}
     if not args.mixed_data:
         return {name: args.data for name in ("dpo", "rpo", "simpo")}
     sources = {"dpo": args.data, "mixed": args.mixed_data, "public": args.public_data}
@@ -67,7 +71,7 @@ def plans(args):
         common["tasks"] = str(args.tasks.resolve())
     for seed in args.seeds:
         for arm, path in sources.items():
-            loss = arm if arm in ("simpo", "rpo") else "dpo"
+            loss = arm if arm in ("simpo", "rpo", "dpop") else "dpo"
             if args.anchor_study:
                 loss = "rpo"
             stage = dict(
@@ -85,6 +89,8 @@ def plans(args):
                 stage["rpo_alpha"] = 0.2
             elif loss == "simpo":
                 stage["simpo_gamma"] = 1.0
+            elif loss == "dpop":
+                stage["dpop_lambda"] = 5.0
             name = arm + str(seed)
             yield name, dict(common, output=str((args.out / name).resolve()), stages=[stage])
 
@@ -147,6 +153,11 @@ def main():
     p.add_argument("--tasks", type=Path, help="Optional local training catalog for validation")
     p.add_argument("--out", type=Path, required=True)
     training_arguments(p, 16)
+    p.add_argument(
+        "--chosen-study",
+        action="store_true",
+        help="Use DPO, RPO and DPO-Positive on a single file of training pairs",
+    )
     p.add_argument(
         "--anchor-study",
         action="store_true",

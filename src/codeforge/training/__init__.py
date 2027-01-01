@@ -4,10 +4,10 @@ import math
 from pathlib import Path
 
 SFT_CONTEXTS = ("repair", "problem", "balanced")
-PREFERENCE_LOSSES = ("dpo", "rpo", "simpo")
+PREFERENCE_LOSSES = ("dpo", "rpo", "simpo", "dpop")
 
 
-def preference_settings(loss, alpha=None, gamma=None, anchor=None):
+def preference_settings(loss, alpha=None, gamma=None, anchor=None, dpop_lambda=None):
     """Validate objective-specific settings for both config and direct CLI runs."""
     if loss not in PREFERENCE_LOSSES:
         raise ValueError("Unknown preference loss")
@@ -16,7 +16,11 @@ def preference_settings(loss, alpha=None, gamma=None, anchor=None):
             raise ValueError("rpo_anchor requires RPO and either pair or problem")
         if anchor == "problem" and alpha == 0:
             raise ValueError("A problem-only RPO anchor needs nonzero rpo_alpha")
-    for key, value, required in (("rpo_alpha", alpha, "rpo"), ("simpo_gamma", gamma, "simpo")):
+    for key, value, required in (
+        ("rpo_alpha", alpha, "rpo"),
+        ("simpo_gamma", gamma, "simpo"),
+        ("dpop_lambda", dpop_lambda, "dpop"),
+    ):
         if value is None:
             continue
         if loss != required:
@@ -112,7 +116,7 @@ def add_arguments(parser):
     parser.add_argument(
         "--preference-loss", choices=PREFERENCE_LOSSES, help="Pair loss for --method dpo"
     )
-    parser.add_argument("--beta", type=float, help="Scale (DPO/RPO 0.1, SimPO 2)")
+    parser.add_argument("--beta", type=float, help="Scale (DPO/RPO/DPOP 0.1, SimPO 2)")
     parser.add_argument(
         "--rpo-anchor",
         choices=("pair", "problem"),
@@ -120,6 +124,9 @@ def add_arguments(parser):
     )
     parser.add_argument("--rpo-alpha", type=float, help="RPO chosen answer NLL weight (0.2)")
     parser.add_argument("--simpo-gamma", type=float, help="SimPO margin after scaling (1)")
+    parser.add_argument(
+        "--dpop-lambda", type=float, help="DPO-Positive penalty inside the margin (5)"
+    )
     group = parser.add_argument_group("GRPO")
     group.add_argument("--tasks", type=Path, help="Original tasks JSONL for isolated judging")
     group.add_argument(
@@ -227,14 +234,17 @@ def defaults(args):
             getattr(args, "rpo_alpha", None),
             getattr(args, "simpo_gamma", None),
             getattr(args, "rpo_anchor", None),
+            getattr(args, "dpop_lambda", None),
         )
         if args.preference_loss == "rpo" and getattr(args, "rpo_alpha", None) is None:
             args.rpo_alpha = 0.2
         if args.preference_loss == "simpo" and getattr(args, "simpo_gamma", None) is None:
             args.simpo_gamma = 1.0
+        if args.preference_loss == "dpop" and getattr(args, "dpop_lambda", None) is None:
+            args.dpop_lambda = 5.0
     elif any(
         getattr(args, k, None) is not None
-        for k in ("preference_loss", "rpo_alpha", "simpo_gamma", "rpo_anchor")
+        for k in ("preference_loss", "rpo_alpha", "simpo_gamma", "rpo_anchor", "dpop_lambda")
     ):
         raise ValueError("Preference options require --method dpo")
     if getattr(args, "beta", None) is None:

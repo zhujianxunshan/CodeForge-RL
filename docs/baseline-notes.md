@@ -12,7 +12,10 @@ For a fixed prompt, let `s+` and `s−` be the sums of log probabilities over th
 | --- | --- | --- |
 | [DPO, Eq. 7](https://arxiv.org/abs/2305.18290v3) | `softplus(−β × (d − d₀))` | Improves the relative preference for the accepted solution. |
 | [Regularized Preference Optimization, Eq. 4.5 and Appendix F.1](https://arxiv.org/abs/2405.16436v3) | `DPO − 0.2 × s+ / n+` | Also encourages the model to generate the accepted solution. The coding appendix uses a token average for each chosen answer. |
+| [DPO-Positive, Eq. 3](https://arxiv.org/abs/2402.13228v2) | `softplus(−β × (d − d₀ − λ × max(0, s₀+ − s+)))` | Penalizes a decline in chosen log probability relative to its starting sum `s₀+`. |
 | [SimPO, Eq. 6](https://arxiv.org/abs/2405.14734v3) | `softplus(γ − β × (s+ / n+ − s− / n−))` | Compares mean log probabilities against a target margin without a reference pass. |
+
+With DPO, the pair margin can grow even when the chosen solution becomes less probable. RPO gives the chosen answer additional supervision on every pair. DPO-Positive (DPOP) adds its penalty only when the chosen sum drops below its reference. CodeForge uses a zero derivative for the hinge at a tie and λ = 5 by default, the smallest value in the paper's Figure 3 sweep. λ = 0 recovers DPO. See [the controlled example](preference-experiments.md#protect-the-chosen-answer).
 
 The [DPO implementation](https://github.com/eric-mitchell/direct-preference-optimization/blob/f8b8c0f49dc92a430bae41585f9d467d3618fe2f/trainers.py#L69-L85) uses sequence sums. The [SimPO implementation](https://github.com/princeton-nlp/SimPO/blob/1b3e8f3528a23bce3da514a2dce8ea7490d4bc75/scripts/simpo_trainer.py#L577-L585) takes the ratio `γ/β`. For example, β = 2 and γ = 1 correspond to a ratio of 0.5. Setting the same β in both losses can give very different gradient scales.
 

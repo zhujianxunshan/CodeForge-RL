@@ -23,6 +23,11 @@ def training_arguments(parser, batch):
     )
     parser.add_argument("--checkpoint-every", type=int, help="Save optimizer state every N updates")
     parser.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="Require deterministic operations in every training stage",
+    )
+    parser.add_argument(
         "--check-tokens", action="store_true", help="Tokenize every plan during a dry run"
     )
     mode = parser.add_mutually_exclusive_group()
@@ -34,6 +39,8 @@ def stage_options(args):
     settings = {}
     if args.devices != 1:
         settings["devices"] = args.devices
+    if getattr(args, "deterministic", False):
+        settings["deterministic"] = True
     for key in ("micro_batch_tokens", "checkpoint_every"):
         value = getattr(args, key)
         if value is not None:

@@ -212,6 +212,12 @@ def _preference_term(model, row, args):
 def _pair_scores(good, bad, row, args):
     if args.preference_loss == "dpo":
         return F.softplus(-args.beta * (good.sum() - bad.sum() - row["reference"]))
+    if args.preference_loss == "dpop":
+        # Pal et al., Eq. 3. All three differences use sums over answer tokens.
+        chosen = good.sum()
+        margin = chosen - bad.sum() - row["reference"]
+        decline = F.relu(row["reference_chosen"] - chosen)
+        return F.softplus(-args.beta * (margin - args.dpop_lambda * decline))
     if args.preference_loss == "simpo":
         return F.softplus(args.simpo_gamma - args.beta * (good.mean() - bad.mean()))
     if args.preference_loss == "rpo":
@@ -233,17 +239,20 @@ def _batched_pairs(model, group):
 
 
 def _references(model, data, budget):
-    if budget is None:
-        for row in data:
-            row["reference"] = pair_margin(model, row).item()
-        return
-    for group in batching.groups(data, budget):
+    """Cache both statistics in one frozen pass, including when DPOP needs the chosen sum."""
+    groups = batching.groups(data, budget) if budget is not None else ([r] for r in data)
+    for group in groups:
         if len(group) == 1:
-            group[0]["reference"] = pair_margin(model, group[0]).item()
+            row = group[0]
+            chosen = log_probs(model, row["prefix"], row["target"]).sum()
+            other = log_probs(model, row["prefix"], row["rejected"]).sum()
+            scores = [(chosen, other)]
         else:
-            margins = [p.sum() - q.sum() for p, q in _batched_pairs(model, group)]
-            for row, value in zip(group, torch.stack(margins).tolist()):
-                row["reference"] = value
+            scores = [(a.sum(), b.sum()) for a, b in _batched_pairs(model, group)]
+        values = torch.stack([torch.stack((a - b, a)) for a, b in scores])
+        for row, (margin, chosen) in zip(group, values.tolist()):
+            row["reference"] = margin
+            row["reference_chosen"] = chosen
 
 
 def _main_term(model, group, args, scales):
@@ -456,6 +465,8 @@ def _manifest(args, rows, tasks, model, judge):
             options["rpo_anchor"] = getattr(args, "rpo_anchor", None) or "pair"
         if args.preference_loss == "simpo":
             options["simpo_gamma"] = args.simpo_gamma
+        if args.preference_loss == "dpop":
+            options["dpop_lambda"] = args.dpop_lambda
     adapter = model.peft_config["default"]
     options["rank"] = adapter.r
     targets = adapter.target_modules

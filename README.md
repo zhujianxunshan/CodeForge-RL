@@ -15,7 +15,7 @@ Problems → generate programs → run tests → retry a public failure once
              Training splits                           Development and test
           solutions · repairs · pairs                 first · final · fixed repairs
                    │
-             SFT · DPO / RPO / SimPO · GRPO
+             SFT · DPO / RPO / SimPO / DPOP · GRPO
 ```
 
 Use a local Hugging Face causal model with a supported architecture. Fine-tune LoRA adapters with PyTorch and PEFT. You can start with a labeled table, or build examples from test results. The [compatibility checks](recipes/codeforge-coder-3b/results/generic/README.md) cover Pythia, SmolLM2 and Qwen2.5-Coder 3B and 7B.

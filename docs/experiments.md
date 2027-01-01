@@ -172,7 +172,7 @@ Add `checkpoint_every` to each SFT or preference stage **before** starting a liv
 ]
 ```
 
-After interruption, repeat the command with `--resume`. The runner restores the latest completed snapshot, reshuffles from the original seed and skips the updates already recorded. DPO and RPO recompute frozen reference margins from the original parent before restoring the trained weights. Progress since the last snapshot is repeated. If interruption occurs before the first snapshot, the stage starts over.
+After interruption, repeat the command with `--resume`. The runner restores the latest completed snapshot, reshuffles from the original seed and skips the updates already recorded. DPO, RPO and DPOP recompute the frozen reference scores from the original parent before restoring the trained weights. Progress since the last snapshot is repeated. If interruption occurs before the first snapshot, the stage starts over.
 
 Each running stage keeps one private `.train-NAME.safetensors` file in the run directory with the trainable weights, AdamW state, worker RNG states and numeric history. A new file replaces it only after a successful write. Allow space for two such files during replacement. The runner verifies the checksum and stage identity before loading, then removes the recovery file after committing the adapter. Use the same device count, software and inputs. Changes in hardware, kernels or reduction order can still change numerical results. GRPO and the standalone `train` command save at stage boundaries only.
 
