@@ -47,6 +47,8 @@ The parent determines the batches before assigning work. Each whole batch stays 
 
 Batch limits apply per replica. Keeping them fixed preserves grouping and per-batch seeds, even when the number of devices changes. Generated text can still differ across hardware or runtime versions. Use the same device count when resuming a run or comparing checkpoints. After a failure, keep the private `.partial` directory and add `--resume` to the same command. Completed batches are checked before reuse. The CLI reports `reused_batches` and the number of replicas assigned unfinished batches as `active_replicas`.
 
+**When are more replicas worthwhile?** In a [3B pilot with 24 first answers and 24 fixed retries](../recipes/codeforge-coder-3b/results/generic/prediction.md#what-changes-when-complete-batches-run-on-different-gpus), moving from one A100 to four cut the command time from 157 to 122 seconds for first answers and from 175 to 127 seconds for retries. It took about three times as many GPU-seconds. All generated programs matched with the same batch grouping. For small, independent jobs, compare running several one-GPU commands concurrently with assigning every device to one short queue. Use the same batch sizes and measure the whole invocation on your host.
+
 ## 3. Score the first programs and prepare retries on the judge
 
 ```bash

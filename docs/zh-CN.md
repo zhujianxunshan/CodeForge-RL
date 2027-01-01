@@ -136,6 +136,8 @@ codeforge predict --model models/base --input questions.jsonl \
 
 单机有多张已分配的 GPU 时，可以在首答或修复的 `predict` 命令上加 `--devices 4`，用一个进程启动四个模型副本。每张卡需放得下完整模型和一个批次。主进程先按统一规则分批，再把完整批次分给各卡，最后按输入顺序合并。每批的采样种子与卡号无关。中断后保留 `.partial` 目录，用相同的参数和卡数加 `--resume`。命令会报告复用的批次数和实际参与生成的副本数。详见[多卡推理](batch-inference.md#use-multiple-gpus-on-one-host)。
 
+[24 条首答与 24 条固定修复请求的实测](../recipes/codeforge-coder-3b/results/generic/prediction.md#what-changes-when-complete-batches-run-on-different-gpus)中，3B 首答从单卡的 157 秒降到四卡的 122 秒，修复从 175 秒降到 127 秒。计时包含进程启动和模型加载。保持分批方式不变，三种卡数的输出一致。四卡占用的总 GPU 时间约为单卡的三倍。若有多组独立短实验，可以优先让每张卡分别跑一组，按实际吞吐决定是否增加单组卡数。
+
 把 `first.jsonl` 及其 `.meta.json` 一起传回判题机。保留首答结果，只为公开样例失败的程序导出修复请求。如果没有符合条件的失败记录，直接使用 `judged.jsonl` 作为最终结果。
 
 ```bash

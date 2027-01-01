@@ -52,3 +52,24 @@ For 3B retries the parser accepted 24 more outputs after the prompt change. **Al
 在同样的 24 道训练题上，3B 首答从逐条生成改为每批最多 8 条，平均解码用时从 165.34 秒降至 37.57 秒。11 份解析结果发生变化。同一配置重复运行的结果一致。对比模型时需要固定批次设置。
 
 另给模型 24 份固定错误代码和对应的公开反馈。3B 默认提示下有 23 份输出在代码块前后附加说明，1 份达到长度上限。预填 Python 代码块开头并要求模型完整闭合后，24 份输出都能解析。7B 的两种提示均得到 24 份可解析输出。隔离判题后，3B 修复的 24 份可解析程序全部得到答案错误。这个小样本来自训练题，只能说明在这组输入上解决了输出格式问题，修复通过数仍为零。
+
+## What changes when complete batches run on different GPUs?
+
+The [multi-GPU command](../../../../docs/batch-inference.md#use-multiple-gpus-on-one-host) assigns whole batches while keeping their membership and random seeds fixed. For this engineering check we reused the 24 first requests and 24 frozen retry requests from the training split. All configurations used the `p3solver43` adapter selected on development data, the `coder-3b` profile, BF16, greedy decoding, seed 17 and up to 512 new tokens. A batch held up to three programs and 12,288 padded prompt tokens. Every command used eight batches.
+
+| Request | GPUs | Command seconds | GPU-seconds¹ | Changed from 1 GPU | Invalid |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| first | 1 | 156.94 | 156.94 | 0/24 | 0/24 |
+| first | 2 | 145.89 | 291.77 | 0/24 | 0/24 |
+| first | 4 | 122.35 | 489.40 | 0/24 | 0/24 |
+| retry | 1 | 174.96 | 174.96 | 0/24 | 0/24 |
+| retry | 2 | 136.78 | 273.56 | 0/24 | 0/24 |
+| retry | 4 | 126.98 | 507.90 | 0/24 | 0/24 |
+
+¹ Command seconds multiplied by assigned devices. Each timing includes worker startup, loading and checking weights, generation and output assembly. These are single runs with different concurrent loads on a shared host. The earlier pilot above used a different model configuration and batching rule. Only compare times within a request type in this table.
+
+We interrupted the parent after its first batch save on 2 GPUs for first requests. Resuming reused 1 of 8 batches and published all 24 outputs. The recovered JSONL matched the clean run byte for byte.
+
+We interrupted the parent after its first batch save on 4 GPUs for retry requests. Resuming reused 1 of 8 batches and published all 24 outputs. The recovered JSONL matched the clean run byte for byte.
+
+The [measurements and file digests](prediction-devices.json) include empty completions. We checked the task order, trials, model, metadata and joins against the original private catalog. No generated program was run for this check. The comparisons concern output stability and cost, and do not measure solve rates.

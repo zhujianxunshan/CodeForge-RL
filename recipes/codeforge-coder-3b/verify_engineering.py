@@ -1,4 +1,4 @@
-"""Verify repeated training records without downloading models."""
+"""Verify repeatability and multi-GPU inference records without downloading models."""
 
 import argparse
 import hashlib
@@ -153,7 +153,70 @@ def training(root):
     return {"additional_fits": 7, "comparisons": report}
 
 
+def prediction(root):
+    folder = root / "results/generic"
+    plan = read(root / "results/external/checkpoints.json")
+    data = read(folder / "prediction-devices.json")
+    jobs = data["results"]
+    check(
+        data["plan"] == sha(folder / "prediction-plan.md")
+        and data["checkpoint"] == plan["demo"]
+        and data["weights"] == plan["models"][plan["demo"]]["weights"]
+        and len(jobs) == 8,
+        "Benchmark plan or adapter changed",
+    )
+    clean = {}
+    resumed = {}
+    for role in ("first", "retry"):
+        reference = jobs["scalepred" + role + "1"]
+        for size in (1, 2, 4):
+            suffix = role + str(size)
+            name = "scalepred" + suffix
+            row = jobs[name]
+            check(
+                row["reused"] == 0 and row["first_part_seconds"] == 0,
+                "Unexpected batch reuse",
+            )
+            clean[suffix] = round(row["invocation_seconds"] * size, 3)
+            trials = [row]
+            if suffix in ("first2", "retry4"):
+                retry = jobs["scaleresume" + suffix]
+                same = row["output_digest"] == retry["output_digest"]
+                check(
+                    retry["same_bytes_as_continuous"] is same
+                    and (retry["changed_from_continuous"] == 0) == same
+                    and 0 <= retry["changed_from_continuous"] <= 24
+                    and 0 < retry["reused"] < 8
+                    and retry["first_part_seconds"] > 0,
+                    "Unexpected recovery result",
+                )
+                resumed[suffix] = same
+                trials.append(retry)
+            for item in trials:
+                check(
+                    (item["devices"], item["role"], item["batches"], item["requests"])
+                    == (size, role, 8, 24)
+                    and digest(item["output_digest"])
+                    and (item["output_digest"] == reference["output_digest"])
+                    == (item["changed_from_one"] == 0)
+                    and all(
+                        type(item[k]) is int and 0 <= item[k] <= 24
+                        for k in ("invalid", "changed_from_one", "reused")
+                    )
+                    and finite(item["invocation_seconds"])
+                    and 0
+                    < item["invocation_seconds"] + item["first_part_seconds"]
+                    <= item["successful_job_seconds"] + 1.01,
+                    "Invalid timing, demand or prediction digest",
+                )
+    return {"clean_device_seconds": clean, "resumed_byte_identical": resumed}
+
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    print(json.dumps({"training": training(ROOT)}, indent=2))
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--training-only", action="store_true")
+    args = cli.parse_args()
+    results = {"training": training(ROOT)}
+    if not args.training_only:
+        results["prediction"] = prediction(ROOT)
+    print(json.dumps(results, indent=2))
