@@ -1,0 +1,79 @@
+{
+  "catalog": "8dcc9831c06ef8d90603791f880fa9ccc045cf85fabb1d1504ffe67b9517712a",
+  "evidence": [
+    "f0525f5df575d117f7f94ba5d7372521668f6067f60c80edb3df506ea14dc8f9",
+    "5629dd8e62d6ab88c6afa5757a8feac3ac467e6962e7d7c34603b7fcf4124d7f",
+    "b385717dd897214b1d02324c10995d8ce93daef399392f93037f760b64b27d06",
+    "ffe4d1dfe6a43c44c7c720e777a310355b7a3e3672db5afa6dd626bafd6aab8f"
+  ],
+  "observed": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+  "original": "ef1990c6db633484273f7e5c1c393f80f95098bfddf4d8e3ed98a9c6d61fff09",
+  "plan": "995c7212117c8e99f7496a468ed4386b6901c40f",
+  "positions": "9908a5830c5fc9d75e62608a6507c0a6f41f5838ec132d2717ae116d5a42a5f9",
+  "profiles": {
+    "added": {
+      "both": 93,
+      "n": 820,
+      "neither": 25,
+      "rejected": {
+        "characters": 573871,
+        "median": 661.0
+      },
+      "rejected_only": 701,
+      "target": {
+        "characters": 239649,
+        "median": 244.0
+      },
+      "target_only": 1,
+      "tasks": 820
+    },
+    "observed": {
+      "both": 792,
+      "n": 1840,
+      "neither": 108,
+      "rejected": {
+        "characters": 991895,
+        "median": 483.0
+      },
+      "rejected_only": 814,
+      "target": {
+        "characters": 653650,
+        "median": 319.0
+      },
+      "target_only": 126,
+      "tasks": 1278
+    },
+    "original": {
+      "both": 1277,
+      "n": 1840,
+      "neither": 147,
+      "rejected": {
+        "characters": 748751,
+        "median": 389.0
+      },
+      "rejected_only": 198,
+      "target": {
+        "characters": 744691,
+        "median": 379.5
+      },
+      "target_only": 218,
+      "tasks": 458
+    }
+  },
+  "protocol": "550938edc4abc4765b76a0a43362f3f815c56916f8c1403308153f39ec90f718",
+  "python": "3.12.16",
+  "reference": "2b4210829b85832eaf97679e909f3ad1615abd1e2dfc588876cbe26082e63d80",
+  "requests": "8eeb22d19bd575cc2cd7099a9554b253210533001835c5b8c48884e8fcc0ce3e",
+  "source": "5104eb1589a45cfa5e582950994eca69f8f0c16d8c15a923e75deda274a5f6fb",
+  "staging": {
+    "candidates": 2357,
+    "candidates_sha256": "167c1c76afe0e9d8cd4ac0c2b240441b76de4655cb5b20685ddbe2f11cf13708",
+    "execution_verified": false,
+    "input_sha256": "f8475e5776c914f5e5cc75d2c1f02a8aecce31c4943712802df4ff7345e230c0",
+    "limit": 3,
+    "pairs": 820,
+    "stage": "candidates",
+    "tasks_with_candidates": 808
+  },
+  "subset": "78f009d65f41abdbcc84b81375592ca4c7023951d564d28a02ee5cf9068e0b75"
+}

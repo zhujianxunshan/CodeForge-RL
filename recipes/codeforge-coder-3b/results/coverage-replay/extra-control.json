@@ -1,0 +1,31 @@
+{
+  "cases": 2563,
+  "commit": "6c18b91f0cf4afb3e3dd420d8980f91d5d55b0ba",
+  "histogram": {
+    "1": 1,
+    "10": 1,
+    "12": 209,
+    "2": 2,
+    "4": 1,
+    "6": 2,
+    "7": 1,
+    "8": 1,
+    "9": 1
+  },
+  "original": 228,
+  "outcomes": {
+    "pass": 219,
+    "runtime_error": 4,
+    "wrong_answer": 5
+  },
+  "plan": "72dd68abc16b94592e3f5dd209fa5f52576204024f68283be6aa1abd34f1b1e4",
+  "reference_verdicts": "084e1e4075bea3b9e19b7a90100ed5c072cc1009e0e2ee4c9448d2f9ba0776a2",
+  "sources": {
+    "aizu": 21,
+    "atcoder": 68,
+    "codechef": 19,
+    "codeforces": 111
+  },
+  "suites": "8a0974a58b80a71ff28db9593d9335ea4c9774b350c33f9e2bd2179c84610b4a",
+  "tasks": 219
+}
