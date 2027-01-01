@@ -17,7 +17,7 @@ from codeforge.cli import configure
 from codeforge.experiment import _history
 from codeforge.io import case_digest, digest, dump, read_jsonl
 from codeforge.pipeline import collect, frozen_jobs
-from codeforge.protocol import first_fingerprint, manifest, sidecar, stage_protocol
+from codeforge.protocol import first_fingerprint, manifest, read_protocol, sidecar, stage_protocol
 from codeforge.training import defaults
 
 
@@ -901,7 +901,17 @@ class RecipeTests(unittest.TestCase):
                 input_sha256=digest(rows),
             )
             with patch.dict("sys.modules", predict=predict):
-                result = replay.decoding_protocol(raw, rows)[label]
+                protocol = replay.decoding_protocol(raw, rows)
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "raw.jsonl"
+                    dump(path, rows, lines=True)
+                    dump(sidecar(path), manifest(path, protocol))
+                    self.assertEqual(read_protocol(path), protocol)
+                    altered = copy.deepcopy(protocol)
+                    altered[label]["temperature"] = 0.5
+                    with self.assertRaisesRegex(ValueError, "decoding settings"):
+                        manifest(path, altered)
+                result = protocol[label]
                 self.assertEqual(result["profile"], "coder-7b-reference")
                 self.assertIsNone(result["lora"])
                 for change in (
