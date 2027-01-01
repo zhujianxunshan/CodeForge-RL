@@ -1,0 +1,24 @@
+{
+  "cases": 2671,
+  "extra": "31ccf0b1ea524658bc12fea5d0f0f77c8c7915df2d9ad5cff5a14a9b2f1fe4b6",
+  "histogram": {
+    "1": 1,
+    "10": 1,
+    "12": 218,
+    "2": 2,
+    "4": 1,
+    "6": 2,
+    "7": 1,
+    "8": 1,
+    "9": 1
+  },
+  "labels": "194987ada00fc8cca86ae6de8699d4e014eefc0c29f1caff0c090b163d9c56ef",
+  "primary": "dd49b1e90d2344ab393113523fe0505da24344155e56767bab1b63d79f54f726",
+  "sources": {
+    "aizu": 23,
+    "atcoder": 74,
+    "codechef": 20,
+    "codeforces": 111
+  },
+  "tasks": 228
+}

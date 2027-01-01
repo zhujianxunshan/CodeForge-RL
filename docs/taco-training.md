@@ -40,3 +40,15 @@ Review `verified/audit.json`. `verified/sft.jsonl` contains solutions that passe
 ## 3. Train independently of the judge
 
 Transfer only the intended training table to the training workspace. Check its split, token lengths and model template using the [prepared workflow](training.md#train-on-your-data). Keep the candidate file and test suites off the training host. A higher pass count on these examples measures training-data yield. Evaluate generalization on separately reserved problems.
+
+## 4. Check for false passes on reserved problems
+
+If you set aside whole source groups **before training**, the same TACO rows may still have unused tests. Use an original `dev` or `test` catalog from those groups. Keep the sampler's original task IDs, statements and case ordering. Never relabel problems used for training. Supply each earlier task catalog with a separate `--protect` flag.
+
+```bash
+python examples/taco_extra_tests.py --shards local/taco \
+  --tasks private/holdout.jsonl --protect private/train.jsonl \
+  --protect private/earlier.jsonl --out private/spare
+```
+
+The sampler checks all shard hashes, rejects changed source rows and keeps up to 12 unused inputs per task. It excludes whitespace variants, inputs visible in the problem and longer inputs reused across catalogs. `extra.jsonl` contains private hidden cases. No programs have run. Verify the proposed suites with preselected references on the isolated judge. Then follow [Audit passes with additional cases](evaluation.md#audit-passes-with-additional-cases) on the original model attempts. Report coverage as well as failures. The [project protocol](../recipes/codeforge-coder-3b/results/coverage-replay/extra-protocol.md) describes one use of this diagnostic.

@@ -40,3 +40,15 @@ codeforge build-data --input verdicts.jsonl --sft-source first --out verified
 ## 3. 将训练与判题分开
 
 只把训练所需的表传到训练环境，按[训练指南](training.md#train-on-your-data)核对数据划分、词元长度和模型模板。题库、隐藏测试和候选程序文件留在本地。通过判题的参考解数量反映数据产出，泛化能力需要在另外保留的题目上检验。
+
+## 4. 检查留出题上的误通过
+
+如果在训练前按来源分组预留了题目，可以从同一批数据里提取未使用的测试输入。仅使用预留组中标记为 `dev` 或 `test` 的题，保留原始题号、题面和测试顺序。已经参与训练的题不能改成留出题。每个需要保护的历史题库都单独传入 `--protect`。
+
+```bash
+python examples/taco_extra_tests.py --shards local/taco \
+  --tasks private/holdout.jsonl --protect private/train.jsonl \
+  --protect private/earlier.jsonl --out private/spare
+```
+
+脚本检查全部文件摘要及原题是否一致，每题最多留 12 个额外用例。去掉首尾或中间空白差异造成的重复、题面中出现的输入以及和其他题库重复的较长输入。生成的 `extra.jsonl` 仅供私下判题，此时尚未运行代码。先在隔离判题机用提前选定的参考解核验新用例，再对已通过的模型程序执行[额外测试](evaluation.md#audit-passes-with-additional-cases)。同时报告覆盖范围和失败数。具体规则见[补测方案](../recipes/codeforge-coder-3b/results/coverage-replay/extra-protocol.md)。
