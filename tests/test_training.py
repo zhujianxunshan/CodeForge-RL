@@ -377,6 +377,62 @@ class TrainerSmoke(unittest.TestCase):
             dispatch(parser.parse_args(flags + ["--check-tokens"]))
         self.assertFalse((project / "runs").exists())
 
+    def test_portable_plan_skips_all_weights_and_identifies_token_changes(self):
+        from codeforge.cli import configure, dispatch
+        from codeforge.io import dump
+
+        project = self.root / "laptop"
+        project.mkdir()
+        model = project / "model"
+        self.tok.save_pretrained(model)
+        (model / "config.json").write_bytes((self.root / "config.json").read_bytes())
+        dump(project / "solutions.jsonl", [FIRST], lines=True)
+        dump(project / "pairs.jsonl", [PAIR], lines=True)
+        stages = [
+            dict(method="sft", data="solutions.jsonl"),
+            dict(method="dpo", data="pairs.jsonl"),
+        ]
+        config = dict(
+            version=1,
+            mode="live",
+            model="model",
+            starting_adapter="gpu-only",
+            stages=stages,
+            output="out",
+            device="cuda",
+        )
+        path = project / "config.json"
+        dump(path, config)
+        parser = configure()
+        flags = ["experiment", "--config", str(path), "--until", "train"]
+        preview = flags + ["--dry-run", "--tokenizer-only"]
+        with (
+            patch("codeforge.experiment._weights", side_effect=AssertionError),
+            patch("codeforge.training.engine.load", side_effect=AssertionError),
+            patch("codeforge.experiment._Journal", side_effect=AssertionError),
+        ):
+            plan = dispatch(parser.parse_args(preview))
+            self.assertTrue(plan["tokenizer_only"])
+            self.assertFalse(plan["weights_checked"])
+            self.assertNotIn("fingerprint", plan)
+            self.assertEqual(plan["plan"], ["train/sft", "train/dpo"])
+            self.assertEqual(plan["prepared_data"]["tasks"], 1)
+            self.tok.chat_template = self.tok.chat_template.replace("Answer", "Output")
+            self.tok.save_pretrained(model)
+            changed = dispatch(parser.parse_args(preview))
+        for name in ("sft", "dpo"):
+            a, b = (item["token_budgets"][name] for item in (plan, changed))
+            self.assertEqual(a["normalized_rows_sha256"], b["normalized_rows_sha256"])
+            self.assertEqual(a["tokens_per_epoch"], b["tokens_per_epoch"])
+            self.assertNotEqual(a["encoded_rows_sha256"], b["encoded_rows_sha256"])
+        for opts in ([], ["--resume"], ["--dry-run", "--check-tokens"]):
+            with self.subTest(opts=opts), self.assertRaisesRegex(ValueError, "safetensors"):
+                dispatch(parser.parse_args(flags + opts))
+        (model / "model.safetensors").write_bytes(b"fixture")
+        with self.assertRaisesRegex(ValueError, "adapter directory"):
+            dispatch(parser.parse_args(flags + ["--dry-run"]))
+        self.assertFalse((project / "out").exists())
+
     def test_token_preview_uses_same_sft_and_preference_lengths_without_weights(self):
         from codeforge.training import defaults, engine
 

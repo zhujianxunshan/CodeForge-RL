@@ -303,6 +303,25 @@ class Experiments(unittest.TestCase):
         with patch.dict("sys.modules", yaml=None), self.assertRaisesRegex(ValueError, "config"):
             load_config(cfg)
 
+    def test_tokenizer_only_cannot_train_resume_or_replace_a_full_plan(self):
+        path = self.write(self.live)
+        for flags in (
+            dict(until="train"),
+            dict(dry_run=True),
+            dict(dry_run=True, until="collect"),
+            dict(dry_run=True, until="train", resume=True),
+        ):
+            with self.subTest(flags=flags), self.assertRaisesRegex(ValueError, "--tokenizer-only"):
+                experiment(path, tokenizer_only=True, **flags)
+        preview = dict(tokenizer_only=True, until="train", dry_run=True)
+        for cfg in (self.demo, self.replay, self.live):
+            with self.subTest(mode=cfg["mode"]), self.assertRaisesRegex(ValueError, "prepared"):
+                experiment(self.write(cfg), **preview)
+        plan = dict(self.live, stages=[dict(method="sft", data="rows.jsonl")])
+        with self.assertRaisesRegex(ValueError, "config.json"):
+            experiment(self.write(plan), **preview)
+        self.assertFalse(self.out.exists())
+
     def test_dry_run_validates_model_and_stage_options(self):
         plan = experiment(self.write(self.live), dry_run=True)
         self.assertEqual(plan["tasks"], {"train": 3, "dev": 1, "test": 1})

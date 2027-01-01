@@ -79,6 +79,19 @@ For a [prepared project](import-data.md#import-labeled-sft-or-preference-data), 
 codeforge experiment --config fit/experiment.json --until train --dry-run --check-tokens
 ```
 
+**Before copying large weights.** With the training extra installed, put the matching `config.json`, tokenizer files and chat template in the configured `model` directory. Supply the prepared training files and any task catalog referenced by the configuration. You can leave the base and LoRA weights on the training machine.
+
+```bash
+codeforge experiment --config fit/experiment.json --until train --dry-run --tokenizer-only
+```
+
+The preview reports `weights_checked: false` and omits the run fingerprint. On the training host, repeat with `--check-tokens` and the full model. For each stage compare these fields under `token_budgets` with the preview and later with `train-NAME/adapter/training.json`.
+
+- `normalized_rows_sha256` identifies the normalized input rows in file order, before assigning any alternative SFT prompts.
+- `encoded_rows_sha256` identifies the actual encoded training rows before shuffling or scoring the reference. It includes prompt tokens, answer tokens where applicable and SFT edit weights. It catches changes to a chat template even when the sequence lengths stay equal. GRPO has only prompts at this point.
+
+These values help diagnose differences between hosts. You still need to check the model, optimizer settings and rollout limits. The [CPU example](../examples/check_prepared.sh) verifies both digests for an SFT → DPO run.
+
 For a single prepared stage, add `--dry-run` to the intended training command. With the training dependencies installed you only need the local model config and tokenizer files. This is useful on a laptop before sending any records to a GPU host.
 
 ```bash

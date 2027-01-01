@@ -147,6 +147,12 @@ def encode(tok, row, args):
     return item
 
 
+def record_encoding(checksum, item):
+    """Stream one canonical encoded row before shuffling or adding reference scores."""
+    checksum.update(json.dumps(item, sort_keys=True, separators=(",", ":")).encode())
+    checksum.update(b"\n")
+
+
 def logits(model, prefix, answer):
     # Offset by one to predict each completion token. No loss on the prompt.
     ids = torch.tensor([prefix + answer[:-1]], device=model.device)
@@ -577,6 +583,9 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
         manifest["target_sha256"] = digest([(r["id"], r["target"]) for r in rows])
         manifest["prompt_assignment_sha256"] = digest([(r["id"], r["kind"]) for r in rows])
     data = [encode(tok, row, args) for row in rows]
+    encoded = hashlib.sha256()
+    for item in data:
+        record_encoding(encoded, item)
     if args.method == "sft":
         manifest["input_tokens"] = sum(len(r["prefix"]) for r in data)
         manifest["supervised_tokens"] = sum(len(r["target"]) for r in data)
@@ -734,5 +743,6 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
     manifest.update(
         result, history=history, adapter_sha256=_file_hash(args.out / "adapter_model.safetensors")
     )
+    manifest["encoded_rows_sha256"] = encoded.hexdigest()
     dump(args.out / "training.json", manifest)
     return dict(result, out=str(args.out))

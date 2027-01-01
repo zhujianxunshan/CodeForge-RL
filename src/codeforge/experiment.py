@@ -92,7 +92,26 @@ def _replay(config):
     return records, base, candidates
 
 
-def _preflight(config, until, *, check_tokens=False):
+def _weight_inputs(config):
+    sources = {}
+    sources["model"] = _weights(config["model"])
+    if not any(name.endswith(".safetensors") for name in sources["model"][1]):
+        raise ValueError("Use a local base model with safetensors weights")
+    adapters = dict(config["checkpoints"])
+    if "baseline_adapter" in config:
+        adapters["baseline"] = config["baseline_adapter"]
+    if "starting_adapter" in config:
+        adapters["initial.adapter"] = config["starting_adapter"]
+    for name, path in adapters.items():
+        sources["adapter:" + name] = _weights(path)
+        if not (path / "adapter_model.safetensors").is_file():
+            raise ValueError(f"Missing adapter weights for {name}")
+        if not (path / "adapter_config.json").is_file():
+            raise ValueError(f"Missing adapter configuration for {name}")
+    return sources
+
+
+def _preflight(config, until, *, check_tokens=False, tokenizer_only=False):
     """Check inputs, contracts and expected stage sizes without loading weights or Docker."""
     mode = config["mode"]
     if check_tokens and (
@@ -125,20 +144,13 @@ def _preflight(config, until, *, check_tokens=False):
         counts = {
             split: sum(t["split"] == split for t in tasks) for split in ("train", "dev", "test")
         }
-        sources["model"] = _weights(config["model"])
-        if not any(name.endswith(".safetensors") for name in sources["model"][1]):
-            raise ValueError("Use a local base model with safetensors weights")
-        adapters = dict(config["checkpoints"])
-        if "baseline_adapter" in config:
-            adapters["baseline"] = config["baseline_adapter"]
-        if "starting_adapter" in config:
-            adapters["initial.adapter"] = config["starting_adapter"]
-        for name, path in adapters.items():
-            sources["adapter:" + name] = _weights(path)
-            if not (path / "adapter_model.safetensors").is_file():
-                raise ValueError(f"Missing adapter weights for {name}")
-            if not (path / "adapter_config.json").is_file():
-                raise ValueError(f"Missing adapter configuration for {name}")
+        if tokenizer_only:
+            if not (config["model"] / "config.json").is_file():
+                raise ValueError(
+                    "--tokenizer-only requires a local config.json and tokenizer in model"
+                )
+        else:
+            sources.update(_weight_inputs(config))
         if "collect" in config:
             if not counts["train"]:
                 raise ValueError("Collection needs training tasks")
@@ -223,16 +235,20 @@ def _preflight(config, until, *, check_tokens=False):
         if "select" in config:
             plan.append("select")
         plan.append("report")
-    marker = digest([__version__, config, sources])
-    return {
+    result = {
         "mode": mode,
         "output": str(config["output"]),
         "tasks": counts,
         "plan": plan,
-        "fingerprint": marker,
         **({"prepared_data": describe_prepared(prepared_stages)} if prepared_stages else {}),
         **({"token_budgets": token_budgets} if check_tokens else {}),
     }
+    if tokenizer_only:
+        # A portable token preview can never be used as a resume identity.
+        result.update(tokenizer_only=True, weights_checked=False)
+    else:
+        result["fingerprint"] = digest([__version__, config, sources])
+    return result
 
 
 def _files(folder):
@@ -621,11 +637,17 @@ def _execute(config, run, until):
     run.step("report", lambda folder: _save(folder, summary, examples))
 
 
-def experiment(path, *, dry_run=False, resume=False, until="report", check_tokens=False):
+def experiment(
+    path, *, dry_run=False, resume=False, until="report", check_tokens=False, tokenizer_only=False
+):
+    if tokenizer_only:
+        if not dry_run or until != "train" or resume:
+            raise ValueError("--tokenizer-only requires --dry-run --until train without --resume")
+        check_tokens = True
     if check_tokens and not dry_run:
         raise ValueError("--check-tokens requires --dry-run")
     config = load_config(path)
-    plan = _preflight(config, until, check_tokens=check_tokens)
+    plan = _preflight(config, until, check_tokens=check_tokens, tokenizer_only=tokenizer_only)
     if dry_run:
         return plan
     run = _Journal(config, plan, resume)

@@ -26,7 +26,7 @@ Open `demo/runs/first/report/report.html` locally. The demo builds data from thr
 
 The default training run starts a new LoRA on the local base. Set `starting_adapter` to a compatible local LoRA directory to collect training attempts with those weights and continue training from them. Omit `rank` when loading an adapter. A new optimizer starts at each stage. The evaluation baseline still uses the plain base unless you set `baseline_adapter`. Set both keys to the same directory to measure the incremental effect of continued training.
 
-The [model profiles](training.md#choose-a-model-profile) support both chat tokenizers and plain base LMs. Use `collect.dpo_context` to choose the [preference prompt](data.md#use-public-errors-in-preference-pairs). Inside a DPO stage, `preference_loss` selects `dpo`, `rpo` or `simpo`. The [training guide](training.md) explains their scales. Each SFT or preference stage can opt into `micro_batch_tokens`. Keep that setting fixed across comparisons.
+The [model profiles](training.md#choose-a-model-profile) support both chat tokenizers and plain base LMs. Use `collect.dpo_context` to choose the [preference prompt](data.md#use-public-errors-in-preference-pairs). Inside a DPO stage, `preference_loss` selects `dpo`, `rpo`, `simpo` or `dpop`. The [training guide](training.md) explains their scales. Each SFT or preference stage can opt into `micro_batch_tokens`. Keep that setting fixed across comparisons.
 
 ## Start from a task catalog
 
@@ -75,6 +75,8 @@ codeforge experiment --config prepared.json --until train
 ```
 
 Add `--check-tokens` to the dry run to validate the tokenizer, chat template and sequence lengths across **all prepared stages**. The [training extra](training.md) is required. The output adds a `token_budgets` object keyed by stage name, leaving the run fingerprint unchanged. This reads the base configuration and tokenizer once. It does not load weights, run a judge or write a run directory. The experiment still hashes the local weight files for reproducibility. When the data will be sampled during collection, check lengths with [`train --dry-run`](training.md#check-token-lengths-before-loading-weights) after building the pools.
+
+If only the tokenizer and `config.json` are available locally, use [`--dry-run --until train --tokenizer-only`](training.md#check-token-lengths-before-loading-weights). This prints the same per-stage budgets, skips all model and adapter weight checks, and omits the run fingerprint. A real launch, resume or regular dry run always checks the weight files.
 
 ### Check what supervision each stage adds
 

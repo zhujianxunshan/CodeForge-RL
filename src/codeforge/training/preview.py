@@ -1,5 +1,6 @@
 """Calculate the supervised or rollout token budget without loading model weights."""
 
+import hashlib
 import math
 from collections import Counter, defaultdict
 from types import SimpleNamespace
@@ -33,12 +34,13 @@ def load_encoding(args):
 
 def plan(args, rows, *, encoding=None):
     from . import sft_prompts
-    from .engine import encode
+    from .engine import encode, record_encoding
 
     tok, context = encoding if encoding is not None else load_encoding(args)
     if context:
         args.max_length = min(args.max_length, context)
     normalized = digest(rows)
+    encoded = hashlib.sha256()
     if args.method == "sft":
         rows = sft_prompts(rows, args.sft_context)
     lengths = defaultdict(list)
@@ -48,6 +50,7 @@ def plan(args, rows, *, encoding=None):
             item = encode(tok, row, args)
         except ValueError as exc:
             raise ValueError(f"Training row {i} — {exc}") from exc
+        record_encoding(encoded, item)
         prefix = len(item["prefix"])
         lengths["prefix"].append(prefix)
         if args.method == "grpo":
@@ -78,6 +81,7 @@ def plan(args, rows, *, encoding=None):
         "rows": len(rows),
         "kinds": dict(Counter(row["kind"] for row in rows)),
         "normalized_rows_sha256": normalized,
+        "encoded_rows_sha256": encoded.hexdigest(),
         "max_length": args.max_length,
         "epochs": args.epochs,
         "batch": args.batch,

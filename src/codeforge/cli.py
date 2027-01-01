@@ -116,6 +116,11 @@ def configure():
         help="With --dry-run, tokenize each prepared stage using the local model configuration",
     )
     study.add_argument(
+        "--tokenizer-only",
+        action="store_true",
+        help="With --dry-run --until train, check tokens without base or adapter weights",
+    )
+    study.add_argument(
         "--until",
         choices=("collect", "train", "report"),
         default="report",
@@ -389,6 +394,7 @@ def dispatch(args):
             resume=args.resume,
             until=args.until,
             check_tokens=args.check_tokens,
+            tokenizer_only=args.tokenizer_only,
         )
     if args.command == "demo":
         return demo(args)

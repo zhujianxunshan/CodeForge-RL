@@ -29,6 +29,7 @@ data.update(model="fixture/model", device="cpu")
 config.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 PY
 
+run_codeforge experiment --config "$config" --until train --dry-run --tokenizer-only > "$root/preview.json"
 run_codeforge experiment --config "$config" --until train --dry-run --check-tokens > "$root/plan.json"
 test ! -e "$fit"
 run_codeforge experiment --config "$config" --until train
@@ -60,6 +61,10 @@ def read(path):
 
 
 plan = read("plan.json")
+portable = read("preview.json")
+assert portable["tokenizer_only"] and not portable["weights_checked"]
+assert "fingerprint" not in portable and "fingerprint" in plan
+assert portable["token_budgets"] == plan["token_budgets"]
 assert plan["plan"] == ["train/sft", "train/dpo"]
 assert plan["prepared_data"]["stages"]["dpo"]["new_tasks"] == 0
 parent = None
@@ -70,6 +75,7 @@ for method in ("sft", "dpo"):
     assert log["rows"] == preview["rows"] == 2
     assert log["steps"] == preview["optimizer_steps"] == 1
     assert log["normalized_rows_sha256"] == preview["normalized_rows_sha256"]
+    assert log["encoded_rows_sha256"] == preview["encoded_rows_sha256"]
     assert log["parent_adapter_sha256"] == parent
     weights = file_hash(adapter / "adapter_model.safetensors")
     assert weights != parent and weights == log["adapter_sha256"]

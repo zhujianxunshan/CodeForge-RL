@@ -59,7 +59,7 @@ codeforge experiment --config fit/experiment.json --until train --dry-run --chec
 codeforge experiment --config fit/experiment.json --until train
 ```
 
-The first command checks task overlap across stages and actual token lengths. The second trains on the chosen solutions, then continues from that adapter on the preference pairs. Look in `fit/runs/fit/train-dpo/adapter/` for the final adapter and `training.json`. With unchanged inputs you can [resume interrupted runs](docs/experiments.md#resume-inside-a-training-stage). The two-row example verifies the file formats and training steps. Measure performance with a real training set and an independent evaluation.
+The first command checks task overlap across stages and actual token lengths. If the weights are on a different machine, replace `--check-tokens` with [`--tokenizer-only`](docs/training.md#check-token-lengths-before-loading-weights) to preview the same data locally. The second trains on the chosen solutions, then continues from that adapter on the preference pairs. Look in `fit/runs/fit/train-dpo/adapter/` for the final adapter and `training.json`. With unchanged inputs you can [resume interrupted runs](docs/experiments.md#resume-inside-a-training-stage). The two-row example verifies the file formats and training steps. Measure performance with a real training set and an independent evaluation.
 
 [Map JSON, JSONL, CSV, Parquet or single-turn chats](docs/import-data.md) · [Train just one stage](docs/training.md#train-on-your-data) · [Compare preference losses](docs/preference-experiments.md) · [Use several GPUs](docs/training.md#use-more-than-one-gpu-on-a-node)
 
