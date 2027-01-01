@@ -247,7 +247,7 @@ codeforge compare-seeds \
 
 ### 把训练好的 LoRA 拷到另一台机器
 
-PEFT 自动生成的说明和配置可能包含本地路径。用 [export-adapter](training.md#move-a-trained-adapter-to-another-machine) 检查训练记录与权重是否匹配，导出原始权重、精简配置和校验文件。命令只在本机运行。请填写实际使用的基座标识，另行记录基座版本。
+PEFT 自动生成的说明和配置可能包含本地路径。用 [export-adapter](training.md#move-a-trained-adapter-to-another-machine) 检查训练记录与权重是否匹配，导出原始权重、精简配置和校验文件。命令只在本机运行。请填写实际使用的基座标识，另行记录基座版本。[Qwen3.5 导出示例](qwen35.md#export-an-adapter)适用于标准 LoRA。PEFT 0.19 新增的两个可选配置字段可以为空，启用对应变体的适配器仍会被拒绝，避免导出后丢失推理所需设置。
 
 ```bash
 codeforge export-adapter --adapter runs/repair/train-dpo/adapter \

@@ -32,6 +32,18 @@ codeforge train --device cuda --model "$model" --profile qwen35-direct \
 
 Set `"profile": "qwen35-direct"` in a [live experiment](experiments.md) to use these prompts throughout the pipeline. See [data import](import-data.md) for turning chosen and rejected solutions into the training files. A microbatch budget limits grouping. An oversized example still runs individually. Inspect the longest sequences in the preview before scaling up.
 
+## Export an adapter
+
+Use the identifier of the exact checkpoint you trained from. For the official 4B example above, run
+
+```sh
+codeforge export-adapter --adapter runs/rpo --base-id Qwen/Qwen3.5-4B \
+    --out adapters/qwen35-rpo
+(cd adapters/qwen35-rpo && shasum -a 256 -c SHA256SUMS)
+```
+
+Keep the base revision separately. Reload the exported directory as a single adapter on that base. The exporter checks the tensors and keeps their original bytes. It strips machine paths from the generated configuration. PEFT 0.19 can include null `lora_ga_config` and `use_bdlora` fields in a standard LoRA. An active or unfamiliar tuner setting stops export because the compact configuration might change the model. See [adapter portability](training.md#move-a-trained-adapter-to-another-machine).
+
 ## What changes
 
 - The tokenizer receives `enable_thinking=False`. CodeForge checks that the assistant prompt contains an empty, closed thinking block before prefilling the Python fence. A template that ignores the flag fails validation.

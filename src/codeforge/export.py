@@ -96,6 +96,12 @@ def standard_rank(cfg):
         "corda_config",
         "eva_config",
     }
+    # PEFT 0.19 writes null for these optional config objects on plain LoRA.
+    # Even an empty mapping can enable defaults when an adapter is reloaded.
+    nullable = {"lora_ga_config", "use_bdlora"}
+    for key in nullable:
+        if cfg.get(key) is not None:
+            raise ValueError(f"Unsupported adapter setting for portable export or switching: {key}")
     ignored = {
         "inference_mode",
         "base_model_name_or_path",
@@ -115,7 +121,10 @@ def standard_rank(cfg):
         "bias",
         "target_modules",
     }
-    if set(cfg) - optional - ignored - standard or cfg.get("init_lora_weights", True) is not True:
+    if (
+        set(cfg) - optional - nullable - ignored - standard
+        or cfg.get("init_lora_weights", True) is not True
+    ):
         raise ValueError(
             "Unknown adapter settings. Inspect the training configuration before exporting"
         )

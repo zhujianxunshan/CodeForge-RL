@@ -35,6 +35,15 @@ class PortableConfig(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "standard CodeForge"):
                 load_generator(args)
 
+    def test_peft_019_allows_only_inactive_config_objects(self):
+        plain = portable_config(CFG, "demo/model")
+        new = dict(CFG, peft_version="0.19.1", lora_ga_config=None, use_bdlora=None)
+        self.assertEqual(portable_config(new, "demo/model"), plain)
+        for key in ("use_bdlora", "lora_ga_config"):
+            for option in ({}, {"rank": 8}, True, []):
+                with self.subTest(key=key, option=option), self.assertRaisesRegex(ValueError, key):
+                    portable_config(dict(new, **{key: option}), "demo/model")
+
     def test_config_keeps_only_inference_fields(self):
         cfg = portable_config(CFG, "demo/Model-2.5")
         self.assertEqual(cfg["base_model_name_or_path"], "demo/Model-2.5")

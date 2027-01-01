@@ -95,6 +95,7 @@ class DenseTextTest(unittest.TestCase):
     def test_direct_sft_preference_and_reload(self):
         from test_training import FIRST, REPAIR, arguments
 
+        from codeforge.export import export_adapter
         from codeforge.generation import load_generator
         from codeforge.prompts import prompt
         from codeforge.training import engine, train
@@ -115,16 +116,15 @@ class DenseTextTest(unittest.TestCase):
         after = json.loads((dpo.out / "training.json").read_text())
         self.assertEqual(before["adapter_sha256"], after["parent_adapter_sha256"])
         self.assertNotEqual(before["adapter_sha256"], after["adapter_sha256"])
-        net = load_generator(
-            Namespace(
-                model=self.root,
-                adapter=dpo.out,
-                device="cpu",
-                profile="qwen35-direct",
-                temperature=0,
-                max_new_tokens=3,
-            )
+        options = Namespace(
+            model=self.root,
+            adapter=dpo.out,
+            device="cpu",
+            profile="qwen35-direct",
+            temperature=0,
+            max_new_tokens=3,
         )
+        net = load_generator(options)
         requests = []
         for pair in pairs:
             encoded = engine.encode(self.tok, pair, dpo)
@@ -135,7 +135,13 @@ class DenseTextTest(unittest.TestCase):
                 engine._program(self.tok, encoded["target"], dpo.profile), pair["target"]
             )
             requests.append(encoded["prefix"])
-        self.assertEqual(len(net.batch(requests, 55)), 2)
+        expected = net.batch(requests, 55)
+        self.assertEqual(len(expected), 2)
+        portable = self.root / "portable"
+        exported = export_adapter(dpo.out, "local/tiny-qwen35", portable)
+        self.assertEqual(exported["sha256"]["adapter_model.safetensors"], after["adapter_sha256"])
+        options.adapter = portable
+        self.assertEqual(load_generator(options).batch(requests, 55), expected)
 
     def test_rollouts_ignore_saved_sampling_defaults(self):
         from test_training import FIRST, arguments
