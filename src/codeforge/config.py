@@ -35,7 +35,8 @@ _METHOD_FIELDS = {
     "grpo": {"samples", "max_new_tokens", "temperature"},
 }
 _METRICS = ("first_rate", "final_rate", "coverage", "final_coverage")
-_LIMITS = ("max_first_drop_pp", "max_timeout_increase_pp", "min_gain_pp")
+_DEFAULT_LIMITS = ("max_first_drop_pp", "max_timeout_increase_pp", "min_gain_pp")
+_LIMITS = (*_DEFAULT_LIMITS, "max_fixed_repair_drop_pp")
 
 
 def _unique(items):
@@ -306,8 +307,9 @@ def load_config(path):
         select = _mapping(config["select"], {"metric", *_LIMITS}, "select")
         _numbers(select)
         _choice(select.setdefault("metric", "final_rate"), _METRICS, "selection metric")
-        for key in _LIMITS:
+        for key in _DEFAULT_LIMITS:
             select.setdefault(key, 0)
+    protect_repairs = "max_fixed_repair_drop_pp" in config.get("select", {})
     if mode == "demo":
         return config
     checkpoints = config.setdefault("checkpoints", {})
@@ -321,6 +323,10 @@ def load_config(path):
         if "fixed" in config:
             fixed = _mapping(config["fixed"], checkpoints, "fixed checkpoint")
             config["fixed"] = {k: _path(root, v, k) for k, v in fixed.items()}
+        if protect_repairs and set(config.get("fixed", {})) != set(checkpoints):
+            raise ValueError(
+                "max_fixed_repair_drop_pp requires a fixed replay for every checkpoint"
+            )
         if "records" in config:
             config["records"] = _path(root, config["records"], "records")
         logs = config.setdefault("training", {})
@@ -346,6 +352,8 @@ def load_config(path):
     _choice(ev.setdefault("strategy", "repair"), RETRY_STRATEGIES, "retry strategy")
     if ev.setdefault("fixed_repairs", False) and ev["strategy"] != "repair":
         raise ValueError("fixed_repairs requires the repair strategy")
+    if protect_repairs and not ev["fixed_repairs"]:
+        raise ValueError("max_fixed_repair_drop_pp requires evaluation.fixed_repairs")
     if not ev["strict"]:
         raise ValueError("Live experiments use strict comparisons")
     judge = _mapping(config.setdefault("judge", {}), {"image", "timeout"}, "judge")

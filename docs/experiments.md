@@ -61,7 +61,7 @@ The fixed comparison also measures a practical two-stage policy. The baseline so
 
 For a base solver and a trained repair adapter, start with [adapter.json](../examples/experiments/adapter.json). For an existing solver adapter, set `baseline_adapter` as in [two-stage.json](../examples/experiments/two-stage.json). This option only sets the evaluation control. Training still begins with the base model, and collection stays unchanged. All adapters must match the same base.
 
-Read the results under `fixed.NAME` for the two-stage policy. The `current.final_rate` there uses the baseline's original first passes plus the second adapter's successful repairs, divided by all trials. The corresponding `baseline` uses the solver for both stages. The regular `comparisons.NAME` instead measures the candidate on its own first answers. Only regular comparisons enter automatic selection. Check retry timeouts and the cost of loading a second adapter when comparing options.
+Read the results under `fixed.NAME` for the two-stage policy. The `current.final_rate` there uses the baseline's original first passes plus the second adapter's successful repairs, divided by all trials. The corresponding `baseline` uses the solver for both stages. The regular `comparisons.NAME` instead measures the candidate on its own first answers. The default selection rule uses the regular comparisons. An optional [fixed repair limit](#protect-repair-skill-while-improving-first-answers) also checks the frozen failures. Check retry timeouts and the cost of loading a second adapter when comparing options.
 
 ## Start from prepared files or an adapter
 
@@ -128,6 +128,23 @@ The optional `select` section requires `split: dev`, `strict: true` and matching
 All thresholds are **percentage points relative to the same baseline**. The candidate must improve `metric` by a positive amount meeting `min_gain_pp`. Its first-pass rate may fall by at most `max_first_drop_pp`, and its first-attempt timeout rate may rise by at most `max_timeout_increase_pp`. The three limits default to zero. If none qualify the baseline stays selected. Ties favor higher first-pass rate, then fewer timeouts, then lexicographic name order.
 
 The default metric is `final_rate`. Other choices are `first_rate`, `coverage` and `final_coverage`. The decision uses observed point estimates. Use the paired intervals and lost tasks to assess uncertainty. This policy does not test significance or account for searching many candidates. It writes a recommendation and never deploys, deletes or replaces weights.
+
+### Protect repair skill while improving first answers
+
+A new solver can show a higher final score while losing the ability to correct the same errors. If that loss matters, add `max_fixed_repair_drop_pp` under `select`. Set the limit before examining development results. For a live experiment with greedy decoding, the following sections require better first answers, no extra first-answer timeouts and no drop on the baseline's repair tasks.
+
+```json
+{
+  "evaluation": {"split": "dev", "fixed_repairs": true, "temperature": 0},
+  "select": {"metric": "first_rate", "max_fixed_repair_drop_pp": 0}
+}
+```
+
+The repair measurement averages each problem's success rate across its eligible baseline failures, then gives every affected problem equal weight. For example, if a candidate loses one repair on a problem with ten failures and gains one on a problem with just one failure, the raw number of repairs is unchanged. Across those two problems the mean rises by 45 percentage points. Use `0.5` to tolerate a drop of up to half a point. Omitting the key leaves repair performance out of selection.
+
+- In live mode enable `evaluation.fixed_repairs` with the repair strategy. With no observable baseline failures the limit cannot be evaluated, so the baseline stays selected.
+- In [replay mode](../examples/experiments/replay.json) use `strict: true` on `dev` and provide one `fixed` file for each checkpoint. This option needs explicit LoRA identities in the decoding metadata. The frozen solver must be the baseline and the new repairer must be the named checkpoint.
+- Inspect `selection.decisions.NAME.fixed_repair_delta_pp` in `report.json`. A negative change means fewer repairs after averaging across tasks. The reasons `fixed_repair_drop` and `fixed_repair_unavailable` identify a drop beyond the limit or missing opportunities. A positive difference still needs independent evaluation.
 
 ## Recovery and outputs
 

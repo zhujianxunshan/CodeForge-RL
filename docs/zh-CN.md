@@ -157,6 +157,10 @@ python examples/matched_sft.py --model models/base --data runs/repairs/sft.jsonl
 
 可选的 `select` 只用于严格匹配的开发集对照。默认要求最终通过率提高、首答通过率不降、首答超时率不上升。阈值单位都是百分点。没有候选满足条件时保留基线。推荐依据是本次观测值，仍需结合配对区间判断稳定性。测试集只能在独立评测配置里评估已固定的模型。
 
+若希望首答进步时保住修复能力，可以在 `select` 中写入 `{"metric":"first_rate","max_fixed_repair_drop_pp":0}`。在线实验同时打开 `evaluation.fixed_repairs`。这样会让每个候选模型修复基线的同一批公开错误，先计算每道题的修复率，再对有错误的题等权平均。即使候选的首答更好，题均修复率下降也会被排除。基线没有可重试的错误时，无法检验这项条件，仍保留基线。
+
+离线回放要为每个检查点提供 `fixed` 文件，解码记录要明确标出适配器身份。`report.json` 中的 `selection.decisions` 会给出每个候选的题均修复率变化和未入选原因。省略该选项时沿用原规则。[配置与统计示例](experiments.md#protect-repair-skill-while-improving-first-answers)
+
 默认基线是裸基座。用 `baseline_adapter` 可以指定另一个已训练的首答模型。开启 `fixed_repairs` 后，报告里的 `fixed` 表示基线先答、候选模型修复，`comparisons` 表示各模型自己答、自己修。自动选型只比较后一组。可直接修改[两阶段对照配置](../examples/experiments/two-stage.json)。
 
 如果只想跑一个组合，`codeforge run` 可以让两份投影配置相同的 CodeForge LoRA 共用同一个基座。`--adapter` 负责首答，省略时用裸基座。公开用例失败时，工具切换到 `--retry-adapter` 指定的模型。下一题会切回首答模型。两份权重需要匹配相同基座，且不会叠加。运行前准备好[隔离判题环境](judge.md)。

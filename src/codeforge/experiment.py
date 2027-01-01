@@ -207,11 +207,12 @@ def _preflight(config, until, *, check_tokens=False):
         preliminary = {
             name: _compare(config, name, rows, base, bootstrap=0) for name, rows in items.items()
         }
-        if "select" in config:
-            choose(preliminary, config["select"])
+        fixed = {}
         for name, path in config.get("fixed", {}).items():
             sources["fixed:" + name] = _input(path)
-            _fixed_replay(config, name, base, bootstrap=0)
+            fixed[name] = _fixed_replay(config, name, base, bootstrap=0)
+        if "select" in config:
+            choose(preliminary, config["select"], fixed=fixed)
     if until == "collect":
         plan = plan[: plan.index("build-data") + 1]
     if until == "report":
@@ -482,11 +483,23 @@ def _compare(config, name, rows, base, *, paths=None, bootstrap=None):
 
 def _fixed_replay(config, name, base, *, bootstrap=None):
     file = config["fixed"][name]
-    check_fixed_adapters(
-        read_protocol(config["baseline"]),
-        read_protocol(config["checkpoints"][name]),
-        read_protocol(file),
-    )
+    baseline = read_protocol(config["baseline"])
+    candidate = read_protocol(config["checkpoints"][name])
+    fixed = read_protocol(file)
+    check_fixed_adapters(baseline, candidate, fixed)
+    if "max_fixed_repair_drop_pp" in config.get("select", {}):
+        # A candidate may solve everything on its own, leaving no own retry to identify it.
+        # Its first-answer identity is still required to verify the fixed repairer.
+        for record in (baseline, candidate, fixed):
+            if "lora" not in (record.get("first_decode") or {}) or (
+                record.get("retry_decode") and "lora" not in record["retry_decode"]
+            ):
+                raise ValueError("Fixed repair selection needs explicit LoRA identities")
+        if (
+            "lora" not in (fixed.get("retry_decode") or {})
+            or fixed["retry_decode"]["lora"] != candidate["first_decode"]["lora"]
+        ):
+            raise ValueError("Fixed repair selection needs the candidate checkpoint for retries")
     item = _compare(
         config, name, read_jsonl(file), base, paths=(file, config["baseline"]), bootstrap=bootstrap
     )
@@ -513,7 +526,19 @@ def _save(folder, summary, examples):
     if "data_audit" in summary:
         text.extend([" ".join(describe_pools(summary["data_audit"])), ""])
     if "selection" in summary:
-        text.extend(["Development choice — " + summary["selection"]["selected"], ""])
+        pick = summary["selection"]
+        text.extend(["Development choice — " + pick["selected"], ""])
+        if "max_fixed_repair_drop_pp" in pick["policy"]:
+            limit = pick["policy"]["max_fixed_repair_drop_pp"]
+            text.extend(
+                [f"Maximum allowed loss on fixed repairs is {limit:g} percentage points.", ""]
+            )
+            for name, row in pick["decisions"].items():
+                change = row["fixed_repair_delta_pp"]
+                value = "unavailable" if change is None else f"{change:+.2f} pp"
+                reason = ", ".join(row["reasons"]) or "eligible"
+                text.append(f"- {name} · task-mean fixed repair change {value} · {reason}")
+            text.append("")
     for group in ("comparisons", "fixed"):
         for name, item in summary[group].items():
             text.extend(
@@ -590,7 +615,9 @@ def _execute(config, run, until):
     if "data_audit" in summary:
         summary["counts"] = summary["data_audit"]["rows"]
     if "select" in config:
-        summary["selection"] = choose(summary["comparisons"], config["select"])
+        summary["selection"] = choose(
+            summary["comparisons"], config["select"], fixed=summary["fixed"]
+        )
     run.step("report", lambda folder: _save(folder, summary, examples))
 
 

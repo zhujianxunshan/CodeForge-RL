@@ -29,6 +29,8 @@ _REASONS = {
     "insufficient_gain": "gain below the required threshold",
     "first_answer_drop": "first-answer regression",
     "timeout_increase": "timeout increase",
+    "fixed_repair_drop": "fixed repair rate fell beyond the limit",
+    "fixed_repair_unavailable": "no observable baseline failures for fixed repair selection",
 }
 
 
@@ -359,7 +361,15 @@ def _overview(summary):
             f"at least {cfg['min_gain_pp']:g} pp" if cfg["min_gain_pp"] else "greater than zero"
         )
         body += f'<p class="summary">Development choice <strong>{_safe(pick["selected"])}</strong> · Require a {_LABELS[cfg["metric"]].lower()} gain {minimum}. Allow at most {cfg["max_first_drop_pp"]:g} pp first-pass loss and {cfg["max_timeout_increase_pp"]:g} pp more timeouts.</p>'
+        if "max_fixed_repair_drop_pp" in cfg:
+            limit = cfg["max_fixed_repair_drop_pp"]
+            body += (
+                f'<p class="meta">Allow at most {limit:g} pp loss on task-mean fixed repairs.</p>'
+            )
         for name, info in pick["decisions"].items():
+            if info.get("fixed_repair_delta_pp") is not None:
+                change = info["fixed_repair_delta_pp"]
+                body += f'<p class="meta">{_safe(name)} · fixed repair change {change:+.2f} pp.</p>'
             if info["reasons"]:
                 body += (
                     f'<p class="meta">{_safe(name)} excluded · '

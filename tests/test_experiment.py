@@ -430,6 +430,99 @@ class Experiments(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fixed replay"):
             experiment(self.write(dict(self.replay, fixed=dict(new="shifted"))), dry_run=True)
 
+    def test_fixed_repair_selection_requires_complete_controls(self):
+        limit = {"max_fixed_repair_drop_pp": 0}
+        with self.assertRaisesRegex(ValueError, "evaluation.fixed_repairs"):
+            load_config(self.write(dict(self.live, select=limit)))
+        for value in (True, None, -1, 100.01, "0"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "max_fixed"):
+                load_config(
+                    self.write(dict(self.replay, select={"max_fixed_repair_drop_pp": value}))
+                )
+        for files in ({}, {"new": "one"}):
+            cfg = dict(
+                self.replay, checkpoints={"new": "a", "other": "b"}, fixed=files, select=limit
+            )
+            with self.assertRaisesRegex(ValueError, "every checkpoint"):
+                load_config(self.write(cfg))
+
+    def test_fixed_repair_selection_replays_only_identified_policies(self):
+        cfg = self.write(
+            dict(self.replay, fixed={"new": "fixed"}, select={"max_fixed_repair_drop_pp": 0})
+        )
+        self.fixture("base", self.control())
+        self.fixture("tuned", DEV)
+        self.fixture("fixed", DEV)
+        with self.assertRaisesRegex(ValueError, "explicit LoRA"):
+            experiment(cfg, dry_run=True)
+        self.assertFalse(self.out.exists())
+
+        def meta(first, retry):
+            return dict(
+                META, first_decode=dict(DEC, lora=first), retry_decode=dict(DEC, lora=retry)
+            )
+
+        adapter = dict(config="a" * 64, weights="b" * 64)
+        cfg = self.write(
+            dict(
+                self.replay,
+                baseline="identified-base",
+                checkpoints={"new": "identified-tuned"},
+                fixed={"new": "identified-fixed"},
+                select={"max_fixed_repair_drop_pp": 0},
+            )
+        )
+        self.fixture("identified-base", self.control(), meta(None, None))
+        self.fixture("identified-tuned", DEV, meta(adapter, adapter))
+        self.fixture("identified-fixed", DEV, meta(None, adapter))
+        experiment(cfg, dry_run=True)
+        result = experiment(cfg)
+        summary = json.loads((self.out / "report/report.json").read_text())
+        pick = summary["selection"]
+        self.assertEqual(pick["selected"], "new")
+        actual = summary["fixed"]["new"]["splits"]["dev"]["comparison"]["delta_pp"]
+        self.assertGreater(actual["repair_task_macro"], 0)
+        self.assertEqual(
+            pick["decisions"]["new"]["fixed_repair_delta_pp"], actual["repair_task_macro"]
+        )
+        self.assertIn("fixed repair change", Path(result["report"]).read_text())
+        self.assertIn("fixed repair change", (self.out / "report/report.md").read_text())
+
+    def test_fixed_repair_selection_cannot_trade_identical_mistakes_for_more_solves(self):
+        policy = dict(
+            metric="final_rate",
+            min_gain_pp=0,
+            max_first_drop_pp=0,
+            max_timeout_increase_pp=0,
+            max_fixed_repair_drop_pp=0.25,
+        )
+
+        def result(gain, repair_delta, is_fixed):
+            delta = dict(
+                final_rate=gain, first_rate=0, first_timeout_rate=0, repair_task_macro=repair_delta
+            )
+            comp = dict(
+                fixed_repairs=is_fixed,
+                delta_pp=delta,
+                comparability=dict(status="matched", notes=[]),
+            )
+            return {"splits": {"dev": {"comparison": comp}}}
+
+        candidates = {"large": result(4, 6, False), "small": result(2, 5, False)}
+        controls = {"large": result(-1, -0.26, True), "small": result(1, -0.25, True)}
+        pick = choose(candidates, policy, fixed=controls)
+        self.assertEqual(pick["selected"], "small")
+        self.assertEqual(pick["decisions"]["large"]["reasons"], ["fixed_repair_drop"])
+        self.assertEqual(choose(candidates, policy)["selected"], "baseline")
+        controls["large"] = result(0, 0, False)
+        with self.assertRaisesRegex(ValueError, "matched fixed"):
+            choose(candidates, policy, fixed=controls)
+        controls["large"] = {"splits": {"test": {}}}
+        with self.assertRaisesRegex(ValueError, "dev"):
+            choose(candidates, policy, fixed=controls)
+        del policy["max_fixed_repair_drop_pp"]
+        self.assertEqual(choose(candidates, policy)["selected"], "large")
+
     def test_fixed_replay_matches_both_adapter_identities(self):
         def protocol(solver, repairer):
             return dict(
@@ -636,7 +729,7 @@ class Experiments(unittest.TestCase):
             stages=[],
             checkpoints=dict(new="lora"),
             evaluation=dict(fixed_repairs=True),
-            select={},
+            select={"max_fixed_repair_drop_pp": 0},
         )
         cfg = self.write(config)
 
@@ -661,6 +754,7 @@ class Experiments(unittest.TestCase):
             self.assertEqual(docker.return_value.call_count, 4)
             record = json.loads((self.out / "report/report.json").read_text())
             self.assertEqual(record["selection"]["selected"], "new")
+            self.assertEqual(record["selection"]["decisions"]["new"]["fixed_repair_delta_pp"], 100)
             fixed = record["fixed"]["new"]["splits"]["dev"]
             self.assertTrue(fixed["comparison"]["fixed_repairs"])
             self.assertEqual(fixed["current"]["repair_passes"], 1)
@@ -714,7 +808,7 @@ class Experiments(unittest.TestCase):
                 baseline_adapter="current-release",
                 checkpoints={"new": "new"},
                 evaluation={"fixed_repairs": True},
-                select={},
+                select={"max_fixed_repair_drop_pp": 0},
             )
         )
         with (
@@ -732,6 +826,9 @@ class Experiments(unittest.TestCase):
             report = json.loads((self.out / "report/report.json").read_text())
             self.assertEqual(report["fixed_unavailable"], "no_observable_failures")
             self.assertEqual(report["fixed"], {})
+            decision = report["selection"]["decisions"]["new"]
+            self.assertIsNone(decision["fixed_repair_delta_pp"])
+            self.assertIn("fixed_repair_unavailable", decision["reasons"])
             self.assertTrue(report["baseline_adapter"])
             self.assertEqual(report["selection"]["selected"], "baseline")
             self.assertIn("separate adapter", Path(result["report"]).read_text())
