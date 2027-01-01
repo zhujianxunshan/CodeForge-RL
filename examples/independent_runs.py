@@ -15,7 +15,11 @@ def training_arguments(parser, batch):
     parser.add_argument("--device", choices=("cpu", "cuda", "auto"), default="auto")
     parser.add_argument("--batch", type=int, default=batch, help="Global training rows per update")
     parser.add_argument(
-        "--seeds", type=int, nargs="+", default=[17], help="Three fits for every seed"
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=[17],
+        help="Run each condition once per training seed",
     )
     parser.add_argument("--devices", type=int, default=1, help="Local worker count for each fit")
     parser.add_argument(
@@ -52,6 +56,7 @@ def train_many(args, configs, check_training):
     if args.check_tokens and not args.dry_run:
         raise ValueError("--check-tokens requires --dry-run")
     budgets = {}
+    task_counts = {}
     if not configs:
         raise ValueError("No training configurations")
     # Reject malformed input before training the first arm. Dry runs leave no files.
@@ -67,10 +72,15 @@ def train_many(args, configs, check_training):
             if args.check_tokens:
                 budgets[name] = plan["token_budgets"]
             fingerprints[name] = plan["fingerprint"]
+            task_counts[name] = plan["tasks"]["train"]
     if args.dry_run:
         return {
             "training_runs": list(configs),
-            "training_tasks": plan["tasks"]["train"],
+            **(
+                {"training_tasks": next(iter(task_counts.values()))}
+                if len(set(task_counts.values())) == 1
+                else {"training_tasks_by_run": task_counts}
+            ),
             **({"token_budgets": budgets} if args.check_tokens else {}),
         }
     root = args.out

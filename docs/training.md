@@ -179,6 +179,10 @@ python examples/matched_sft.py --model "$MODEL" --tasks "$TASKS" \
 
 Add `--check-tokens` to inspect the budget for each prompt assignment. Both the SFT and [paired preference examples](preference-experiments.md#compare-dpo-rpo-and-simpo) support `--devices`, `--micro-batch-tokens` and `--checkpoint-every`. Set the same values for each condition. Remove both dry-run flags to train. Use `--resume` on the same inputs after an interruption. Each adapter lives under `runs/prompts/NAME/train-sft/adapter`, for example `repair17` or `balanced29` in place of `NAME`. The example writes local paths in its configuration files. Keep that directory private. For separate GPU and judge hosts, check task separation locally and omit `--tasks` from the GPU command.
 
+## Compare repeated tasks with new tasks
+
+The [coverage study](task-coverage.md) keeps the repair pool and the problem-only row budget fixed. It checks the effect of adding distinct tasks at SFT and then replacing redundant preference pairs at RPO.
+
 ## Reuse the 3B research settings
 
 The optional `--profile coder-3b` applies to `train`, `generate`, `repair` and `run`. It uses the Qwen2.5-Coder-3B-Instruct task wording and prefills the opening Python fence. The trainer masks that prefix. The sampler stops each completion on a closing fence or end token and rejects unclosed truncations. With the BF16 CUDA base, use PEFT 0.18.1 for the adapter precision hook. CPU uses FP32, so token choices can differ.

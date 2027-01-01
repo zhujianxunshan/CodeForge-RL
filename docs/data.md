@@ -51,7 +51,7 @@ done
 
 The `public` setting shows the rejected program and its observed public feedback when the original first attempt got a public wrong answer. The rejected completion is a copy of that program. The preferred code is a passing first answer. This creates a preference against copying, without claiming the preferred program was generated as a repair. `mixed` changes half of the eligible pairs, rounded down overall and balanced within each problem to one example. Hidden-only errors and conflicting observations stay in the first-answer format.
 
-Use [verify-data](verify-data.md) to check imported labels against your own task catalog. The [preference example](../examples/paired_preferences.py) can compare three prompt assignments or three losses from the same starting LoRA.
+Use [verify-data](verify-data.md) to check imported labels against your own task catalog. If the same problems dominate the dataset, [compare repeats with new problems at a fixed row budget](task-coverage.md). The [preference example](../examples/paired_preferences.py) can compare three prompt assignments or three losses from the same starting LoRA.
 
 ## Learn from actual failed edits
 

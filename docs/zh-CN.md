@@ -463,6 +463,10 @@ codeforge audit-passes --tasks original.jsonl --extra-tasks additional.jsonl \
 
 在单阶段命令 `codeforge train` 末尾加 `--dry-run`。本机只需训练依赖、基座配置和分词器，可查实际提示和答案的 token 总数、中位数、95 分位及最大长度。SFT 和 DPO 还会给出优化步数，GRPO 则给出计划采样数和最多生成的 token 数。它不会加载权重、启动判题或写入适配器。`experiment --dry-run` 用来查看整体流程，两者用途不同。参见[命令和计算口径](training.md#check-token-lengths-before-loading-weights)。
 
+## 增加题目还是重复已有样本
+
+如果可用题目集中在模型本就容易解出的部分，可以做[等样本量的题目覆盖对照](task-coverage.md)。固定修复数据，先比较 SFT 中加入新题和重复旧题，再从同一权重出发比较 RPO 是否需要增加偏好对覆盖的题目。脚本会检查判题记录、各题来源、训练预算和父权重。
+
 ## 如何判断模型为什么少照抄了
 
 [首个分歧位置分析](preference-experiments.md#inspect-the-first-token-where-the-answers-differ)只读训练样本，不执行程序。固定一份通过测试的代码和一份公开失败的代码，把两段答案完全相同的开头交给模型，比较下一步选中参考答案、沿用原错误或选择其他 token 的概率。分别用纯题面、带错误与反馈的提示进行对照。模型实际生成时可能在更早的位置走向另一种解法，最终仍要用独立题和相同错误池测通过率。
