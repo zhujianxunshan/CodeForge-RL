@@ -66,6 +66,8 @@ def plan(args, rows, *, encoding=None):
             if args.micro_batch_tokens:
                 branches = 2 if "rejected" in item else 1
                 oversized += int(branches * (longest - 1) > args.micro_batch_tokens)
+            if "guard_positions" in item:
+                lengths["guard_positions"].append(len(item["guard_positions"]))
             if "anchor_prefix" in item:
                 extra = len(item["anchor_prefix"])
                 lengths["extra_prefix"].append(extra)
@@ -89,6 +91,8 @@ def plan(args, rows, *, encoding=None):
         "last_batch": len(rows) % args.batch or args.batch,
         "tokens_per_epoch": {key: _distribution(items) for key, items in lengths.items()},
     }
+    if getattr(args, "rpo_token_guard", None):
+        result["rpo_token_guard"] = args.rpo_token_guard
     if getattr(args, "deterministic", False):
         result["deterministic"] = True
     if args.method == "grpo":

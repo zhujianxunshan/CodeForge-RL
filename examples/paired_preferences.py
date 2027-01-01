@@ -1,4 +1,4 @@
-"""Compare three objectives or three prompt assignments from one frozen LoRA parent."""
+"""Compare matched preference objectives, prompt assignments or token penalties."""
 
 import argparse
 import json
@@ -15,6 +15,10 @@ def datasets(args):
         raise ValueError("Pass both --mixed-data and --public-data for a context comparison")
     if args.anchor_study and not args.mixed_data:
         raise ValueError("The anchor study requires all three prompt files")
+    if getattr(args, "guard_study", False):
+        if args.mixed_data or getattr(args, "chosen_study", False):
+            raise ValueError("Use a single pair file and a separate run for the token guard study")
+        return {name: args.data for name in ("rpo", "edits", "shifted", "all")}
     if getattr(args, "chosen_study", False):
         if args.mixed_data:
             raise ValueError("Use a single pair file for the chosen-answer study")
@@ -72,7 +76,7 @@ def plans(args):
     for seed in args.seeds:
         for arm, path in sources.items():
             loss = arm if arm in ("simpo", "rpo", "dpop") else "dpo"
-            if args.anchor_study:
+            if args.anchor_study or getattr(args, "guard_study", False):
                 loss = "rpo"
             stage = dict(
                 method="dpo",
@@ -87,6 +91,8 @@ def plans(args):
             if loss == "rpo":
                 stage["rpo_anchor"] = "problem" if arm == "anchor" else "pair"
                 stage["rpo_alpha"] = 0.2
+                if arm in ("edits", "shifted", "all"):
+                    stage["rpo_token_guard"] = arm
             elif loss == "simpo":
                 stage["simpo_gamma"] = 1.0
             elif loss == "dpop":
@@ -135,6 +141,15 @@ def check_training(root, configs):
         result[name] = {key: log[key] for key in ("preference_tokens", "kinds", "steps", "rows")}
         if stage["preference_loss"] == "rpo":
             result[name]["problem_supervision"] = extra
+            if "rpo_token_guard" in stage:
+                guard = log["token_guard"]
+                if (
+                    sum(x["guard_tokens"] for x in log["history"]) != guard["observed"]
+                    or sum(x["guard_active"] for x in log["history"]) != guard["active"]
+                    or not 0 <= guard["active"] <= guard["observed"]
+                ):
+                    raise ValueError(f"Unexpected RPO guard counts for {name}")
+                result[name]["token_guard"] = guard
     for name, value in supervision.items():
         if name.startswith("anchor"):
             seed = name[len("anchor") :]
@@ -153,12 +168,18 @@ def main():
     p.add_argument("--tasks", type=Path, help="Optional local training catalog for validation")
     p.add_argument("--out", type=Path, required=True)
     training_arguments(p, 16)
-    p.add_argument(
+    studies = p.add_mutually_exclusive_group()
+    studies.add_argument(
+        "--guard-study",
+        action="store_true",
+        help="Compare pair RPO with three placements of an extra chosen-token penalty",
+    )
+    studies.add_argument(
         "--chosen-study",
         action="store_true",
         help="Use DPO, RPO and DPO-Positive on a single file of training pairs",
     )
-    p.add_argument(
+    studies.add_argument(
         "--anchor-study",
         action="store_true",
         help="Compare three RPO contexts, including problem-only chosen supervision",

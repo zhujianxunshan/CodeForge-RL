@@ -107,6 +107,17 @@ class Replicas:
         for row, (margin, chosen) in zip(rows, values.tolist()):
             row["reference"] = margin
             row["reference_chosen"] = chosen
+        if rows and "guard_positions" in rows[0]:
+            # One rank scored each row. Flatten the ragged arrays in original file order.
+            sizes = [len(r["guard_positions"]) for r in rows]
+            selected = torch.tensor(
+                [v for r, size in zip(rows, sizes) for v in r.get("guard_reference", [0.0] * size)],
+                device=model.device,
+                dtype=torch.float32,
+            )
+            dist.all_reduce(selected, op=dist.ReduceOp.SUM)
+            for row, scores in zip(rows, selected.cpu().split(sizes)):
+                row["guard_reference"] = scores.tolist()
 
     @torch.no_grad()
     def gradients(self, params, total, forwards, extra):

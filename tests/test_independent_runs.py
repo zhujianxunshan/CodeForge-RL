@@ -94,6 +94,23 @@ class IndependentFits(unittest.TestCase):
             self.assertEqual(report, dict(training_runs=list(configs), training_tasks=1))
             self.assertFalse(self.out.exists())
 
+    def test_guard_study_keeps_the_same_pair_and_includes_rpo(self):
+        opts = self.args("--seeds", "17", "--dry-run")
+        opts.guard_study = True
+        configs = dict(pairs.plans(opts))
+        self.assertEqual(set(configs), {"edits17", "shifted17", "all17", "rpo17"})
+        reference = configs["rpo17"]["stages"][0]
+        self.assertEqual(reference["preference_loss"], "rpo")
+        self.assertNotIn("rpo_token_guard", reference)
+        for mode in ("edits", "shifted", "all"):
+            self.assertEqual(
+                configs[mode + "17"]["stages"][0], dict(reference, rpo_token_guard=mode)
+            )
+        independent.train_many(opts, configs, pairs.check_training)
+        opts.chosen_study = True
+        with self.assertRaisesRegex(ValueError, "separate run"):
+            dict(pairs.plans(opts))
+
     def test_chosen_study_compares_one_pool_and_three_losses(self):
         opts = self.args("--seeds", "17", "--dry-run")
         opts.chosen_study = True

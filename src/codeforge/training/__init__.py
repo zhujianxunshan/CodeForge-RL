@@ -3,14 +3,22 @@
 import math
 from pathlib import Path
 
+from . import token_guard
+
 SFT_CONTEXTS = ("repair", "problem", "balanced")
 PREFERENCE_LOSSES = ("dpo", "rpo", "simpo", "dpop")
 
 
-def preference_settings(loss, alpha=None, gamma=None, anchor=None, dpop_lambda=None):
+def preference_settings(loss, alpha=None, gamma=None, anchor=None, dpop_lambda=None, guard=None):
     """Validate objective-specific settings for both config and direct CLI runs."""
     if loss not in PREFERENCE_LOSSES:
         raise ValueError("Unknown preference loss")
+    if guard is not None and (
+        loss != "rpo" or guard not in token_guard.MODES or anchor == "problem" or alpha == 0
+    ):
+        raise ValueError(
+            "rpo_token_guard requires edits, shifted or all, with pair RPO and positive alpha"
+        )
     if anchor is not None:
         if loss != "rpo" or anchor not in ("pair", "problem"):
             raise ValueError("rpo_anchor requires RPO and either pair or problem")
@@ -121,6 +129,11 @@ def add_arguments(parser):
         "--rpo-anchor",
         choices=("pair", "problem"),
         help="Condition the RPO chosen-answer term on the pair prompt or just the problem",
+    )
+    parser.add_argument(
+        "--rpo-token-guard",
+        choices=token_guard.MODES,
+        help="Experimental pair RPO penalty at edit starts, shifted positions or all chosen tokens",
     )
     parser.add_argument("--rpo-alpha", type=float, help="RPO chosen answer NLL weight (0.2)")
     parser.add_argument("--simpo-gamma", type=float, help="SimPO margin after scaling (1)")
@@ -235,6 +248,7 @@ def defaults(args):
             getattr(args, "simpo_gamma", None),
             getattr(args, "rpo_anchor", None),
             getattr(args, "dpop_lambda", None),
+            getattr(args, "rpo_token_guard", None),
         )
         if args.preference_loss == "rpo" and getattr(args, "rpo_alpha", None) is None:
             args.rpo_alpha = 0.2
@@ -244,7 +258,14 @@ def defaults(args):
             args.dpop_lambda = 5.0
     elif any(
         getattr(args, k, None) is not None
-        for k in ("preference_loss", "rpo_alpha", "simpo_gamma", "rpo_anchor", "dpop_lambda")
+        for k in (
+            "preference_loss",
+            "rpo_alpha",
+            "simpo_gamma",
+            "rpo_anchor",
+            "dpop_lambda",
+            "rpo_token_guard",
+        )
     ):
         raise ValueError("Preference options require --method dpo")
     if getattr(args, "beta", None) is None:

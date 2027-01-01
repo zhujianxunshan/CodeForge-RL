@@ -47,6 +47,31 @@ PAIR = dict(FIRST, rejected="print(3)")
 
 
 class TrainingInputs(unittest.TestCase):
+    def test_guard_masks_use_chosen_coordinates(self):
+        from codeforge.training.token_guard import select
+
+        old, new = [1, 4, 3, 2, 6, 7], [1, 5, 3, 6, 8, 7, 9]
+        edits = select(old, new, "edits")
+        self.assertEqual(edits["guard_positions"], [1, 3, 4, 6])
+        self.assertEqual(edits["shift_overlap"], 2)
+        self.assertEqual(select(old, new, "shifted")["guard_positions"], [0, 2, 4, 6])
+        self.assertEqual(select(old, new, "all")["guard_positions"], list(range(7)))
+        self.assertEqual(select([1, 2, 3], [1, 2], "edits")["guard_positions"], [1])
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            select(old, old, "edits")
+
+    def test_guard_requires_pair_rpo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for method, rows, flags in (
+                ("sft", [FIRST], []),
+                ("dpo", [PAIR], []),
+                ("dpo", [PAIR], ["--preference-loss", "dpop"]),
+                ("dpo", [PAIR], ["--preference-loss", "rpo", "--rpo-alpha", "0"]),
+                ("dpo", [PAIR], ["--preference-loss", "rpo", "--rpo-anchor", "problem"]),
+            ):
+                with self.subTest(flags=flags), self.assertRaises(ValueError):
+                    train(arguments(Path(tmp), method, rows, "--rpo-token-guard", "edits", *flags))
+
     def test_replica_bounds(self):
         with tempfile.TemporaryDirectory() as temp:
             for method, devices in (("sft", 0), ("dpo", 3), ("grpo", 2)):
@@ -842,7 +867,10 @@ class TrainerSmoke(unittest.TestCase):
     def test_dpop_resume_uses_original_parent_for_both_references(self):
         self.check_resume("dpop")
 
-    def check_resume(self, objective):
+    def test_guard_resume_keeps_frozen_token_scores_and_training_counts(self):
+        self.check_resume("rpo", guard="shifted")
+
+    def check_resume(self, objective, guard=None):
         from codeforge.experiment import experiment
         from codeforge.io import dump
         from codeforge.training.checkpoint import Checkpoint
@@ -857,6 +885,8 @@ class TrainerSmoke(unittest.TestCase):
             dict(options, method="sft", data="sft.jsonl", rank=2),
             dict(options, method="dpo", data="dpo.jsonl", preference_loss=objective),
         ]
+        if guard:
+            stages[-1]["rpo_token_guard"] = guard
         config = dict(version=1, mode="live", device="cpu", model="..", stages=stages)
         reference = work / "reference.json"
         run = work / "run.json"
@@ -898,7 +928,57 @@ class TrainerSmoke(unittest.TestCase):
             ]
             self.assertEqual(saved[0]["steps"], 6)
             self.assertEqual(saved[0]["history"], saved[1]["history"])
+            if guard and method == "dpo":
+                self.assertEqual(saved[0]["token_guard"], saved[1]["token_guard"])
+                self.assertEqual(saved[0]["options"]["rpo_token_guard"], guard)
             self.assertEqual(saved[0]["adapter_sha256"], saved[1]["adapter_sha256"])
+
+    def test_guarded_rpo_gradients_and_counts(self):
+        import torch
+
+        from codeforge.training import engine
+
+        # The aggregate improves. Only one selected token drops past the tolerance.
+        good = torch.tensor([-1.5, -2.5, -0.75, -0.25], dtype=torch.float64, requires_grad=True)
+        bad = torch.tensor([-1.5, -2.75], dtype=torch.float64, requires_grad=True)
+        args = argparse.Namespace(preference_loss="rpo", beta=0.1, rpo_alpha=0.2)
+        row = dict(reference=-0.75, guard_positions=[0, 2, 3], guard_reference=[-1.0, -0.7, -3.0])
+        base = engine._pair_scores(good, bad, row, args)
+        args.rpo_token_guard = "edits"
+        value = engine._pair_scores(good, bad, row, args)
+        self.assertAlmostEqual(float((value - base).detach()), 0.5 * 0.4 / 3)
+        (value - base).backward()
+        torch.testing.assert_close(good.grad, good.new_tensor([-1 / 6, 0.0, 0.0, 0.0]))
+        torch.testing.assert_close(bad.grad, torch.zeros_like(bad))
+        self.assertEqual(row["_guard_active"].item(), 1)
+        self.assertFalse(row["_guard_active"].requires_grad)
+
+    def test_guarded_preview_and_training_match_for_each_mask(self):
+        rows = [PAIR, dict(PAIR, target="a = 2\\nprint(a)"), dict(PAIR, rejected="print(3 + 1)")]
+        per_mask = {}
+        for mode in ("edits", "shifted", "all"):
+            flags = ["--preference-loss", "rpo", "--rpo-token-guard", mode, "--epochs", "2"]
+            if mode != "all":
+                flags.extend(["--micro-batch-tokens", "4096"])
+            opts = arguments(self.root, "dpo", rows, *flags)
+            opts.out = self.root / mode
+            preview = train(arguments(self.root, "dpo", rows, "--dry-run", *flags))
+            self.assertEqual(preview["rpo_token_guard"], mode)
+            train(opts)
+            info = json.loads((opts.out / "training.json").read_text())
+            self.assertEqual(info["encoded_rows_sha256"], preview["encoded_rows_sha256"])
+            stats = info["token_guard"]
+            per_mask[mode] = stats["positions_per_epoch"]
+            self.assertEqual(
+                per_mask[mode], preview["tokens_per_epoch"]["guard_positions"]["total"]
+            )
+            self.assertEqual(stats["observed"], per_mask[mode] * 2)
+            self.assertEqual(sum(x["guard_active"] for x in info["history"]), stats["active"])
+            self.assertEqual(info["history"][0]["guard_active"], 0)
+            if mode == "all":
+                self.assertEqual(per_mask[mode], info["preference_tokens"]["target"])
+        self.assertEqual(per_mask["edits"], per_mask["shifted"])
+        self.assertLess(per_mask["edits"], per_mask["all"])
 
     def test_failed_snapshot_write_preserves_previous_file(self):
         from codeforge.experiment import experiment
@@ -1373,7 +1453,7 @@ class TrainerSmoke(unittest.TestCase):
         import torch
         from safetensors.torch import load_file
 
-        for objective in ("sft", "rpo", "dpop"):
+        for objective in ("sft", "rpo", "dpop", "guarded"):
             method = "sft" if objective == "sft" else "dpo"
             rows = [
                 FIRST,
@@ -1394,7 +1474,10 @@ class TrainerSmoke(unittest.TestCase):
             if objective != "dpop":
                 flags += ["--micro-batch-tokens", "4096"]
             if method == "dpo":
-                flags += ["--preference-loss", objective, "--deterministic"]
+                loss = "rpo" if objective == "guarded" else objective
+                flags += ["--preference-loss", loss, "--deterministic"]
+                if objective == "guarded":
+                    flags += ["--rpo-token-guard", "edits"]
                 if objective == "rpo":
                     flags += ["--rpo-anchor", "problem"]
                 rows = [dict(r, rejected="print(3)") for r in rows]
@@ -1415,6 +1498,8 @@ class TrainerSmoke(unittest.TestCase):
             (before, a), (after, b) = results
             self.assertEqual(before["normalized_rows_sha256"], after["normalized_rows_sha256"])
             self.assertEqual(before.get("pair_tokens_sha256"), after.get("pair_tokens_sha256"))
+            if objective == "guarded":
+                self.assertEqual(before["token_guard"], after["token_guard"])
             for x, y in zip(before["history"], after["history"]):
                 self.assertAlmostEqual(x["loss"], y["loss"], delta=5e-5)
             self.assertEqual(set(a), set(b))

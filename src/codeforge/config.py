@@ -32,6 +32,7 @@ _METHOD_FIELDS = {
         "simpo_gamma",
         "dpop_lambda",
         "rpo_anchor",
+        "rpo_token_guard",
     },
     "grpo": {"samples", "max_new_tokens", "temperature"},
 }
@@ -209,6 +210,7 @@ def _stages(config, root):
                 stage.get("simpo_gamma"),
                 stage.get("rpo_anchor"),
                 stage.get("dpop_lambda"),
+                stage.get("rpo_token_guard"),
             )
         if "sft_context" in stage:
             _choice(stage["sft_context"], SFT_CONTEXTS, "sft_context")

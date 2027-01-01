@@ -22,7 +22,7 @@ from codeforge.io import case_digest, digest, dump
 from codeforge.prompts import extract, plain_prefix, prompt
 from codeforge.rewards import Exchange
 
-from . import batching
+from . import batching, token_guard
 
 
 def load(args):
@@ -129,6 +129,9 @@ def encode(tok, row, args):
             or (profile and len(item["rejected"]) > 769)
         ):
             raise ValueError(f"Identical or over-budget DPO pair for {row['id']}")
+        guard = getattr(args, "rpo_token_guard", None)
+        if guard:
+            item.update(token_guard.select(item["rejected"], target, guard))
     else:
         item["weights"] = [1.0] * len(target)
         if row["kind"] == "repair":
@@ -232,7 +235,10 @@ def _pair_scores(good, bad, row, args):
         # A different context needs its own forward after freeing the pair graph.
         if "anchor_prefix" in row:
             return relative
-        return relative - args.rpo_alpha * good.mean()
+        loss = relative - args.rpo_alpha * good.mean()
+        if getattr(args, "rpo_token_guard", None):
+            loss = loss + token_guard.penalty(good, row)
+        return loss
     raise ValueError("Unknown preference loss")
 
 
@@ -250,12 +256,16 @@ def _references(model, data, budget):
     for group in groups:
         if len(group) == 1:
             row = group[0]
-            chosen = log_probs(model, row["prefix"], row["target"]).sum()
-            other = log_probs(model, row["prefix"], row["rejected"]).sum()
-            scores = [(chosen, other)]
+            chosen = log_probs(model, row["prefix"], row["target"])
+            other = log_probs(model, row["prefix"], row["rejected"])
+            pairs = [(chosen, other)]
         else:
-            scores = [(a.sum(), b.sum()) for a, b in _batched_pairs(model, group)]
+            pairs = list(_batched_pairs(model, group))
+        scores = [(a.sum(), b.sum()) for a, b in pairs]
         values = torch.stack([torch.stack((a - b, a)) for a, b in scores])
+        for row, (good, _) in zip(group, pairs):
+            if "guard_positions" in row:
+                row["guard_reference"] = good.detach()[row["guard_positions"]].tolist()
         for row, (margin, chosen) in zip(group, values.tolist()):
             row["reference"] = margin
             row["reference_chosen"] = chosen
@@ -469,6 +479,8 @@ def _manifest(args, rows, tasks, model, judge):
         if args.preference_loss == "rpo":
             options["rpo_alpha"] = args.rpo_alpha
             options["rpo_anchor"] = getattr(args, "rpo_anchor", None) or "pair"
+            if getattr(args, "rpo_token_guard", None):
+                options["rpo_token_guard"] = args.rpo_token_guard
         if args.preference_loss == "simpo":
             options["simpo_gamma"] = args.simpo_gamma
         if args.preference_loss == "dpop":
@@ -583,6 +595,8 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
         manifest["target_sha256"] = digest([(r["id"], r["target"]) for r in rows])
         manifest["prompt_assignment_sha256"] = digest([(r["id"], r["kind"]) for r in rows])
     data = [encode(tok, row, args) for row in rows]
+    if getattr(args, "rpo_token_guard", None):
+        manifest["token_guard"] = token_guard.summary(data)
     encoded = hashlib.sha256()
     for item in data:
         record_encoding(encoded, item)
@@ -699,6 +713,8 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
                 step(model, optimizer)
                 steps += 1
                 stats = {"loss": total / len(batch)}
+                if "token_guard" in manifest:
+                    stats.update(token_guard.counts(batch, local, model.device, replicas))
                 if args.micro_batch_tokens is not None:
                     stats["micro_batches"] = forwards
                 if extra_forwards:
@@ -719,6 +735,8 @@ def _fit(args, rows, tasks, tok, model, judge, *, replicas=None):
         raise FloatingPointError("Non-finite adapter parameters")
     if replicas and replicas.rank != 0:
         return None
+    if "token_guard" in manifest:
+        token_guard.finish(manifest["token_guard"], history, args.epochs)
     args.out.mkdir(mode=0o700, parents=True, exist_ok=False)
     # We never resize the vocabulary. PEFT's auto mode can query the Hub
     # for a portable parent's base config even after a local-only load.

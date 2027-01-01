@@ -91,6 +91,20 @@ class Experiments(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "rpo_anchor"):
                 load_config(self.write(dict(cfg, stages=[bad])))
 
+    def test_token_guard_in_config(self):
+        stage = dict(method="dpo", preference_loss="rpo", rpo_token_guard="edits")
+        self.assertEqual(
+            load_config(self.write(dict(self.live, stages=[stage])))["stages"][0],
+            dict(stage, name="dpo"),
+        )
+        for tweak in (
+            dict(rpo_token_guard="typo"),
+            dict(rpo_anchor="problem"),
+            dict(preference_loss="simpo"),
+        ):
+            with self.subTest(tweak=tweak), self.assertRaisesRegex(ValueError, "rpo_token_guard"):
+                load_config(self.write(dict(self.live, stages=[dict(stage, **tweak)])))
+
     def test_dpop_penalty_in_config(self):
         for value in (0, 5, 3.5, -2, True, "3"):
             stage = dict(method="dpo", preference_loss="dpop", dpop_lambda=value)

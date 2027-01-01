@@ -97,6 +97,29 @@ RPO adds the mean negative log likelihood of the chosen answer to the DPO loss. 
 
 Compare `response_pairs_sha256` for all three conditions, `pair_tokens_sha256` for mixed and anchor, and `chosen_prompt_sha256` for solver and anchor. The hashes should match within each comparison. Inspect `problem_supervision` and the per-step counters for extra passes. Hashes cover input order before shuffling. Match the training seeds, base, parent and optimizer settings too.
 
+## Check where a token penalty helps
+
+A preference can improve while particular tokens in the passing program become less likely. The optional `rpo_token_guard` adds a cost when a selected token's log probability falls more than 0.1 nat below the starting adapter. Both models see the same prefix of the passing program. The extra loss is half the mean excess drop on the selected positions in each pair. It sits outside the pair loss, so increasing the rejected program's penalty cannot cancel it.
+
+Use an unchanged RPO control and three treatments from the same SFT parent. Run the following from a checkout with the training dependencies installed. Omit `--dry-run` after checking paths and inputs. On CUDA, set `CUBLAS_WORKSPACE_CONFIG=:4096:8` in the training process before requesting deterministic operations.
+
+```sh
+python examples/paired_preferences.py --guard-study --deterministic \
+    --model "$model" --adapter runs/parent --data private/verified/first.jsonl \
+    --seeds 17 29 43 --batch 16 --micro-batch-tokens 2560 \
+    --out runs/guard --dry-run
+```
+
+For a single stage use `--method dpo --preference-loss rpo --rpo-token-guard edits`. It requires the usual pair prompt and a positive RPO coefficient. The command works with single-device and replicated training. In a JSON or YAML stage, set `rpo_token_guard` to one of the following values or omit it for ordinary RPO.
+
+| Value | Chosen positions |
+| --- | --- |
+| `edits` | Start of each differing block in a token alignment, or the next token after a deletion |
+| `shifted` | Same count, rotated by half the answer length with wraparound |
+| `all` | Every chosen token including EOS |
+
+A different implementation can change many tokens without changing behavior. The `edits` positions identify textual differences, and can include formatting or renaming. See the [experimental protocol](../recipes/codeforge-coder-3b/results/edits/protocol.md) for alignment details and comparison rules. In `training.json` look at `token_guard.active / token_guard.observed` for the fraction exceeding the tolerance immediately before their updates. This measures the penalty during training. Evaluate actual passes separately.
+
 ## Add real failed retries
 
 Use [collected, judged attempts](collection.md) for training tasks only. `base`, `student` and `teacher` take first-only verdicts. The student and teacher inputs are optional. `retries` contains both the original first verdict and the real repair. Only one witnessed retry per initial program is supported. Files can be sharded by task. Use the same training cases as the historical audit and the local 3B tokenizer.
