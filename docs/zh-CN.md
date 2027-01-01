@@ -14,6 +14,27 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 
 随后复判了 7,623 份历史程序。在恢复的训练用例上，2,048 对程序中有 26 个负例通过、15 个正例失败。旧用例缺少指纹，原因可能包括用例变化。[重新筛选后的三组 RPO 实验](../recipes/codeforge-coder-3b/results/anchor/zh-CN.md)中，只看题面的方案最终通过 114/528 次。给出同一批失败再单独测修复时，另两组分别修好 34 和 35 次，略高于该方案的 33 次。差异的配对区间包含零。
 
+## 安装与入口
+
+在 macOS 或 Linux 上准备 Python 3.9 或更高版本，运行以下命令。安装后即可离线整理数据和复算判题记录。实际训练需额外安装 `train` 依赖。
+
+```bash
+git clone https://github.com/zhujianxunshan/CodeForge-RL.git
+cd CodeForge-RL
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+```
+
+| 已有材料 | 建议从这里开始 |
+| --- | --- |
+| 先试一份样例 | [不使用 GPU 或 Docker 的离线报告](#先打开一份实验报告) |
+| 正确答案或同题正负例 | [导入数据并串联 SFT 和 DPO](#拿自己的数据开始) |
+| 题面和测试用例 | [从自己的题库开始](#从自己的题库开始)，运行模型生成的程序前请先准备[隔离判题环境](judge.md) |
+| 分开的训练机和判题机 | [跨机器批量生成](#在另一台机器上批量生成程序)与[分离式 GRPO](separate-judge.md) |
+| 多个候选检查点 | [评测与选型](#读懂评测与选型)、[多个训练种子比较](#比较多个训练种子) |
+| 想复现实验 | [已发布的 3B 模型](#先试已训练的-3b-模型)和[实验设计](../recipes/codeforge-coder-3b/protocols/README.md) |
+
 ## 拿自己的数据开始
 
 手头只有题面和正确代码，或带有 `chosen`、`rejected` 的偏好表时，用 [`codeforge import-training`](import-data.md#import-labeled-sft-or-preference-data) 映射字段。它支持 JSON、JSONL、CSV 和 Parquet。可以只准备 SFT，也可以从同一份表分别提取正确代码和偏好对。若来源没有划分字段，确认只有训练数据后再加 `--assume-train`。有测试用例时，用 `--tasks` 核对题目身份，再用 `verify-data` 复判程序。仅做格式转换无法验证程序正确性。
@@ -21,6 +42,7 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 安装后直接运行 `codeforge init fit --prepared`，即可生成[两阶段训练配置](../examples/experiments/generic.json)和字段映射。假设训练文件包含 `id`、`split`、`question`、`chosen`、`rejected` 五列，且 `split` 均为 `train`，可按以下步骤导入。列名不同时先修改 `fit/training-map.json`。
 
 ```bash
+python -m pip install '.[train]'
 codeforge init fit --prepared
 PAIRS=/path/to/my-pairs.jsonl
 for method in sft dpo; do
@@ -311,7 +333,16 @@ codeforge evaluate --input runs/judged.jsonl --out runs/report
 
 ## 在 CPU 上验证完整训练流程
 
-推荐 Python 3.11 或 3.12。先准备 Docker 和上面的镜像，然后从仓库根目录运行。
+推荐 Python 3.11 或 3.12。只有 CPU 时，可以先试一个完整的监督微调和偏好训练示例。
+
+```bash
+python -m pip install '.[train]'
+sh examples/check_prepared.sh
+```
+
+[这个示例](../examples/check_prepared.sh)在本地初始化一个微型模型，导入两条自己编写的偏好对，预检分词长度，再做 SFT 和 DPO。它会核对训练步数和父权重，使用 `--resume` 重新打开已完成的训练，最后分别计算两版模型对相同答案的打分。结果保存在 `runs/prepared-cpu/score-dpo/summary.json`。无需下载模型，也不执行数据里的程序。再次运行时可以给脚本传入一个新目录。
+
+如果还想测采样、判题和 GRPO，先在隔离环境里准备 Docker 和上面的镜像，再从仓库根目录运行。
 
 ```bash
 python -m pip install -e '.[train]'

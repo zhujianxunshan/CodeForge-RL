@@ -55,6 +55,8 @@ Fresh adapters target `q_proj` and `v_proj` when present. The generic profiles a
 
 ## Check the installation on CPU
 
+With the training extra installed, run `sh examples/check_prepared.sh` from a source checkout. This [offline example](../examples/check_prepared.sh) builds a tiny Qwen2 model, imports two labeled pairs, checks token budgets, trains SFT → DPO, reopens the completed run with `--resume` and compares the two adapters on the same programs. It runs no submissions. Inspect `runs/prepared-cpu/score-dpo/summary.json` for [changes in likelihood](evaluation.md#score-fixed-preference-pairs). Pass a fresh output directory as the first argument to run it again.
+
 To test optional data readers, CPU training, save and reload, and two-process Gloo on tiny local models, install `python -m pip install '.[train,config,parquet]'` then run `sh scripts/check-optional.sh` from the source checkout. Docker integration tests require a separate opt-in. For real judge checks use an [isolated machine](judge.md).
 
 Run these commands from the repository root. Python 3.11 or 3.12 is recommended for the training dependencies.
