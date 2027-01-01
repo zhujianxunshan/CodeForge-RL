@@ -36,6 +36,8 @@ For a configured experiment, set `"deterministic": true` in each training stage 
 
 Each training process disables cuDNN benchmarking for that stage and asks PyTorch to raise on known nondeterministic operations that have no deterministic implementation. This can slow training. The training record includes the flag and, on CUDA, the workspace setting. Keep the device count, hardware, software, inputs and batching fixed when comparing two fits. Check both the loss history and the saved adapter digest. The option covers the training operations only. It cannot guarantee identical execution times, judge feedback, sampled outputs or results across platforms. See [PyTorch's reproducibility notes](https://docs.pytorch.org/docs/stable/notes/randomness.html).
 
+In a [3B check on one A100 host](../recipes/codeforge-coder-3b/results/generic/determinism.md), two independent default SFT runs with the same seed diverged at the second loss. Two runs requesting strict operations matched for 57 updates and exported identical adapter files. The CLI reproduced those weights. A separate pair of 115-step RPO fits also matched.
+
 ## Choose a model profile
 
 | Profile | Suitable model | Prompt |

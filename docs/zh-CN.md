@@ -364,6 +364,8 @@ codeforge train --method sft --model "$MODEL" --tasks tasks.jsonl --device cpu \
 
 启用后，每个训练进程在本阶段关闭 cuDNN 自动测速，并要求 PyTorch 遇到已知没有确定性实现的算子时报错。训练可能变慢。请固定硬件、依赖、批次和输入顺序，对比 `training.json` 的损失轨迹和适配器摘要。这个选项无法消除判题超时波动，也不保证跨平台得到相同的权重。参见[命令示例](training.md#request-deterministic-training-operations)。
 
+在[同一台 A100 服务器的重复实验](../recipes/codeforge-coder-3b/results/generic/determinism.md)中，默认设置下两次 SFT 的损失从第 2 步开始不同。使用严格算子后，57 步 SFT 和另两次 115 步 RPO 都分别得到逐步一致的损失和完全相同的权重文件。
+
 ### 对比训练方法
 
 保持 `--method dpo`，用 `--preference-loss` 切换 `dpo`、`rpo` 和 `simpo`。[公式与论文](baseline-notes.zh-CN.md)列出了参考模型和长度归一化的差异。用 `build-data --dpo-context mixed` 或 `public`，可把部分或全部符合条件的错误首答和公开反馈放进提示词，让模型学习偏好正确解法而非照抄错误程序。这里的正确程序来自独立首答。

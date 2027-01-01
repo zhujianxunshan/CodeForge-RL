@@ -4,6 +4,8 @@
 
 For the effect of batch size and code formatting on generation, see the [24-task training check](prediction.md).
 
+For repeated training, see [the same-seed experiment](determinism.md). Compare all 57 SFT losses and all 115 RPO losses, then check whether the exported files were identical.
+
 ## Which model families completed both stages?
 
 We ran the [generic configuration](../../../../examples/experiments/generic.json) with the same 61 SFT examples and 27 preference pairs on four bases. Each run used one 40 GB A100. Only the model, paths and prompt profile changed. Pick `plain` for a tokenizer without a chat template. For a chat model, start with `default` and consider `fenced` if the model adds prose around programs. Use the same profile for training and inference.

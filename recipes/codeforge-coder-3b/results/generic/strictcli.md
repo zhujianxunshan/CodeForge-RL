@@ -1,0 +1,7 @@
+# Can the public deterministic flag reproduce an adapter?
+
+Engineering check only. Run the exact sources of CodeForge-RL revision `161b143298519710e04c8f8359f31a466b0f5d2e`, on the same available A100 hosts and existing isolated environment as the target-source diagnostic. Use one GPU per fit. No additional training data or checkpoints may be copied from outside that study. No task, evaluation, retry or model choice may use the resulting weights. Error out if deterministic algorithms cannot run.
+
+Fit one new copy of the 1,824-row repair SFT with seed 17, and two new RPO fits with 1,840 rows each, each starting from the existing unmodified P5 repair SFT with seed 17. Preserve the scheduled microbatches, learning rate, data order, rank, precision and seed of each original stage. Set `deterministic` to true in the stage and launch with `CUBLAS_WORKSPACE_CONFIG=:4096:8` for the process. Compare the SFT against the deterministic wrapper runs if they complete and compare the RPO pair to each other. Record every change in loss trajectory, wall time and final adapter digest. Verify the settings in the saved manifests, the training data digests, the actual exported weight digests and the resolved parent hash.
+
+The test checks for repeatability on one software and hardware configuration with training data. It gives no guarantee about other models, different parallel reductions or the stability of time-limited execution rewards. It does not extend the previous study or its model grid.
