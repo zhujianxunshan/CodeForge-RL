@@ -6,7 +6,7 @@ import math
 import re
 from pathlib import Path
 
-from . import __version__, coder
+from . import __version__, coder, function_tasks
 from .io import RETRY_STRATEGIES, digest
 
 
@@ -98,8 +98,16 @@ def _validate(protocol):
         decode, judge = protocol[phase + "_decode"], protocol[phase + "_judge"]
         if decode is not None and (
             not isinstance(decode, dict)
-            or set(decode) - {"batch", "lora"}
+            or set(decode) - {"batch", "lora", "task_format"}
             != {"profile", "temperature", "max_new_tokens", "seed", "version"}
+            or (
+                "task_format" in decode
+                and (
+                    decode["task_format"] != function_tasks.FORMAT
+                    or phase != "first"
+                    or protocol["strategy"] != "none"
+                )
+            )
             or ("batch" in decode and not _batch(decode["batch"]))
             or not _adapter_hashes(decode.get("lora"))
             or decode["profile"]
@@ -230,6 +238,15 @@ def stage_protocol(args, judge, jobs):
         conditioned = first_fingerprint(jobs)
     if frozen and conditioned and first_fingerprint(jobs) != conditioned:
         raise ValueError("Retries were conditioned on different first judgments or public feedback")
+    functions = bool(jobs and "python_entry" in jobs[0])
+    previous = source.get("first_decode")
+    if previous and ("task_format" in previous) != functions:
+        raise ValueError("The prediction format differs from this task catalog")
+    if functions:
+        if decoding is not None:
+            decoding["task_format"] = function_tasks.FORMAT
+        strategy = "none"
+        retry = False
     second = decoding if retry else source.get("retry_decode")
     if args.command == "run" and getattr(args, "retry_adapter", None):
         second = dict(second, lora=_adapter(args.retry_adapter))

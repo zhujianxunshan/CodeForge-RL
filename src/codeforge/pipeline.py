@@ -7,7 +7,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from functools import partial
 from pathlib import Path
 
-from . import __version__, coder
+from . import __version__, coder, function_tasks
 from .io import case_digest, check_trials, digest, dump, load_tasks, read_jsonl, validate
 from .judge import DockerJudge
 from .prompts import extract, prompt
@@ -16,6 +16,7 @@ from .protocol import first_fingerprint, manifest, sidecar, stage_protocol
 
 def identity(task, trial):
     return {
+        **({"python_entry": task["python_entry"]} if "python_entry" in task else {}),
         "id": task["id"],
         "split": task["split"],
         "problem": task["problem"],
@@ -32,7 +33,12 @@ def generate_one(generate, row, seed, first=None, strategy="repair", profile="de
         request.update(kind="rewrite", feedback=first["feedback"])
     # Use a fresh draw for the second attempt, paired across retry strategies.
     key = [seed, row["id"], row["trial"], "first" if first is None else "repair"]
-    message = coder.message(request) if profile == "coder-3b" else prompt(request)
+    if "python_entry" in row:
+        if first is not None:
+            raise ValueError("Function suites do not supply public feedback")
+        message = function_tasks.message(row)
+    else:
+        message = coder.message(request) if profile == "coder-3b" else prompt(request)
     response = generate(message, int(digest(key)[:8], 16))
     try:
         return extract(response)
@@ -154,6 +160,12 @@ def _jobs(args, tasks):
             task = tasks.get(r.get("id")) if isinstance(r.get("id"), str) else None
             if task is None:
                 raise ValueError("Candidate refers to an unknown task")
+            if r.get("python_entry", task.get("python_entry")) != task.get("python_entry"):
+                raise ValueError("Candidate function conflicts with the task catalog")
+            if "python_entry" in task:
+                r["python_entry"] = task["python_entry"]
+            elif "python_entry" in r:
+                raise ValueError("Unexpected function in a standard-input task")
             for key in ("problem", "split", "cases_sha256"):
                 if r.setdefault(key, task[key]) != task[key]:
                     raise ValueError(f"Candidate {key} conflicts with the task catalog")
@@ -241,6 +253,14 @@ def run_stage(args):
     for task in tasks.values():
         task["cases_sha256"] = case_digest(task)
     jobs = _jobs(args, tasks)
+    if any("python_entry" in item for item in jobs) and (
+        not all("python_entry" in item for item in jobs)
+        or args.command == "repair"
+        or getattr(args, "retry_adapter", None)
+        or getattr(args, "first_verdicts", None)
+        or any(item.get("repair") is not None for item in jobs)
+    ):
+        raise ValueError("Use a separate first-answer run for Python functions")
     metadata = sidecar(args.out)
     if metadata.is_symlink() or (metadata.exists() and not args.resume):
         raise FileExistsError(f"Output metadata already exists: {metadata}")

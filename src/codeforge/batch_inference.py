@@ -8,7 +8,7 @@ from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import __version__, coder
+from . import __version__, coder, function_tasks
 from .io import check_trials, digest, dump, identities, load_tasks, read_jsonl, validate
 from .pipeline import _checkpoint, _publish_rows, _recover_metadata, eligible, identity
 from .prompts import extract, prompt
@@ -56,6 +56,12 @@ def _validate_requests(rows):
         raise ValueError("Use exactly one split per request file")
     retry = "trial" in rows[0]
     fields = {"id", "problem", "split", "cases_sha256"}
+    if "python_entry" in rows[0]:
+        if retry or rows[0]["split"] == "train":
+            raise ValueError("Function tasks support first answers on dev or test only")
+        for row in rows:
+            function_tasks.entry_name(row.get("python_entry"))
+        fields.add("python_entry")
     if retry:
         fields.update(("trial", "code", "feedback"))
     if any(set(r) != fields for r in rows):
@@ -168,6 +174,8 @@ def _settings(args, model, retry, rows):
             torch=version("torch"),
         ),
     )
+    if "python_entry" in rows[0]:
+        decode["task_format"] = function_tasks.FORMAT
     if args.devices > 1:
         decode["batch"]["devices"] = args.devices
     return dict(
@@ -260,6 +268,8 @@ def predict(args):
     model = load_generator(args)
     protocol = _settings(args, model, retry, rows)
     render = coder.message if args.profile == "coder-3b" else prompt
+    if "python_entry" in rows[0]:
+        render = function_tasks.message
     jobs = []
     tokens = []
     for r in rows:

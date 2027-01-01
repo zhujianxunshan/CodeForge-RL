@@ -62,6 +62,8 @@ def case_digest(task):
         for group in ("public", "hidden")
     ]
     fold, limit = judge_options(task)
+    if "python_entry" in task:
+        return digest({"python_entry": task["python_entry"], "cases": cases})
     # Keep the original fingerprint for every catalog using the defaults.
     if not fold and limit == 64:
         return digest(cases)
@@ -124,6 +126,10 @@ def validate_tasks(rows):
                     reason = "Repeated" if previous == case["output"] else "Conflicting"
                     raise ValueError(f"{reason} test input in {task['id']}")
                 seen[case["input"]] = case["output"]
+        if "python_entry" in task:
+            from .function_tasks import validate_function
+
+            validate_function(task)
         if "cases_sha256" in task and task["cases_sha256"] != case_digest(task):
             raise ValueError("Catalog cases_sha256 does not match its tests and judge options")
     return rows

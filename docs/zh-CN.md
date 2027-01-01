@@ -30,6 +30,7 @@ python -m pip install .
 
 | 已有材料 | 建议从这里开始 |
 | --- | --- |
+| Python 函数声明和测试 | [导入 HumanEval 格式并评估函数](python-functions.zh-CN.md) |
 | 先试一份样例 | [不使用 GPU 或 Docker 的离线报告](#先打开一份实验报告) |
 | 正确答案或同题正负例 | [导入数据并串联 SFT 和 DPO](#拿自己的数据开始) |
 | 同题有答错、运行错误或超时的程序 | [按错误类型配对，比较双负例训练方法](paired-negatives.zh-CN.md) |

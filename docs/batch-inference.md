@@ -13,6 +13,8 @@ Use this workflow when the model and the test cases live on different machines. 
 
 The request files contain task IDs, split, problem text and case digests. Retry requests add trial number, failed source and public feedback. Review statements and feedback before sharing them. A problem statement may contain examples or other private text. A case digest checks consistency. It does not hide a predictable input.
 
+For function definitions and `check(candidate)` tests, start with [the Python function importer](python-functions.md). The same batch commands will prompt for the complete function and skip retries.
+
 ## 1. Prepare one split on the judge
 
 ```bash

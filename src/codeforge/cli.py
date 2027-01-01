@@ -11,6 +11,7 @@ from . import (
     batch_inference,
     coder,
     failure_pairs,
+    function_tasks,
     import_data,
     import_training,
     overlap,
@@ -250,6 +251,7 @@ def configure():
             )
 
     batch_inference.arguments(commands)
+    function_tasks.arguments(commands)
     rewards.arguments(
         commands.add_parser(
             "judge-rewards", help="Judge one training-only GRPO batch from another host"
@@ -421,6 +423,8 @@ def dispatch(args):
         return failure_pairs.run(args)
     if args.command == "import-training":
         return import_training.run(args)
+    if args.command == "import-functions":
+        return function_tasks.run(args)
     if args.command == "import-data":
         return import_data.run(args)
     if args.command == "import-solutions":

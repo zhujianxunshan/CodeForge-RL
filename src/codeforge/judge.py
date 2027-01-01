@@ -232,9 +232,14 @@ class DockerJudge:
                 "public_ok": hidden_only,
                 "feedback": "" if hidden_only else "Empty program or source exceeds 128 KiB",
             }
+        function = "python_entry" in task
+        if function:
+            from .function_tasks import harness
+
+            source = harness(task, code)
         for group in ("public", "hidden"):
             for case in task[group]:
-                given = case["input"].encode("utf-8")
+                given = b"" if function else case["input"].encode("utf-8")
                 expected = case["output"].encode("utf-8")
                 if len(given) > _MAX_INPUT or len(expected) > max_output:
                     raise ValueError("Case exceeds the Docker judge's input or output limit")
