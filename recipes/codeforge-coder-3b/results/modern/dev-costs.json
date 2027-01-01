@@ -1,0 +1,142 @@
+{
+  "coder_base": {
+    "first": {
+      "requests": 176,
+      "seconds": 419
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 332
+    },
+    "own": {
+      "requests": 103,
+      "seconds": 304
+    }
+  },
+  "coder_dpo": {
+    "first": {
+      "requests": 176,
+      "seconds": 466
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 399
+    },
+    "own": {
+      "requests": 152,
+      "seconds": 416
+    }
+  },
+  "coder_edits": {
+    "first": {
+      "requests": 176,
+      "seconds": 471
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 326
+    },
+    "own": {
+      "requests": 146,
+      "seconds": 238
+    }
+  },
+  "coder_rpo": {
+    "first": {
+      "requests": 176,
+      "seconds": 394
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 349
+    },
+    "own": {
+      "requests": 156,
+      "seconds": 319
+    }
+  },
+  "coder_sft": {
+    "first": {
+      "requests": 176,
+      "seconds": 312
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 273
+    },
+    "own": {
+      "requests": 165,
+      "seconds": 290
+    }
+  },
+  "official_base": {
+    "first": {
+      "requests": 176,
+      "seconds": 412
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 372
+    },
+    "own": {
+      "requests": 48,
+      "seconds": 240
+    }
+  },
+  "official_dpo": {
+    "first": {
+      "requests": 176,
+      "seconds": 464
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 358
+    },
+    "own": {
+      "requests": 129,
+      "seconds": 346
+    }
+  },
+  "official_edits": {
+    "first": {
+      "requests": 176,
+      "seconds": 442
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 370
+    },
+    "own": {
+      "requests": 133,
+      "seconds": 339
+    }
+  },
+  "official_rpo": {
+    "first": {
+      "requests": 176,
+      "seconds": 409
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 324
+    },
+    "own": {
+      "requests": 136,
+      "seconds": 344
+    }
+  },
+  "official_sft": {
+    "first": {
+      "requests": 176,
+      "seconds": 330
+    },
+    "fixed": {
+      "requests": 149,
+      "seconds": 265
+    },
+    "own": {
+      "requests": 162,
+      "seconds": 319
+    }
+  }
+}

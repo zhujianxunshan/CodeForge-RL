@@ -1,0 +1,474 @@
+{
+  "catalog": {
+    "base_first": 22,
+    "base_public_timeout": 11,
+    "base_timeout": 12,
+    "fixed_n": 149,
+    "tasks": 176
+  },
+  "contests": 144,
+  "contrasts": {
+    "dft-base": {
+      "final": {
+        "ci95_pp": [
+          -23.728813559322035,
+          -8.333333333333334
+        ],
+        "delta_pp": -15.909090909090908,
+        "left_only": 16,
+        "right_only": 44
+      },
+      "first": {
+        "ci95_pp": [
+          -25.69832402234637,
+          -12.120379620379632
+        ],
+        "delta_pp": -18.75,
+        "left_only": 12,
+        "right_only": 45
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -1.6666666666666667,
+          1.7045454545454546
+        ],
+        "delta_pp": 0.0,
+        "left_only": 1,
+        "right_only": 1
+      },
+      "fixed": {
+        "ci95_pp": [
+          -18.70967741935484,
+          -4.0
+        ],
+        "delta_pp": -11.409395973154362,
+        "left_only": 9,
+        "right_only": 26
+      }
+    },
+    "dft-gentle": {
+      "final": {
+        "ci95_pp": [
+          8.474576271186441,
+          20.115027545398895
+        ],
+        "delta_pp": 14.204545454545455,
+        "left_only": 29,
+        "right_only": 4
+      },
+      "first": {
+        "ci95_pp": [
+          5.113636363636363,
+          15.384615384615385
+        ],
+        "delta_pp": 10.227272727272727,
+        "left_only": 21,
+        "right_only": 3
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -1.7045454545454546,
+          1.6853932584269662
+        ],
+        "delta_pp": 0.0,
+        "left_only": 1,
+        "right_only": 1
+      },
+      "fixed": {
+        "ci95_pp": [
+          -4.2682926829268295,
+          8.391608391608392
+        ],
+        "delta_pp": 2.0134228187919465,
+        "left_only": 13,
+        "right_only": 10
+      }
+    },
+    "gentle-base": {
+      "final": {
+        "ci95_pp": [
+          -37.640449438202246,
+          -22.857142857142858
+        ],
+        "delta_pp": -30.113636363636363,
+        "left_only": 7,
+        "right_only": 60
+      },
+      "first": {
+        "ci95_pp": [
+          -35.796521939043615,
+          -22.285714285714285
+        ],
+        "delta_pp": -28.977272727272727,
+        "left_only": 3,
+        "right_only": 54
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -2.2598870056497176,
+          2.272727272727273
+        ],
+        "delta_pp": 0.0,
+        "left_only": 2,
+        "right_only": 2
+      },
+      "fixed": {
+        "ci95_pp": [
+          -20.88607594936709,
+          -6.040268456375839
+        ],
+        "delta_pp": -13.422818791946309,
+        "left_only": 8,
+        "right_only": 28
+      }
+    },
+    "gentle-sft": {
+      "final": {
+        "ci95_pp": [
+          -8.0,
+          3.3707865168539324
+        ],
+        "delta_pp": -2.272727272727273,
+        "left_only": 12,
+        "right_only": 16
+      },
+      "first": {
+        "ci95_pp": [
+          5.648924014473435,
+          14.035087719298245
+        ],
+        "delta_pp": 9.659090909090908,
+        "left_only": 17,
+        "right_only": 0
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -1.1363636363636365,
+          4.762617621899048
+        ],
+        "delta_pp": 1.7045454545454546,
+        "left_only": 5,
+        "right_only": 2
+      },
+      "fixed": {
+        "ci95_pp": [
+          -2.0833333333333335,
+          11.486486486486486
+        ],
+        "delta_pp": 4.697986577181208,
+        "left_only": 17,
+        "right_only": 10
+      }
+    },
+    "prefix-base": {
+      "final": {
+        "ci95_pp": [
+          -5.9171597633136095,
+          6.179775280898877
+        ],
+        "delta_pp": 0.0,
+        "left_only": 15,
+        "right_only": 15
+      },
+      "first": {
+        "ci95_pp": [
+          -4.094169246646026,
+          7.777777777777778
+        ],
+        "delta_pp": 1.7045454545454546,
+        "left_only": 15,
+        "right_only": 12
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -1.1560693641618498,
+          2.717391304347826
+        ],
+        "delta_pp": 0.5681818181818182,
+        "left_only": 2,
+        "right_only": 1
+      },
+      "fixed": {
+        "ci95_pp": [
+          -17.054736245036867,
+          -3.2467532467532467
+        ],
+        "delta_pp": -10.06711409395973,
+        "left_only": 8,
+        "right_only": 23
+      }
+    },
+    "prefix-dft": {
+      "final": {
+        "ci95_pp": [
+          8.88888888888889,
+          22.942359702501673
+        ],
+        "delta_pp": 15.909090909090908,
+        "left_only": 39,
+        "right_only": 11
+      },
+      "first": {
+        "ci95_pp": [
+          13.812154696132596,
+          27.374301675977655
+        ],
+        "delta_pp": 20.454545454545453,
+        "left_only": 45,
+        "right_only": 9
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          0.0,
+          1.744186046511628
+        ],
+        "delta_pp": 0.5681818181818182,
+        "left_only": 1,
+        "right_only": 0
+      },
+      "fixed": {
+        "ci95_pp": [
+          -3.4965034965034967,
+          6.164383561643835
+        ],
+        "delta_pp": 1.342281879194631,
+        "left_only": 9,
+        "right_only": 7
+      }
+    },
+    "prefix-uniform": {
+      "final": {
+        "ci95_pp": [
+          -5.172413793103448,
+          5.294117647058823
+        ],
+        "delta_pp": 0.0,
+        "left_only": 11,
+        "right_only": 11
+      },
+      "first": {
+        "ci95_pp": [
+          -3.977272727272727,
+          6.395348837209302
+        ],
+        "delta_pp": 1.1363636363636365,
+        "left_only": 12,
+        "right_only": 10
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          0.0,
+          2.8901734104046244
+        ],
+        "delta_pp": 1.1363636363636365,
+        "left_only": 2,
+        "right_only": 0
+      },
+      "fixed": {
+        "ci95_pp": [
+          -6.451612903225806,
+          2.097902097902098
+        ],
+        "delta_pp": -2.0134228187919465,
+        "left_only": 4,
+        "right_only": 7
+      }
+    },
+    "sft-base": {
+      "final": {
+        "ci95_pp": [
+          -34.93975903614458,
+          -21.05263157894737
+        ],
+        "delta_pp": -27.84090909090909,
+        "left_only": 5,
+        "right_only": 54
+      },
+      "first": {
+        "ci95_pp": [
+          -45.45454545454545,
+          -31.926815369586468
+        ],
+        "delta_pp": -38.63636363636363,
+        "left_only": 0,
+        "right_only": 68
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -4.624949589998655,
+          1.1363636363636365
+        ],
+        "delta_pp": -1.7045454545454546,
+        "left_only": 2,
+        "right_only": 5
+      },
+      "fixed": {
+        "ci95_pp": [
+          -25.949367088607595,
+          -10.457516339869281
+        ],
+        "delta_pp": -18.120805369127517,
+        "left_only": 7,
+        "right_only": 34
+      }
+    },
+    "uniform-base": {
+      "final": {
+        "ci95_pp": [
+          -7.183317986494781,
+          7.303370786516854
+        ],
+        "delta_pp": 0.0,
+        "left_only": 20,
+        "right_only": 20
+      },
+      "first": {
+        "ci95_pp": [
+          -6.25,
+          7.471264367816092
+        ],
+        "delta_pp": 0.5681818181818182,
+        "left_only": 18,
+        "right_only": 17
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -1.7341040462427746,
+          0.0
+        ],
+        "delta_pp": -0.5681818181818182,
+        "left_only": 0,
+        "right_only": 1
+      },
+      "fixed": {
+        "ci95_pp": [
+          -15.032679738562091,
+          -1.3071895424836601
+        ],
+        "delta_pp": -8.053691275167786,
+        "left_only": 9,
+        "right_only": 21
+      }
+    },
+    "uniform-dft": {
+      "final": {
+        "ci95_pp": [
+          8.509736747205194,
+          23.25581395348837
+        ],
+        "delta_pp": 15.909090909090908,
+        "left_only": 40,
+        "right_only": 12
+      },
+      "first": {
+        "ci95_pp": [
+          12.571428571428571,
+          26.380971255256075
+        ],
+        "delta_pp": 19.318181818181817,
+        "left_only": 42,
+        "right_only": 8
+      },
+      "first_timeouts": {
+        "ci95_pp": [
+          -1.7751479289940828,
+          0.0
+        ],
+        "delta_pp": -0.5681818181818182,
+        "left_only": 0,
+        "right_only": 1
+      },
+      "fixed": {
+        "ci95_pp": [
+          -1.4598540145985401,
+          8.553101503759391
+        ],
+        "delta_pp": 3.3557046979865772,
+        "left_only": 10,
+        "right_only": 5
+      }
+    }
+  },
+  "draws": 10000,
+  "runs": {
+    "base": {
+      "copies": 16,
+      "eligible": 48,
+      "final": 86,
+      "first": 76,
+      "first_timeouts": 5,
+      "fixed": 50,
+      "fixed_copies": 11,
+      "fixed_timeouts": 5,
+      "public_timeouts": 2,
+      "repaired": 10,
+      "retry_timeouts": 2
+    },
+    "dft": {
+      "copies": 38,
+      "eligible": 117,
+      "final": 58,
+      "first": 43,
+      "first_timeouts": 5,
+      "fixed": 33,
+      "fixed_copies": 7,
+      "fixed_timeouts": 7,
+      "public_timeouts": 2,
+      "repaired": 15,
+      "retry_timeouts": 2
+    },
+    "gentle": {
+      "copies": 77,
+      "eligible": 131,
+      "final": 33,
+      "first": 25,
+      "first_timeouts": 5,
+      "fixed": 30,
+      "fixed_copies": 42,
+      "fixed_timeouts": 12,
+      "public_timeouts": 2,
+      "repaired": 8,
+      "retry_timeouts": 3
+    },
+    "prefix": {
+      "copies": 17,
+      "eligible": 53,
+      "final": 86,
+      "first": 79,
+      "first_timeouts": 6,
+      "fixed": 35,
+      "fixed_copies": 12,
+      "fixed_timeouts": 10,
+      "public_timeouts": 2,
+      "repaired": 7,
+      "retry_timeouts": 2
+    },
+    "sft": {
+      "copies": 5,
+      "eligible": 162,
+      "final": 37,
+      "first": 8,
+      "first_timeouts": 2,
+      "fixed": 23,
+      "fixed_copies": 19,
+      "fixed_timeouts": 12,
+      "public_timeouts": 2,
+      "repaired": 29,
+      "retry_timeouts": 8
+    },
+    "uniform": {
+      "copies": 20,
+      "eligible": 55,
+      "final": 86,
+      "first": 77,
+      "first_timeouts": 4,
+      "fixed": 38,
+      "fixed_copies": 11,
+      "fixed_timeouts": 9,
+      "public_timeouts": 2,
+      "repaired": 9,
+      "retry_timeouts": 2
+    }
+  },
+  "seed": 17
+}

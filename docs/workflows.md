@@ -81,6 +81,8 @@ A public failure can trigger **one** retry. A hidden-only failure gets no retry 
 
 ## Measured comparisons
 
+[Read the experiment results](../recipes/codeforge-coder-3b/experiments.md) for independent evaluation, development comparisons and a short command to reproduce the tables offline. Each linked study includes its own sample counts and limitations.
+
 | Question | Measured result |
 | --- | --- |
 | Can we teach independent solving just by hiding the incorrect code? | On 176 development tasks, converting half of the repair examples to problem-only prompts [reduced first-pass accuracy by 2.46 points](../recipes/codeforge-coder-3b/results/contexts/README.md). |

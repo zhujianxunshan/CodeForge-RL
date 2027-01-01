@@ -1,0 +1,305 @@
+{
+  "p13dedited17": {
+    "data": "2fce53ec0593da5a5f9407c1ba0665e6bcd173047169407238007c0d6920168d",
+    "final_loss": 0.5681676939129829,
+    "initial_loss": 0.6963823847472668,
+    "input_sha256": "002cd27c353ebe73c89d90b2b496052a23ace4c24c29b18ee6179c68f5d54093",
+    "micro_batches": 1166,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 608,
+    "seed": 17,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "9a9256bbca6e5a0b7c979987c321fb16cf6650958e4d53cfe0964046fdda100e",
+    "trainable": 3686400,
+    "weights": "e07fddcc6b6e63cc9a6178e2ee16123caa8d48ce3275fc0a2e3df5222f2eda75"
+  },
+  "p13dedited29": {
+    "data": "2fce53ec0593da5a5f9407c1ba0665e6bcd173047169407238007c0d6920168d",
+    "final_loss": 0.7279780451208353,
+    "initial_loss": 0.6940409056842327,
+    "input_sha256": "002cd27c353ebe73c89d90b2b496052a23ace4c24c29b18ee6179c68f5d54093",
+    "micro_batches": 1158,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 614,
+    "seed": 29,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "9a9256bbca6e5a0b7c979987c321fb16cf6650958e4d53cfe0964046fdda100e",
+    "trainable": 3686400,
+    "weights": "7035a950ab9ea34a78122f0c5dc58154542341e55f6f604e2630aff156bc8862"
+  },
+  "p13dedited43": {
+    "data": "2fce53ec0593da5a5f9407c1ba0665e6bcd173047169407238007c0d6920168d",
+    "final_loss": 0.6132474560290575,
+    "initial_loss": 0.6915673539042473,
+    "input_sha256": "002cd27c353ebe73c89d90b2b496052a23ace4c24c29b18ee6179c68f5d54093",
+    "micro_batches": 1166,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 626,
+    "seed": 43,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "9a9256bbca6e5a0b7c979987c321fb16cf6650958e4d53cfe0964046fdda100e",
+    "trainable": 3686400,
+    "weights": "19913f9c4243d45c180daf44bb49b4aa5ba7874b40dc563850d1326f1167df73"
+  },
+  "p13dobserved17": {
+    "data": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+    "final_loss": 0.4104193118400872,
+    "initial_loss": 0.6948527842760086,
+    "input_sha256": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+    "micro_batches": 1233,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 689,
+    "seed": 17,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+    "trainable": 3686400,
+    "weights": "95f0ef140cc4ca4a5a2d71a1676dfe13d07b47212fdae54987f14904855cf27f"
+  },
+  "p13dobserved29": {
+    "data": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+    "final_loss": 0.4850499554304406,
+    "initial_loss": 0.6906675472855568,
+    "input_sha256": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+    "micro_batches": 1232,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 693,
+    "seed": 29,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+    "trainable": 3686400,
+    "weights": "e081550fe357cd194421b4b13ac3503ac31178c57b7c39c5cf92886490005bbc"
+  },
+  "p13dobserved43": {
+    "data": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+    "final_loss": 0.6048488665837795,
+    "initial_loss": 0.6932317651808262,
+    "input_sha256": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+    "micro_batches": 1233,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 656,
+    "seed": 43,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+    "trainable": 3686400,
+    "weights": "9fa138ade4d0e70a12e184d93e7f7844623d6cd04865e59ba5f54b7c219ec274"
+  },
+  "p6dpo17": {
+    "data": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+    "final_loss": 0.5623317789286375,
+    "initial_loss": 0.6938095204532146,
+    "input_sha256": "ef1990c6db633484273f7e5c1c393f80f95098bfddf4d8e3ed98a9c6d61fff09",
+    "micro_batches": 1011,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 537,
+    "seed": 17,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo"
+    },
+    "steps": 115,
+    "token_digest": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+    "trainable": 3686400,
+    "weights": "039244ed77ef13f66361a5cf081b46479f5d68e6b50e94c4d7bc8f734087268b"
+  },
+  "p6dpo29": {
+    "data": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+    "final_loss": 0.5697179306298494,
+    "initial_loss": 0.6959457360208035,
+    "input_sha256": "ef1990c6db633484273f7e5c1c393f80f95098bfddf4d8e3ed98a9c6d61fff09",
+    "micro_batches": 1011,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 543,
+    "seed": 29,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo"
+    },
+    "steps": 115,
+    "token_digest": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+    "trainable": 3686400,
+    "weights": "3440765866b0b50d51901a20f16b5e0b8c169f18e529fc2939d7709c2dbcaac8"
+  },
+  "p6dpo43": {
+    "data": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+    "final_loss": 0.5158234406262636,
+    "initial_loss": 0.6947413496673107,
+    "input_sha256": "ef1990c6db633484273f7e5c1c393f80f95098bfddf4d8e3ed98a9c6d61fff09",
+    "micro_batches": 1009,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 550,
+    "seed": 43,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo"
+    },
+    "steps": 115,
+    "token_digest": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+    "trainable": 3686400,
+    "weights": "948706331655683ad1f82a85079fc07c33124aa2d46042af7388ff35d1543f45"
+  }
+}

@@ -1,6 +1,6 @@
 # CodeForge-RL 中文指南
 
-[English](../README.md) · [示例报告](../examples/report.md) · [原始研究项目](https://github.com/zhujianxunshan/CodeRepair-PostTraining)
+[English](../README.md) · [完整实验与对照表](../recipes/codeforge-coder-3b/experiments.zh-CN.md) · [示例报告](../examples/report.md) · [原始研究项目](https://github.com/zhujianxunshan/CodeRepair-PostTraining)
 
 CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoRA 微调、单机多卡训练和训练前后对比。它分别回答三个问题。
 
@@ -15,6 +15,10 @@ CodeForge-RL 用程序运行结果构建代码模型的训练数据，支持 LoR
 随后复判了 7,623 份历史程序。在恢复的训练用例上，2,048 对程序中有 26 个负例通过、15 个正例失败。旧用例缺少指纹，原因可能包括用例变化。[重新筛选后的三组 RPO 实验](../recipes/codeforge-coder-3b/results/anchor/zh-CN.md)中，只看题面的方案最终通过 114/528 次。给出同一批失败再单独测修复时，另两组分别修好 34 和 35 次，略高于该方案的 33 次。差异的配对区间包含零。
 
 另一个问题是，模型读过报错、改了程序却仍然答错，这种[真实失败的修改](../recipes/codeforge-coder-3b/results/expansion/zh-CN.md)适合当负例吗？固定题目、报错和正确答案，在 2,144 对训练样本中替换 333 个负例。相较于把原样照抄作为负例，开发集首答多通过 10 次，但允许一次重试后的总通过数少了 6 次，两项差异的区间都包含零。
+
+**独立检验。** 在 416 道 Codeforces 题上，基座 3B、发布版 3B 及另加的基座 7B 最终分别通过 14、23 和 24 题。三种子主对照另行统计。复判数据上的新方案比 RPO 多通过 4 次，最终通过率相差 +0.32 个百分点，95% 区间为 −0.56 到 +1.32。在相同的错误程序上，新方案少修好 1 次。我们保留了原发布模型。
+
+如需复算，在仓库根目录运行 `python3 -BS recipes/codeforge-coder-3b/reproduce.py`。加 `--supplemental` 可加入 [TACO 自建留出集](../recipes/codeforge-coder-3b/results/coverage-replay/zh-CN.md)、[4B 模型](../recipes/codeforge-coder-3b/results/modern/zh-CN.md)和[首答保持对照](../recipes/codeforge-coder-3b/results/retention/zh-CN.md)。这些命令只使用匿名计数，在本地重算差值和区间。
 
 ## 安装与入口
 

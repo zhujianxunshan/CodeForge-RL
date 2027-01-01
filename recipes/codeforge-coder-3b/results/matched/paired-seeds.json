@@ -1,0 +1,233 @@
+{
+  "bootstrap": {
+    "ci95_pp": {
+      "final": [
+        -6.261510128913444,
+        0.19270623291661026
+      ],
+      "first": [
+        -7.2796934865900385,
+        -0.598713287710295
+      ],
+      "first_timeouts": [
+        -3.499321508190365,
+        1.8832391713747645
+      ],
+      "fixed": [
+        -3.6036036036036037,
+        0.9070294784580499
+      ],
+      "fixed_copies": [
+        5.80621785881253,
+        15.172413793103448
+      ],
+      "fixed_timeouts": [
+        -2.4774774774774775,
+        1.2820512820512822
+      ]
+    },
+    "draws": 10000,
+    "groups": 144,
+    "groups_with_fixed_errors": 124,
+    "seed": 17,
+    "unit": "group",
+    "usable_draws": {
+      "final": 10000,
+      "first": 10000,
+      "first_timeouts": 10000,
+      "fixed": 10000,
+      "fixed_copies": 10000,
+      "fixed_timeouts": 10000
+    }
+  },
+  "distinct_policies": {
+    "baseline": 3,
+    "current": 3
+  },
+  "pooled": {
+    "attempts": 528,
+    "baseline": {
+      "final": 110,
+      "first": 92,
+      "first_timeouts": 46,
+      "fixed": 33,
+      "fixed_copies": 54,
+      "fixed_timeouts": 31
+    },
+    "current": {
+      "final": 95,
+      "first": 72,
+      "first_timeouts": 42,
+      "fixed": 28,
+      "fixed_copies": 100,
+      "fixed_timeouts": 29
+    },
+    "delta_pp": {
+      "final": -2.840909090909091,
+      "first": -3.787878787878788,
+      "first_timeouts": -0.7575757575757576,
+      "fixed": -1.1185682326621924,
+      "fixed_copies": 10.29082774049217,
+      "fixed_timeouts": -0.44742729306487694
+    },
+    "fixed_errors": 447,
+    "gained": {
+      "final": 12,
+      "first": 10,
+      "first_timeouts": 11,
+      "fixed": 3,
+      "fixed_copies": 46,
+      "fixed_timeouts": 3
+    },
+    "lost": {
+      "final": 27,
+      "first": 30,
+      "first_timeouts": 15,
+      "fixed": 8,
+      "fixed_copies": 0,
+      "fixed_timeouts": 5
+    }
+  },
+  "runs": [
+    {
+      "attempts": 176,
+      "baseline": {
+        "final": 40,
+        "first": 33,
+        "first_timeouts": 15,
+        "fixed": 11,
+        "fixed_copies": 17,
+        "fixed_timeouts": 11
+      },
+      "current": {
+        "final": 30,
+        "first": 23,
+        "first_timeouts": 17,
+        "fixed": 10,
+        "fixed_copies": 33,
+        "fixed_timeouts": 10
+      },
+      "delta_pp": {
+        "final": -5.681818181818182,
+        "first": -5.681818181818182,
+        "first_timeouts": 1.1363636363636365,
+        "fixed": -0.6711409395973155,
+        "fixed_copies": 10.738255033557047,
+        "fixed_timeouts": -0.6711409395973155
+      },
+      "fixed_errors": 149,
+      "gained": {
+        "final": 1,
+        "first": 1,
+        "first_timeouts": 6,
+        "fixed": 1,
+        "fixed_copies": 16,
+        "fixed_timeouts": 1
+      },
+      "lost": {
+        "final": 11,
+        "first": 11,
+        "first_timeouts": 4,
+        "fixed": 2,
+        "fixed_copies": 0,
+        "fixed_timeouts": 2
+      },
+      "training_seed": 17
+    },
+    {
+      "attempts": 176,
+      "baseline": {
+        "final": 35,
+        "first": 30,
+        "first_timeouts": 15,
+        "fixed": 11,
+        "fixed_copies": 20,
+        "fixed_timeouts": 10
+      },
+      "current": {
+        "final": 32,
+        "first": 25,
+        "first_timeouts": 12,
+        "fixed": 9,
+        "fixed_copies": 33,
+        "fixed_timeouts": 9
+      },
+      "delta_pp": {
+        "final": -1.7045454545454546,
+        "first": -2.840909090909091,
+        "first_timeouts": -1.7045454545454546,
+        "fixed": -1.342281879194631,
+        "fixed_copies": 8.724832214765101,
+        "fixed_timeouts": -0.6711409395973155
+      },
+      "fixed_errors": 149,
+      "gained": {
+        "final": 6,
+        "first": 5,
+        "first_timeouts": 2,
+        "fixed": 1,
+        "fixed_copies": 13,
+        "fixed_timeouts": 1
+      },
+      "lost": {
+        "final": 9,
+        "first": 10,
+        "first_timeouts": 5,
+        "fixed": 3,
+        "fixed_copies": 0,
+        "fixed_timeouts": 2
+      },
+      "training_seed": 29
+    },
+    {
+      "attempts": 176,
+      "baseline": {
+        "final": 35,
+        "first": 29,
+        "first_timeouts": 16,
+        "fixed": 11,
+        "fixed_copies": 17,
+        "fixed_timeouts": 10
+      },
+      "current": {
+        "final": 33,
+        "first": 24,
+        "first_timeouts": 13,
+        "fixed": 9,
+        "fixed_copies": 34,
+        "fixed_timeouts": 10
+      },
+      "delta_pp": {
+        "final": -1.1363636363636365,
+        "first": -2.840909090909091,
+        "first_timeouts": -1.7045454545454546,
+        "fixed": -1.342281879194631,
+        "fixed_copies": 11.409395973154362,
+        "fixed_timeouts": 0.0
+      },
+      "fixed_errors": 149,
+      "gained": {
+        "final": 5,
+        "first": 4,
+        "first_timeouts": 3,
+        "fixed": 1,
+        "fixed_copies": 17,
+        "fixed_timeouts": 1
+      },
+      "lost": {
+        "final": 7,
+        "first": 9,
+        "first_timeouts": 6,
+        "fixed": 3,
+        "fixed_copies": 0,
+        "fixed_timeouts": 1
+      },
+      "training_seed": 43
+    }
+  ],
+  "split": "dev",
+  "strategy": "repair",
+  "tasks": 176,
+  "trials_per_task": 1,
+  "version": 1
+}

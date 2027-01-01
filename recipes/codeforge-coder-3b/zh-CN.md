@@ -8,6 +8,10 @@
 
 ## 先看已有结果
 
+[各组训练改动与配对结果](experiments.zh-CN.md) · [实验协议](protocols/README.md) · [离线复算脚本](reproduce.py)
+
+在仓库根目录运行 `python3 -BS recipes/codeforge-coder-3b/reproduce.py`。选项 `--dev-only` 只看开发集，`--supplemental` 加入补充研究，`--json` 输出逐组统计。先看独立检验，再看用于解释结果的开发集对照。
+
 在 [416 道单独评测的题目](results/external/results.zh-CN.md)上，发布版 3B 首答通过 21 题，允许一次修复后通过 23 题。原始 3B 分别为 13 和 14 题，[另加的 7B 对照](results/reference7b/results.zh-CN.md)为 24 和 24 题。发布版首答超时次数也更多。新方案与 RPO 的三种子主比较仍无法确认优势。另有 [APPS 与 TACO 小样本迁移结果](results/transfer/results.zh-CN.md)。
 
 要检查模型是否依赖错误程序，可以用[同一批正确代码做提示对照](contexts.md)。每个随机种子分别训练三份独立的 LoRA，区分完整修复、只看题面和两者各半。脚本会核对目标 token、训练步数和权重，再用同一批开发题测首答与修复。

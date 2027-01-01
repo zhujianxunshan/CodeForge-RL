@@ -1,0 +1,323 @@
+{
+  "p13redited17": {
+    "data": "2fce53ec0593da5a5f9407c1ba0665e6bcd173047169407238007c0d6920168d",
+    "final_loss": 0.6677303705364466,
+    "initial_loss": 0.7765327617526054,
+    "input_sha256": "002cd27c353ebe73c89d90b2b496052a23ace4c24c29b18ee6179c68f5d54093",
+    "micro_batches": 1166,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 636,
+    "seed": 17,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "9a9256bbca6e5a0b7c979987c321fb16cf6650958e4d53cfe0964046fdda100e",
+    "trainable": 3686400,
+    "weights": "d4d41c139212e737b29492d6484a8e198b5e26a40d9e5fed0c24e2b565382d31"
+  },
+  "p13redited29": {
+    "data": "2fce53ec0593da5a5f9407c1ba0665e6bcd173047169407238007c0d6920168d",
+    "final_loss": 0.8279643468558788,
+    "initial_loss": 0.8161376006901264,
+    "input_sha256": "002cd27c353ebe73c89d90b2b496052a23ace4c24c29b18ee6179c68f5d54093",
+    "micro_batches": 1158,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 620,
+    "seed": 29,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "9a9256bbca6e5a0b7c979987c321fb16cf6650958e4d53cfe0964046fdda100e",
+    "trainable": 3686400,
+    "weights": "0903aa245e49b5a2e7bec7b4fa21e65fe978c2aeffa1569a8f874a87d9d9c658"
+  },
+  "p13redited43": {
+    "data": "2fce53ec0593da5a5f9407c1ba0665e6bcd173047169407238007c0d6920168d",
+    "final_loss": 0.6825098115950823,
+    "initial_loss": 0.7954867333173752,
+    "input_sha256": "002cd27c353ebe73c89d90b2b496052a23ace4c24c29b18ee6179c68f5d54093",
+    "micro_batches": 1166,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 625,
+    "seed": 43,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "9a9256bbca6e5a0b7c979987c321fb16cf6650958e4d53cfe0964046fdda100e",
+    "trainable": 3686400,
+    "weights": "481761f0288b8e56eb4b9f71d819b1bd71d4ac36afe0e5142b577214e1e052a7"
+  },
+  "p13robserved17": {
+    "data": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+    "final_loss": 0.4986917832866311,
+    "initial_loss": 0.7749087177217007,
+    "input_sha256": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+    "micro_batches": 1233,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 689,
+    "seed": 17,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+    "trainable": 3686400,
+    "weights": "a2df314155419311d58d413ca10e0d45b0d21951e438fc57cf387f13036920cb"
+  },
+  "p13robserved29": {
+    "data": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+    "final_loss": 0.6094724461436272,
+    "initial_loss": 0.8127930760383606,
+    "input_sha256": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+    "micro_batches": 1232,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 678,
+    "seed": 29,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+    "trainable": 3686400,
+    "weights": "efb23df9de942fa05356c7c073ede654093ec5a847b4a2a89810eebfdc784dcb"
+  },
+  "p13robserved43": {
+    "data": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+    "final_loss": 0.6682380773127079,
+    "initial_loss": 0.7970604337751865,
+    "input_sha256": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+    "micro_batches": 1233,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 685,
+    "seed": 43,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "steps": 115,
+    "token_digest": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+    "trainable": 3686400,
+    "weights": "d42ec28bc4e13e256d88d35de29bfaa7aea0fce58465184ffb7aafaa815e16dc"
+  },
+  "p6rpo17": {
+    "data": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+    "final_loss": 0.6083813142031431,
+    "initial_loss": 0.730023842304945,
+    "input_sha256": "ef1990c6db633484273f7e5c1c393f80f95098bfddf4d8e3ed98a9c6d61fff09",
+    "micro_batches": 1011,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 539,
+    "seed": 17,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair"
+    },
+    "steps": 115,
+    "token_digest": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+    "trainable": 3686400,
+    "weights": "1e64574b4ecf2b439665a15a762b5e6075521f3abce9c3a110cd209442fc626e"
+  },
+  "p6rpo29": {
+    "data": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+    "final_loss": 0.6143643166869879,
+    "initial_loss": 0.7357909083366394,
+    "input_sha256": "ef1990c6db633484273f7e5c1c393f80f95098bfddf4d8e3ed98a9c6d61fff09",
+    "micro_batches": 1011,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 539,
+    "seed": 29,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair"
+    },
+    "steps": 115,
+    "token_digest": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+    "trainable": 3686400,
+    "weights": "41e4a117aa5f17e0f56b86afb2abe18baf4b61bee636802ba296dbb0e72588fd"
+  },
+  "p6rpo43": {
+    "data": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+    "final_loss": 0.578750878572464,
+    "initial_loss": 0.7355312742292881,
+    "input_sha256": "ef1990c6db633484273f7e5c1c393f80f95098bfddf4d8e3ed98a9c6d61fff09",
+    "micro_batches": 1009,
+    "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+    "rows": 1840,
+    "seconds": 489,
+    "seed": 43,
+    "settings": {
+      "batch": 16,
+      "beta": 0.1,
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair"
+    },
+    "steps": 115,
+    "token_digest": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+    "trainable": 3686400,
+    "weights": "ce0c45dfce8b952c3018373306c2e02b7486d6b6e979f4347a710dacd8b5d510"
+  }
+}

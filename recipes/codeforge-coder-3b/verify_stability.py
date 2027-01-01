@@ -134,11 +134,17 @@ def development(root, group):
     elif group in ("p3", "p4"):
         base = source / ("anchor" if group == "p3" else "expansion")
         entries = labeled(read(base / "matrix.json"), group)
+    elif group in ("contrast_dpo", "contrast_rpo", "mutations_dpo", "mutations_rpo"):
+        section, method = group.split("_")
+        base = source / section / method
+        entries = matrix.totals(read(base / "matrix.json"))
     elif group in ("breadth_sft", "breadth_rpo"):
         base = source / "breadth" / group.split("_", 1)[1]
         entries = matrix.totals(read(base / "matrix.json"))
-    elif group in ("sft", "rpo", "roles", "positive"):
-        base = source / (group if group in ("roles", "positive") else "targets/" + group)
+    elif group in ("sft", "rpo", "roles", "positive", "edits", "matched"):
+        base = source / (
+            group if group in ("roles", "positive", "edits", "matched") else "targets/" + group
+        )
         entries = matrix.totals(read(base / "matrix.json"))
     else:
         raise ValueError("Unknown development group")

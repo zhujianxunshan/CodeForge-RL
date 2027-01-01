@@ -1,0 +1,96 @@
+{
+  "inputs": {
+    "dual": {
+      "file": "131330c2d9673627feba77eca5adeed69f0121d6c361614b1de8963c10695864",
+      "prompts": "0d5734307de7f4c6f6ddd11bf425092e386be6189029a373d0d605a308084033",
+      "training": {
+        "encoded_rows_sha256": "d02ea974c7ca9eb8dcf69e58488ffd35aba09b7fcde1c26dddffccb8ed961f95",
+        "kinds": {
+          "first": 600
+        },
+        "normalized_rows_sha256": "c15e02abe2c0ae01d15ce577c1f850739898ba13d634c587945e8927ccfe8b8e",
+        "pair_tokens_sha256": "cd09ab2eec653f5153534496dbbf20eb237074482aa20df6a14cbb7bfe847039",
+        "preference_tokens": {
+          "prefix": 317444,
+          "rejected": 116650,
+          "rejected_alt": 131308,
+          "target": 70957
+        },
+        "response_pairs_sha256": "f43ee714d9bf99ba3336a63dab3439ddab4ac0ca00b64f9d657fda6b6024181e",
+        "rows": 600
+      }
+    },
+    "single": {
+      "file": "8595e79c19d43c0f1685ce0f5d73044735b01c1a1a1840a67ce48254552ce1d9",
+      "prompts": "0d5734307de7f4c6f6ddd11bf425092e386be6189029a373d0d605a308084033",
+      "training": {
+        "encoded_rows_sha256": "8ef6111218ce8c1aafffc9e49c2870e874a8e3d52de12c99a49526817a2a595f",
+        "kinds": {
+          "first": 600
+        },
+        "normalized_rows_sha256": "9cb0f35696d861b7b2c07e3a393f55761d73b2b1138da05b93c172f4694fc9d3",
+        "pair_tokens_sha256": "4e5f9a5c660c71bafaaf539358db01a4b9477008e6af318d68b5601d3cceea0a",
+        "preference_tokens": {
+          "prefix": 317444,
+          "rejected": 116650,
+          "target": 70957
+        },
+        "response_pairs_sha256": "a96f8109033a8201c394e7223f3c55ee1afd0971c5e40401eb50756f9ee2a4e4",
+        "rows": 600
+      }
+    }
+  },
+  "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+  "plan": "665963018fa44c20f75353d358cb66c0daf82ade5e23fa3929df8b82150b6b46",
+  "plan_commit": "fee36731c4da0e286040ec05913fe339d08e315c",
+  "revision": "19ea463371de0af9bed8573f800cde3cd5125cfc",
+  "source": {
+    "catalog": "8dcc9831c06ef8d90603791f880fa9ccc045cf85fabb1d1504ffe67b9517712a",
+    "encoding": "d02ea974c7ca9eb8dcf69e58488ffd35aba09b7fcde1c26dddffccb8ed961f95",
+    "file": "131330c2d9673627feba77eca5adeed69f0121d6c361614b1de8963c10695864",
+    "inputs": {
+      "audit": {
+        "count": 7024,
+        "file": "cf1c193d34761263fb47cef41279bbca3b29be12c612050d316ab6f0a4665902"
+      },
+      "base": {
+        "count": 5334,
+        "file": "83e2acc722c802820c70b3911bf9cd9091a8e55c10adcaaa2903cb7753a89d27"
+      },
+      "references": {
+        "count": 1536,
+        "file": "202a22670bf0bcbf3e4a25c735fc6547716604a4a7fa4875eedd4db4c038c8e0"
+      },
+      "student": {
+        "count": 1778,
+        "file": "ad62269d7734a9bb35d1d807a709d25acf38690190189e1524eff92a6c6717f6"
+      }
+    },
+    "max_len": 2083,
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "positive": "37ee58c4217d7b261eca43edea449807daea783fd9dc04459b89fd329d8df924",
+    "summary": {
+      "alternate_status": {
+        "runtime_error": 498,
+        "timeout": 102
+      },
+      "excluded": {
+        "incomplete_batch": 6,
+        "no_execution_failure": 667,
+        "no_wrong_answer": 263
+      },
+      "execution_verified": false,
+      "max_ratio": 4.0,
+      "multiple_of": 8,
+      "references": 1536,
+      "rows": 600,
+      "rows_sha256": "c15e02abe2c0ae01d15ce577c1f850739898ba13d634c587945e8927ccfe8b8e"
+    },
+    "tokens": {
+      "prefix": 317444,
+      "rejected": 116650,
+      "rejected_alt": 131308,
+      "target": 70957
+    }
+  }
+}

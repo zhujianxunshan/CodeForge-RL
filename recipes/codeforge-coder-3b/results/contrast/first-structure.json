@@ -1,0 +1,173 @@
+{
+  "dpojoint17": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 1,
+    "lost": 2,
+    "neither": 172,
+    "nonempty": 165,
+    "parsed": 157
+  },
+  "dpojoint29": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 0,
+    "lost": 2,
+    "neither": 173,
+    "nonempty": 165,
+    "parsed": 149
+  },
+  "dpojoint43": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 0,
+    "lost": 2,
+    "neither": 173,
+    "nonempty": 162,
+    "parsed": 151
+  },
+  "dpomean17": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 1,
+    "lost": 2,
+    "neither": 172,
+    "nonempty": 164,
+    "parsed": 160
+  },
+  "dpomean29": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 0,
+    "lost": 2,
+    "neither": 173,
+    "nonempty": 162,
+    "parsed": 149
+  },
+  "dpomean43": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 1,
+    "lost": 2,
+    "neither": 172,
+    "nonempty": 161,
+    "parsed": 154
+  },
+  "dposingle17": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 0,
+    "lost": 2,
+    "neither": 173,
+    "nonempty": 165,
+    "parsed": 158
+  },
+  "dposingle29": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 0,
+    "lost": 2,
+    "neither": 173,
+    "nonempty": 162,
+    "parsed": 146
+  },
+  "dposingle43": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 1,
+    "lost": 2,
+    "neither": 172,
+    "nonempty": 167,
+    "parsed": 157
+  },
+  "parent": {
+    "both": 3,
+    "definitions": 2,
+    "gained": 0,
+    "lost": 0,
+    "neither": 173,
+    "nonempty": 167,
+    "parsed": 167
+  },
+  "rpojoint17": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 1,
+    "lost": 2,
+    "neither": 172,
+    "nonempty": 175,
+    "parsed": 173
+  },
+  "rpojoint29": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 2,
+    "lost": 2,
+    "neither": 171,
+    "nonempty": 174,
+    "parsed": 170
+  },
+  "rpojoint43": {
+    "both": 2,
+    "definitions": 0,
+    "gained": 1,
+    "lost": 1,
+    "neither": 172,
+    "nonempty": 175,
+    "parsed": 172
+  },
+  "rpomean17": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 3,
+    "lost": 2,
+    "neither": 170,
+    "nonempty": 175,
+    "parsed": 171
+  },
+  "rpomean29": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 2,
+    "lost": 2,
+    "neither": 171,
+    "nonempty": 175,
+    "parsed": 171
+  },
+  "rpomean43": {
+    "both": 2,
+    "definitions": 0,
+    "gained": 2,
+    "lost": 1,
+    "neither": 171,
+    "nonempty": 175,
+    "parsed": 172
+  },
+  "rposingle17": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 2,
+    "lost": 2,
+    "neither": 171,
+    "nonempty": 174,
+    "parsed": 170
+  },
+  "rposingle29": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 0,
+    "lost": 2,
+    "neither": 173,
+    "nonempty": 175,
+    "parsed": 172
+  },
+  "rposingle43": {
+    "both": 1,
+    "definitions": 0,
+    "gained": 4,
+    "lost": 2,
+    "neither": 169,
+    "nonempty": 175,
+    "parsed": 171
+  }
+}

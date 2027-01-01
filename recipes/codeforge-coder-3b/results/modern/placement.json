@@ -1,0 +1,213 @@
+{
+  "exact_programs": {
+    "base": {
+      "first": {
+        "both_empty": 9,
+        "changed": 0,
+        "current_empty": 9,
+        "previous_empty": 9,
+        "same": 176
+      },
+      "fixed": {
+        "both_empty": 0,
+        "changed": 30,
+        "current_empty": 3,
+        "previous_empty": 2,
+        "same": 119
+      }
+    },
+    "sft": {
+      "first": {
+        "both_empty": 4,
+        "changed": 67,
+        "current_empty": 4,
+        "previous_empty": 8,
+        "same": 109
+      },
+      "fixed": {
+        "both_empty": 0,
+        "changed": 52,
+        "current_empty": 0,
+        "previous_empty": 0,
+        "same": 97
+      }
+    }
+  },
+  "initial_coder_sft": "34263ea62131cfc9dff9219b99768b95199ddc904ee60664e15fbe67c739745f",
+  "new_coder_sft": "c24996bfcf2748c4f5553a2d34e7060d806802041fea2ce4d45bea1907597dd6",
+  "plan": "e157edee1aa8d818c92d1bd960764194b6e5d0d4",
+  "runs": {
+    "coder_base": {
+      "first": {
+        "seconds": 419,
+        "site": "secondary"
+      },
+      "fixed": {
+        "seconds": 332,
+        "site": "secondary"
+      },
+      "own": {
+        "seconds": 304,
+        "site": "secondary"
+      }
+    },
+    "coder_dpo": {
+      "first": {
+        "seconds": 466,
+        "site": "secondary"
+      },
+      "fixed": {
+        "seconds": 399,
+        "site": "secondary"
+      },
+      "own": {
+        "seconds": 416,
+        "site": "secondary"
+      },
+      "train": {
+        "seconds": 957,
+        "site": "secondary"
+      }
+    },
+    "coder_edits": {
+      "first": {
+        "seconds": 471,
+        "site": "secondary"
+      },
+      "fixed": {
+        "seconds": 326,
+        "site": "secondary"
+      },
+      "own": {
+        "seconds": 238,
+        "site": "secondary"
+      },
+      "train": {
+        "seconds": 939,
+        "site": "secondary"
+      }
+    },
+    "coder_rpo": {
+      "first": {
+        "seconds": 394,
+        "site": "secondary"
+      },
+      "fixed": {
+        "seconds": 349,
+        "site": "secondary"
+      },
+      "own": {
+        "seconds": 319,
+        "site": "secondary"
+      },
+      "train": {
+        "seconds": 915,
+        "site": "secondary"
+      }
+    },
+    "coder_sft": {
+      "first": {
+        "seconds": 312,
+        "site": "secondary"
+      },
+      "fixed": {
+        "seconds": 273,
+        "site": "secondary"
+      },
+      "own": {
+        "seconds": 290,
+        "site": "secondary"
+      },
+      "train": {
+        "seconds": 628,
+        "site": "secondary"
+      }
+    },
+    "official_base": {
+      "first": {
+        "seconds": 412,
+        "site": "initial"
+      },
+      "fixed": {
+        "seconds": 372,
+        "site": "initial"
+      },
+      "own": {
+        "seconds": 240,
+        "site": "secondary"
+      }
+    },
+    "official_dpo": {
+      "first": {
+        "seconds": 464,
+        "site": "secondary"
+      },
+      "fixed": {
+        "seconds": 358,
+        "site": "secondary"
+      },
+      "own": {
+        "seconds": 346,
+        "site": "secondary"
+      },
+      "train": {
+        "seconds": 931,
+        "site": "secondary"
+      }
+    },
+    "official_edits": {
+      "first": {
+        "seconds": 442,
+        "site": "secondary"
+      },
+      "fixed": {
+        "seconds": 370,
+        "site": "secondary"
+      },
+      "own": {
+        "seconds": 339,
+        "site": "secondary"
+      },
+      "train": {
+        "seconds": 934,
+        "site": "secondary"
+      }
+    },
+    "official_rpo": {
+      "first": {
+        "seconds": 409,
+        "site": "secondary"
+      },
+      "fixed": {
+        "seconds": 324,
+        "site": "secondary"
+      },
+      "own": {
+        "seconds": 344,
+        "site": "secondary"
+      },
+      "train": {
+        "seconds": 925,
+        "site": "secondary"
+      }
+    },
+    "official_sft": {
+      "first": {
+        "seconds": 330,
+        "site": "initial"
+      },
+      "fixed": {
+        "seconds": 265,
+        "site": "initial"
+      },
+      "own": {
+        "seconds": 319,
+        "site": "secondary"
+      },
+      "train": {
+        "seconds": 617,
+        "site": "initial"
+      }
+    }
+  }
+}

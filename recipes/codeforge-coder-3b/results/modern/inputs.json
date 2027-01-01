@@ -1,0 +1,79 @@
+{
+  "catalog": {
+    "coder": {
+      "base": "a5e8b2808d324e0a8aadf00752d7a04f16bc0fac0af5f809ca7139f7f4236b6a",
+      "eos": 248046,
+      "id": "reaperdoesntknow/Qwen3.5-4B-Coder",
+      "pad": 248055,
+      "revision": "12fc5ac9e81e8c59ce1aa9091b4854affbcda7d4"
+    },
+    "official": {
+      "base": "b17c908720882c86861482a3ba0f16dc2b573933015c9fc60571575d16d1429e",
+      "eos": 248046,
+      "id": "Qwen/Qwen3.5-4B",
+      "pad": 248044,
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+    }
+  },
+  "commit": "11e6a84d60bc1a5cf61f33789bbd92ac03e07257",
+  "data": {
+    "breadth/broad": {
+      "encoded": "22f89140dc725fac9328d4205af081f0df3c22c469ee15c10adb4b8ece3e2aed",
+      "file": "37ee58c4217d7b261eca43edea449807daea783fd9dc04459b89fd329d8df924",
+      "masks": 0,
+      "max_len": 2093,
+      "normalized": "5180dfebcb9087ebc9257639b8eeacdef3dc6a30b5aa4ebd80b3260a429fee6f",
+      "rows": 3360,
+      "total_len": 2140926,
+      "unique": 1542
+    },
+    "breadth/spread": {
+      "encoded": "9beae362aa49d171ee6feffc114dc75507be16692657a20e6125cbe15e23d999",
+      "file": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+      "masks": 0,
+      "max_len": 1779,
+      "normalized": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "rows": 1840,
+      "total_len": 1105259,
+      "unique": 1278
+    },
+    "breadth/spreadedits": {
+      "encoded": "be8cdc99aed8bc1f01b1b0872e5d948ba45ecdc72f7f1bdf7ecdc7f89a1ee242",
+      "file": "04a26d1532930eb35bb82bb37b9acf68eb00dad30fd932e8417913e4aac264c8",
+      "masks": 24026,
+      "max_len": 1779,
+      "normalized": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "rows": 1840,
+      "total_len": 1105259,
+      "unique": 1278
+    },
+    "fixed": {
+      "encoded": "b6f57dd65b2647f9f48c7af15cb14323f99f3027a5cffbb01eb6c81aa92c339c",
+      "file": "8803417749b6867d112b4e5e65e1e3b99968e8404c130b61c0209210ec179ae8",
+      "masks": 0,
+      "max_len": 1415,
+      "normalized": "6ea3572f2da28a4353a24ab7da6bb30d3b01e8ed6223938d14a796ee76409041",
+      "rows": 149,
+      "total_len": 92419,
+      "unique": 149
+    },
+    "problems": {
+      "encoded": "e118c7ef4ed06911dfb05aaa68f990fc8887322f9075324758d1d2ced04fa9c5",
+      "file": "3ad3c84e5db7ca91ccaeee3fffbb17597fe4680e5c6e51a27ceb0fc136ce8606",
+      "masks": 0,
+      "max_len": 942,
+      "normalized": "d2d98ef6dcc8b3cf7054c11a4b163b348c8deb377cc4abf123458130c407a212",
+      "rows": 176,
+      "total_len": 69955,
+      "unique": 176
+    }
+  },
+  "environment": {
+    "flash-linear-attention": "0.4.2",
+    "peft": "0.19.1",
+    "torch": "2.10.0",
+    "transformers": "5.5.4"
+  },
+  "plan": "271fb30ffeb584c5def1487cfa6117dd795a00a9",
+  "protocol": "729e756d77336331d6c2fed528ba03975f6eaccb1e9f9ed0f5ee8b0aeb2c92cb"
+}

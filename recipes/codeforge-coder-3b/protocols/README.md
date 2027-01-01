@@ -31,6 +31,19 @@ A separate [overlap audit](../results/overlap/README.md) checks the fixed splits
 
 The separate [matched SFT target study](../results/targets/protocol.md) tests how much it matters that the model wrote a correct program before seeing an error. Its results stay on the development set and are excluded from selection. See [how to run it](../../../docs/solution-sources.md).
 
+## Recompute the comparisons
+
+The [experiment guide](../experiments.md) and [中文导读](../experiments.zh-CN.md) connect each question to its results. Use these commands from the repository root with Python 3.9 or newer.
+
+```bash
+R=recipes/codeforge-coder-3b
+python3 -BS "$R/reproduce.py" --dev-only
+python3 -BS "$R/reproduce.py"
+python3 -BS "$R/reproduce.py" --supplemental --json > codeforge-comparisons.json
+```
+
+The default includes the locked independent comparison, transfer subsets and follow-up tests of initial passes. Optional supplemental checks include additional development studies, the custom TACO split, Qwen3.5 and the complete-function diagnostic. Passing `--archive CodeForge-RL-0.3.0-study.zip` also verifies all 145 entries in the training archive. The aggregate records cannot regenerate prompts, rejudge private programs or prove exact training reproducibility.
+
 ## Check the training histories
 
 The [training index](study-snapshots.json) covers **34 completed fits and 4,218 optimizer updates** in P1–P4. These total 23,564 seconds (6.55 A100 device-hours) on the successful single-GPU jobs. This includes model loading and checkpoint writing. It excludes earlier training, interrupted attempts, generating answers, data preparation, judging and other experiments. Some jobs overlapped and the studies ran at different times. The total counts each successful job separately.

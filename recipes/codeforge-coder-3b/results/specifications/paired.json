@@ -1,0 +1,1180 @@
+{
+  "audit": {
+    "groups": {
+      "pass": {
+        "repeat": {
+          "pass": 249
+        },
+        "unique": 249
+      },
+      "timeout": {
+        "repeat": {
+          "timeout": 4
+        },
+        "unique": 4
+      }
+    },
+    "pass_timeout_overlap": 0,
+    "phases": [
+      "first",
+      "repair"
+    ],
+    "policies": {
+      "specbase-first": {
+        "confirmed_coverage": 31,
+        "confirmed_final_passes": 31,
+        "confirmed_first_coverage": 31,
+        "confirmed_first_passes": 31,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 31
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp3solver17-first": {
+        "confirmed_coverage": 37,
+        "confirmed_final_passes": 37,
+        "confirmed_first_coverage": 37,
+        "confirmed_first_passes": 37,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 37
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp3solver29-first": {
+        "confirmed_coverage": 36,
+        "confirmed_final_passes": 36,
+        "confirmed_first_coverage": 36,
+        "confirmed_first_passes": 36,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 36
+        },
+        "first_public_timeout": {
+          "timeout": 1
+        },
+        "first_timeout": {
+          "timeout": 1
+        },
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp3solver43-first": {
+        "confirmed_coverage": 38,
+        "confirmed_final_passes": 38,
+        "confirmed_first_coverage": 38,
+        "confirmed_first_passes": 38,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 38
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rbroad17-first": {
+        "confirmed_coverage": 20,
+        "confirmed_final_passes": 20,
+        "confirmed_first_coverage": 20,
+        "confirmed_first_passes": 20,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 20
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rbroad29-first": {
+        "confirmed_coverage": 23,
+        "confirmed_final_passes": 23,
+        "confirmed_first_coverage": 23,
+        "confirmed_first_passes": 23,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 23
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rbroad43-first": {
+        "confirmed_coverage": 25,
+        "confirmed_final_passes": 25,
+        "confirmed_first_coverage": 25,
+        "confirmed_first_passes": 25,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 25
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rnarrow17-first": {
+        "confirmed_coverage": 21,
+        "confirmed_final_passes": 21,
+        "confirmed_first_coverage": 21,
+        "confirmed_first_passes": 21,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 21
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rnarrow29-first": {
+        "confirmed_coverage": 21,
+        "confirmed_final_passes": 21,
+        "confirmed_first_coverage": 21,
+        "confirmed_first_passes": 21,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 21
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rnarrow43-first": {
+        "confirmed_coverage": 27,
+        "confirmed_final_passes": 27,
+        "confirmed_first_coverage": 27,
+        "confirmed_first_passes": 27,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 27
+        },
+        "first_public_timeout": {
+          "timeout": 1
+        },
+        "first_timeout": {
+          "timeout": 1
+        },
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rspread17-first": {
+        "confirmed_coverage": 8,
+        "confirmed_final_passes": 8,
+        "confirmed_first_coverage": 8,
+        "confirmed_first_passes": 8,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 8
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rspread29-first": {
+        "confirmed_coverage": 9,
+        "confirmed_final_passes": 9,
+        "confirmed_first_coverage": 9,
+        "confirmed_first_passes": 9,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 9
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specp7rspread43-first": {
+        "confirmed_coverage": 11,
+        "confirmed_final_passes": 11,
+        "confirmed_first_coverage": 11,
+        "confirmed_first_passes": 11,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 11
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specreleased-first": {
+        "confirmed_coverage": 37,
+        "confirmed_final_passes": 37,
+        "confirmed_first_coverage": 37,
+        "confirmed_first_passes": 37,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 37
+        },
+        "first_public_timeout": {
+          "timeout": 1
+        },
+        "first_timeout": {
+          "timeout": 1
+        },
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specrpo17-first": {
+        "confirmed_coverage": 40,
+        "confirmed_final_passes": 40,
+        "confirmed_first_coverage": 40,
+        "confirmed_first_passes": 40,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 40
+        },
+        "first_public_timeout": {},
+        "first_timeout": {},
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specrpo29-first": {
+        "confirmed_coverage": 39,
+        "confirmed_final_passes": 39,
+        "confirmed_first_coverage": 39,
+        "confirmed_first_passes": 39,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 39
+        },
+        "first_public_timeout": {
+          "timeout": 1
+        },
+        "first_timeout": {
+          "timeout": 1
+        },
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      },
+      "specrpo43-first": {
+        "confirmed_coverage": 39,
+        "confirmed_final_passes": 39,
+        "confirmed_first_coverage": 39,
+        "confirmed_first_passes": 39,
+        "first_hidden_timeout": {},
+        "first_pass": {
+          "pass": 39
+        },
+        "first_public_timeout": {
+          "timeout": 1
+        },
+        "first_timeout": {
+          "timeout": 1
+        },
+        "repair_hidden_timeout": {},
+        "repair_pass": {},
+        "repair_public_timeout": {},
+        "repair_timeout": {}
+      }
+    },
+    "selected": {
+      "pass": 249,
+      "timeout": 4
+    },
+    "sensitivity": {
+      "specbase-first": {
+        "first_confirmed": 31,
+        "first_original": 31,
+        "first_replay": 31,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp3solver17-first": {
+        "first_confirmed": 37,
+        "first_original": 37,
+        "first_replay": 37,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp3solver29-first": {
+        "first_confirmed": 36,
+        "first_original": 36,
+        "first_replay": 36,
+        "first_timeout_original": 1,
+        "first_timeout_replay": 1,
+        "trials": 64
+      },
+      "specp3solver43-first": {
+        "first_confirmed": 38,
+        "first_original": 38,
+        "first_replay": 38,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp7rbroad17-first": {
+        "first_confirmed": 20,
+        "first_original": 20,
+        "first_replay": 20,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp7rbroad29-first": {
+        "first_confirmed": 23,
+        "first_original": 23,
+        "first_replay": 23,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp7rbroad43-first": {
+        "first_confirmed": 25,
+        "first_original": 25,
+        "first_replay": 25,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp7rnarrow17-first": {
+        "first_confirmed": 21,
+        "first_original": 21,
+        "first_replay": 21,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp7rnarrow29-first": {
+        "first_confirmed": 21,
+        "first_original": 21,
+        "first_replay": 21,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp7rnarrow43-first": {
+        "first_confirmed": 27,
+        "first_original": 27,
+        "first_replay": 27,
+        "first_timeout_original": 1,
+        "first_timeout_replay": 1,
+        "trials": 64
+      },
+      "specp7rspread17-first": {
+        "first_confirmed": 8,
+        "first_original": 8,
+        "first_replay": 8,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp7rspread29-first": {
+        "first_confirmed": 9,
+        "first_original": 9,
+        "first_replay": 9,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specp7rspread43-first": {
+        "first_confirmed": 11,
+        "first_original": 11,
+        "first_replay": 11,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specreleased-first": {
+        "first_confirmed": 37,
+        "first_original": 37,
+        "first_replay": 37,
+        "first_timeout_original": 1,
+        "first_timeout_replay": 1,
+        "trials": 64
+      },
+      "specrpo17-first": {
+        "first_confirmed": 40,
+        "first_original": 40,
+        "first_replay": 40,
+        "first_timeout_original": 0,
+        "first_timeout_replay": 0,
+        "trials": 64
+      },
+      "specrpo29-first": {
+        "first_confirmed": 39,
+        "first_original": 39,
+        "first_replay": 39,
+        "first_timeout_original": 1,
+        "first_timeout_replay": 1,
+        "trials": 64
+      },
+      "specrpo43-first": {
+        "first_confirmed": 39,
+        "first_original": 39,
+        "first_replay": 39,
+        "first_timeout_original": 1,
+        "first_timeout_replay": 1,
+        "trials": 64
+      }
+    },
+    "timeout_seconds": 3.0,
+    "unique_programs": 253,
+    "workers": 1
+  },
+  "catalog": "439157340092205778b8acd2b97c356c9b0d7d2053ef160ec9415273e6a39d40",
+  "revision": "d8fac06a8c2ac069d834ccffefeebe543e39b523",
+  "runs": {
+    "base": {
+      "grid": [
+        "FFFF0",
+        "PFPF0",
+        "FFFF1",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "PFPF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PFPF0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "FFFF0",
+        "FPFP0",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FPFP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "FPFP0"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "FFFF0",
+        "PPPP0",
+        "FFFF0",
+        "PPPP0",
+        "FPFP0",
+        "PPPP0"
+      ]
+    },
+    "p3solver17": {
+      "grid": [
+        "FPFP0",
+        "PPPP0",
+        "FFFF0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "PFPF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PFPF0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PFPF1",
+        "PPPP0",
+        "PFPF1",
+        "PPPP0",
+        "FFFF0"
+      ],
+      "string": [
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0",
+        "FFFF1",
+        "PPPP0",
+        "FPFP0",
+        "PPPP0"
+      ]
+    },
+    "p3solver29": {
+      "grid": [
+        "FPFP0",
+        "PPPP0",
+        "FFFF0",
+        "FFFF0",
+        "FPFP1",
+        "PFPF0",
+        "PFPF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PFPF0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "PPPP0",
+        "PFPF1",
+        "FPFP0",
+        "PFPF0"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "FTFT0",
+        "PFPF0",
+        "FFFF1",
+        "PPPP0",
+        "FPFP0",
+        "PPPP0"
+      ]
+    },
+    "p3solver43": {
+      "grid": [
+        "FPFP0",
+        "PPPP0",
+        "FFFF0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "PFPF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PFPF1",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "PPPP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "PFPF1",
+        "PPPP0",
+        "FFFF0"
+      ],
+      "string": [
+        "PFPF0",
+        "FFFF0",
+        "PFPF0",
+        "PFPF0",
+        "FFFF1",
+        "PPPP0",
+        "FPFP0",
+        "PPPP0"
+      ]
+    },
+    "p7rbroad17": {
+      "grid": [
+        "FFFF0",
+        "PFPF0",
+        "FFFF0",
+        "PPPP0",
+        "FPFP1",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "FFFF0",
+        "FFFF0",
+        "PPPP0",
+        "PPPP0"
+      ],
+      "string": [
+        "FFFF1",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0"
+      ]
+    },
+    "p7rbroad29": {
+      "grid": [
+        "FFFF0",
+        "PFPF0",
+        "PFPF1",
+        "FPFP0",
+        "FPFP0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "PPPP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "FFFF0",
+        "FFFF1",
+        "PPPP0",
+        "PPPP0"
+      ],
+      "string": [
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0"
+      ]
+    },
+    "p7rbroad43": {
+      "grid": [
+        "FFFF0",
+        "PPPP0",
+        "FFFF1",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "PFPF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "FFFF0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "PFPF0",
+        "FFFF0",
+        "FPFP0",
+        "PPPP0"
+      ],
+      "string": [
+        "FFFF1",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0",
+        "FPFP0",
+        "FFFF0"
+      ]
+    },
+    "p7rnarrow17": {
+      "grid": [
+        "FFFF0",
+        "PFPF0",
+        "FFFF0",
+        "PPPP0",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "FPFP1",
+        "FFFF1",
+        "PPPP0",
+        "PFPF1"
+      ],
+      "string": [
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0"
+      ]
+    },
+    "p7rnarrow29": {
+      "grid": [
+        "FFFF1",
+        "PFPF0",
+        "FFFF1",
+        "PFPF0",
+        "PPPP0",
+        "FFFF1",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PFPF0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "FPFP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "FFFF0",
+        "FFFF1",
+        "PPPP0",
+        "PPPP0"
+      ],
+      "string": [
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "FFFF0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0"
+      ]
+    },
+    "p7rnarrow43": {
+      "grid": [
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "PPPP0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "FPFP1",
+        "FFFF0",
+        "PPPP0",
+        "PFPF1"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "FPFP0",
+        "PFPF1",
+        "TFTF0",
+        "PFPF0",
+        "PPPP0",
+        "FFFF0"
+      ]
+    },
+    "p7rspread17": {
+      "grid": [
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "FFFF0"
+      ],
+      "sequence": [
+        "FFFF0",
+        "PFPF0",
+        "PFPF1",
+        "PFPF1",
+        "FFFF1",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0"
+      ]
+    },
+    "p7rspread29": {
+      "grid": [
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0"
+      ],
+      "sequence": [
+        "PFPF0",
+        "FFFF0",
+        "PFPF0",
+        "PFPF1",
+        "FFFF1",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF1",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0"
+      ]
+    },
+    "p7rspread43": {
+      "grid": [
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "PPPP0"
+      ],
+      "sequence": [
+        "FFFF0",
+        "PPPP0",
+        "PFPF1",
+        "PFPF1",
+        "FFFF1",
+        "FFFF0",
+        "FFFF0",
+        "PFPF0"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0"
+      ]
+    },
+    "released": {
+      "grid": [
+        "FPFP0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "FFFF0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "FPFP0",
+        "PFPF0",
+        "PPPP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PFPF1",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "PFPF0"
+      ],
+      "string": [
+        "PFPF0",
+        "FFFF0",
+        "FTFT0",
+        "PFPF0",
+        "FFFF0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0"
+      ]
+    },
+    "rpo17": {
+      "grid": [
+        "FFFF0",
+        "PPPP0",
+        "FFFF0",
+        "PFPF0",
+        "PPPP0",
+        "PFPF0",
+        "PFPF0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PFPF1",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "PPPP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PFPF1",
+        "FPFP0",
+        "PFPF0"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "PFPF0",
+        "PFPF0",
+        "FFFF1",
+        "PPPP0",
+        "FPFP0",
+        "PPPP0"
+      ]
+    },
+    "rpo29": {
+      "grid": [
+        "FFFF0",
+        "PPPP0",
+        "FFFF0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "PPPP0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PFPF1",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "PPPP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PFPF1",
+        "FPFP0",
+        "FFFF0"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "PTPT0",
+        "PFPF0",
+        "FFFF1",
+        "PPPP0",
+        "FPFP0",
+        "PPPP0"
+      ]
+    },
+    "rpo43": {
+      "grid": [
+        "FFFF0",
+        "PPPP0",
+        "FFFF0",
+        "FFFF0",
+        "FPFP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0"
+      ],
+      "parameter": [
+        "PFPF0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "FFFF0",
+        "PPPP0",
+        "PFPF0",
+        "PPPP0"
+      ],
+      "sequence": [
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PPPP0",
+        "PFPF0",
+        "FPFP0",
+        "FFFF0"
+      ],
+      "string": [
+        "PFPF1",
+        "FFFF0",
+        "PTPT0",
+        "PFPF0",
+        "FFFF1",
+        "PPPP0",
+        "FPFP0",
+        "PPPP0"
+      ]
+    }
+  }
+}

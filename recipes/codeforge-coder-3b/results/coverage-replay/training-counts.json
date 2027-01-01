@@ -1,0 +1,848 @@
+{
+  "coverage17": {
+    "extra_forwards": 1280,
+    "final_loss": 0.596537894627545,
+    "initial_loss": 0.7880277978256345,
+    "input": {
+      "encoded_rows_sha256": "b6ba267ca5a4ba9880a7cd32a24e9d89d62b30d66b249db8b5a2051461a7b7c8",
+      "normalized_rows_sha256": "50b6ce7116be62783ead7e7221ca4c17c8eeff01e75bc8daa799a336808426eb",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 258812,
+        "extra_prefix_tokens": 897710,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "17152c9bf88610cc097ce0bbf598f2f0da0f3db901dca38176a63bc9551d9401",
+        "rows": 1840,
+        "tasks": 1840,
+        "tokens_sha256": "f33bc55defc7a1194c26f48107ba02736a163d729fa1140a9495f35aacf0e9ea"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 974,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "9d4c6203015f56ca4e97ef9e7d670820aa263b4c5325729f4562273dde9327ec"
+  },
+  "coverage29": {
+    "extra_forwards": 1276,
+    "final_loss": 0.6259762581903487,
+    "initial_loss": 0.8174574756994843,
+    "input": {
+      "encoded_rows_sha256": "b6ba267ca5a4ba9880a7cd32a24e9d89d62b30d66b249db8b5a2051461a7b7c8",
+      "normalized_rows_sha256": "50b6ce7116be62783ead7e7221ca4c17c8eeff01e75bc8daa799a336808426eb",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 258812,
+        "extra_prefix_tokens": 897710,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "17152c9bf88610cc097ce0bbf598f2f0da0f3db901dca38176a63bc9551d9401",
+        "rows": 1840,
+        "tasks": 1840,
+        "tokens_sha256": "f33bc55defc7a1194c26f48107ba02736a163d729fa1140a9495f35aacf0e9ea"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1232,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 961,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "2276d4f07390ef247fe211d3a9a28eb90e2f5da3c6f859590464979a2b4e1ded"
+  },
+  "coverage43": {
+    "extra_forwards": 1278,
+    "final_loss": 0.6886093806606368,
+    "initial_loss": 0.8149127741344273,
+    "input": {
+      "encoded_rows_sha256": "b6ba267ca5a4ba9880a7cd32a24e9d89d62b30d66b249db8b5a2051461a7b7c8",
+      "normalized_rows_sha256": "50b6ce7116be62783ead7e7221ca4c17c8eeff01e75bc8daa799a336808426eb",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 258812,
+        "extra_prefix_tokens": 897710,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "17152c9bf88610cc097ce0bbf598f2f0da0f3db901dca38176a63bc9551d9401",
+        "rows": 1840,
+        "tasks": 1840,
+        "tokens_sha256": "f33bc55defc7a1194c26f48107ba02736a163d729fa1140a9495f35aacf0e9ea"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 973,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "5022d5e1b95ae1b36feb6079edd31ba574ef7da8db3dda5bdbbf934bb710cdfb"
+  },
+  "dpo17": {
+    "extra_forwards": 0,
+    "final_loss": 0.4618587313161697,
+    "initial_loss": 0.6931471824645996,
+    "input": {
+      "encoded_rows_sha256": "46b7882d499830df7f7fc7c04b92ade8c90b397fdb2430949b247383e7eb5ad7",
+      "normalized_rows_sha256": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 686,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "3d5ded5ce010160c66c6656146f9d57bbf3f46e327926d240c2ff3d2e5e074ab"
+  },
+  "dpo29": {
+    "extra_forwards": 0,
+    "final_loss": 0.4636554860044271,
+    "initial_loss": 0.6931471824645996,
+    "input": {
+      "encoded_rows_sha256": "46b7882d499830df7f7fc7c04b92ade8c90b397fdb2430949b247383e7eb5ad7",
+      "normalized_rows_sha256": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1232,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 680,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "5f0043ae97afa2be584955b3ddcd0223e33cca5344080c773064f33f9bbb2431"
+  },
+  "dpo43": {
+    "extra_forwards": 0,
+    "final_loss": 0.5582209872191015,
+    "initial_loss": 0.6931471824645996,
+    "input": {
+      "encoded_rows_sha256": "46b7882d499830df7f7fc7c04b92ade8c90b397fdb2430949b247383e7eb5ad7",
+      "normalized_rows_sha256": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "dpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 672,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "56b1301196466ed293a25bfc9e7651c6b29a1492046eb9f3f51663d5073db688"
+  },
+  "random17": {
+    "extra_forwards": 1257,
+    "final_loss": 0.5726781833800487,
+    "initial_loss": 0.7662404170259833,
+    "input": {
+      "encoded_rows_sha256": "465f644ae1e5b521a4cb3967b36b646e087374195e6332c345f3c0f14f1fd4cc",
+      "normalized_rows_sha256": "02411791f37217d0d5e158242f2808a99d09331a17dae99c0f0fac68694c8ed2",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 260028,
+        "extra_prefix_tokens": 859486,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "6b2f7b2fc5ba415faafe74f7c41a5628bdf53566e62417d2680682577325ccb6",
+        "rows": 1840,
+        "tasks": 1559,
+        "tokens_sha256": "98a51fa3a27085c1fe6ee99ef01ca4e05d0b53fe000e7010692cc801be029e58"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 963,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "319c55de85a9f2c04602f0c3efa30be7664452063f8cb2e54ded3945de783743"
+  },
+  "random29": {
+    "extra_forwards": 1258,
+    "final_loss": 0.608632639516145,
+    "initial_loss": 0.8098791264928877,
+    "input": {
+      "encoded_rows_sha256": "465f644ae1e5b521a4cb3967b36b646e087374195e6332c345f3c0f14f1fd4cc",
+      "normalized_rows_sha256": "02411791f37217d0d5e158242f2808a99d09331a17dae99c0f0fac68694c8ed2",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 260028,
+        "extra_prefix_tokens": 859486,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "6b2f7b2fc5ba415faafe74f7c41a5628bdf53566e62417d2680682577325ccb6",
+        "rows": 1840,
+        "tasks": 1559,
+        "tokens_sha256": "98a51fa3a27085c1fe6ee99ef01ca4e05d0b53fe000e7010692cc801be029e58"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1232,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 946,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "e52b61b8a32ebc0a49093d6935a483e0807ebf91302f98d338aa1185b93371dd"
+  },
+  "random43": {
+    "extra_forwards": 1256,
+    "final_loss": 0.6800016898559988,
+    "initial_loss": 0.7934270580299199,
+    "input": {
+      "encoded_rows_sha256": "465f644ae1e5b521a4cb3967b36b646e087374195e6332c345f3c0f14f1fd4cc",
+      "normalized_rows_sha256": "02411791f37217d0d5e158242f2808a99d09331a17dae99c0f0fac68694c8ed2",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 260028,
+        "extra_prefix_tokens": 859486,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "6b2f7b2fc5ba415faafe74f7c41a5628bdf53566e62417d2680682577325ccb6",
+        "rows": 1840,
+        "tasks": 1559,
+        "tokens_sha256": "98a51fa3a27085c1fe6ee99ef01ca4e05d0b53fe000e7010692cc801be029e58"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 984,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "15819b38ca01c90a4126ddcff39f96c5a8f026f7b905f45bc0a53653dc516023"
+  },
+  "rpo17": {
+    "extra_forwards": 0,
+    "final_loss": 0.5727932890877128,
+    "initial_loss": 0.7769108191132545,
+    "input": {
+      "chosen_prompt_sha256": "0795a5edd8f4de623f39c3effd5d20b98214ebc4340b7d4947531b90ef5947a0",
+      "encoded_rows_sha256": "46b7882d499830df7f7fc7c04b92ade8c90b397fdb2430949b247383e7eb5ad7",
+      "normalized_rows_sha256": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 693,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "a39d501c33d4bb8d71e237bcc0d9dc2ccf8be9419b0a61b4ee095e1ec2ad5081"
+  },
+  "rpo29": {
+    "extra_forwards": 0,
+    "final_loss": 0.6016423888504505,
+    "initial_loss": 0.8085666857659817,
+    "input": {
+      "chosen_prompt_sha256": "0795a5edd8f4de623f39c3effd5d20b98214ebc4340b7d4947531b90ef5947a0",
+      "encoded_rows_sha256": "46b7882d499830df7f7fc7c04b92ade8c90b397fdb2430949b247383e7eb5ad7",
+      "normalized_rows_sha256": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1232,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 676,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "1e4b26c9914160ce13e110703b16732260b21261e10b5b862dd2886e2bf7cadf"
+  },
+  "rpo43": {
+    "extra_forwards": 0,
+    "final_loss": 0.6840968141332269,
+    "initial_loss": 0.8030166923999786,
+    "input": {
+      "chosen_prompt_sha256": "0795a5edd8f4de623f39c3effd5d20b98214ebc4340b7d4947531b90ef5947a0",
+      "encoded_rows_sha256": "46b7882d499830df7f7fc7c04b92ade8c90b397fdb2430949b247383e7eb5ad7",
+      "normalized_rows_sha256": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "pair",
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 685,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "2e64bb69a5fbce13adf77f769a688fdbf8dd26ba884258bc40dbac4dd2a54fc9"
+  },
+  "same17": {
+    "extra_forwards": 1233,
+    "final_loss": 0.5722672778647393,
+    "initial_loss": 0.776872995775193,
+    "input": {
+      "encoded_rows_sha256": "ddaa02ddf213cbd05cfd8b9739da248edb51d1c6fe81122397ce05f7658fdd16",
+      "normalized_rows_sha256": "3b20d9d501cdb59d1e97d385010f0718e5430e5a65ebd4d72a8955d92556c639",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 212573,
+        "extra_prefix_tokens": 816564,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "56f8cd0da5a7f5105e8847e21d4db2023159b6e436cdfd548e9b6607ef6566ee",
+        "rows": 1840,
+        "tasks": 1278,
+        "tokens_sha256": "83c1a712ebc07ad7e3d863b1ece2e5c003b9c157a4257daba7dc3093e6116568"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 17,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 931,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "d2added2718f3cf2e23d3caa9a09cf37b937265faf511fc1cedaf849a664e80f"
+  },
+  "same29": {
+    "extra_forwards": 1232,
+    "final_loss": 0.6090713852318004,
+    "initial_loss": 0.8085952214896679,
+    "input": {
+      "encoded_rows_sha256": "ddaa02ddf213cbd05cfd8b9739da248edb51d1c6fe81122397ce05f7658fdd16",
+      "normalized_rows_sha256": "3b20d9d501cdb59d1e97d385010f0718e5430e5a65ebd4d72a8955d92556c639",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 212573,
+        "extra_prefix_tokens": 816564,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "56f8cd0da5a7f5105e8847e21d4db2023159b6e436cdfd548e9b6607ef6566ee",
+        "rows": 1840,
+        "tasks": 1278,
+        "tokens_sha256": "83c1a712ebc07ad7e3d863b1ece2e5c003b9c157a4257daba7dc3093e6116568"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1232,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 29,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 934,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "a1a9cc0333dcf0deb5fa490a03bc4fdafd9a4153e1d32588da42d4503fd8ab62"
+  },
+  "same43": {
+    "extra_forwards": 1233,
+    "final_loss": 0.6852148353427765,
+    "initial_loss": 0.8030282380059361,
+    "input": {
+      "encoded_rows_sha256": "ddaa02ddf213cbd05cfd8b9739da248edb51d1c6fe81122397ce05f7658fdd16",
+      "normalized_rows_sha256": "3b20d9d501cdb59d1e97d385010f0718e5430e5a65ebd4d72a8955d92556c639",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "replay_supervision": {
+        "extra_answer_tokens": 212573,
+        "extra_prefix_tokens": 816564,
+        "kinds": {
+          "first": 1840
+        },
+        "normalized_rows_sha256": "56f8cd0da5a7f5105e8847e21d4db2023159b6e436cdfd548e9b6607ef6566ee",
+        "rows": 1840,
+        "tasks": 1278,
+        "tokens_sha256": "83c1a712ebc07ad7e3d863b1ece2e5c003b9c157a4257daba7dc3093e6116568"
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55"
+    },
+    "micro_batches": 1233,
+    "options": {
+      "batch": 16,
+      "beta": 0.1,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "cublas_workspace_config": ":4096:8",
+      "deterministic": true,
+      "epochs": 1,
+      "lr": 4e-05,
+      "max_length": 3650,
+      "micro_batch_tokens": 2560,
+      "preference_loss": "rpo",
+      "profile": "coder-3b",
+      "rank": 16,
+      "reference_batching": "optimizer",
+      "rpo_alpha": 0.2,
+      "rpo_anchor": "replay",
+      "schedule": "constant",
+      "seed": 43,
+      "target_modules": [
+        "q_proj",
+        "v_proj"
+      ],
+      "weight_decay": 0.0
+    },
+    "parent": "f7f4e6e3d261ee68ca4aa483127f5febe2933779a1b8e735851abfd924296be2",
+    "rows": 1840,
+    "seconds": 922,
+    "steps": 115,
+    "trainable": 3686400,
+    "weights": "4445385705627d82f4b68602a1c6b81f3a092d81cafd6df3059970857692cca4"
+  }
+}

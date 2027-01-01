@@ -136,14 +136,17 @@ def verify(root):
     for name, reference in (("p5srepair17", "p3sft17"), ("p5rrepair17", "p3solver17")):
         if logs[name]["input_sha256"] != main[reference]["input_sha256"]:
             raise ValueError("Training data differ from the matched historical input")
-    return dict(
-        fits=len(logs),
-        updates=sum(v["steps"] for v in logs.values()),
-        successful_seconds=sum(v["seconds"] for v in logs.values()),
-        matched_tasks=audit["matched_tasks"],
-        matched_rows=audit["matched_rows"],
-    )
+    return {
+        "fits": len(logs),
+        "updates": sum(v["steps"] for v in logs.values()),
+        "successful_seconds": sum(v["seconds"] for v in logs.values()),
+        "matched_tasks": audit["matched_tasks"],
+        "matched_rows": audit["matched_rows"],
+    }
 
 
 if __name__ == "__main__":
+    import argparse
+
+    argparse.ArgumentParser(description=__doc__).parse_args()
     print(json.dumps(verify(Path(__file__).resolve().parent), indent=2))

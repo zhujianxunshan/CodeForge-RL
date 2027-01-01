@@ -1,0 +1,29 @@
+{
+  "inputs": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+  "lengths_sha256": "7cae8f61e5b7d3788a64c67b5b79441c9b746d2984ae97837eb5035c12f7528e",
+  "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+  "plan": "d1e6562d3ea031d0c737ef5dea84cceadf432df0b43049af18ef146a200ffb8d",
+  "revision": "ae5ececcffef1def4cd7431bbc5417bdc54f36f4",
+  "rows": 1840,
+  "tasks": 458,
+  "tokens": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+  "tokens_per_answer": {
+    "rejected": 213837,
+    "target": 212014
+  },
+  "training": {
+    "kinds": {
+      "first": 1840
+    },
+    "normalized_rows_sha256": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+    "pair_tokens_sha256": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+    "preference_tokens": {
+      "prefix": 698794,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "response_pairs_sha256": "cc5a43922bc87b428eb42a2ef1dec674811ba402bb1fdeeb789c6410527aaa75",
+    "rows": 1840,
+    "tasks": 458
+  }
+}

@@ -1,0 +1,967 @@
+{
+  "groups": {
+    "pass": {
+      "repeat": {
+        "pass": 662
+      },
+      "unique": 662
+    },
+    "timeout": {
+      "repeat": {
+        "pass": 4,
+        "runtime_error": 1,
+        "timeout": 172
+      },
+      "unique": 177
+    }
+  },
+  "pass_timeout_overlap": 2,
+  "phases": [
+    "first",
+    "repair"
+  ],
+  "policies": {
+    "m35codernativebase17-fixed": {
+      "confirmed_coverage": 43,
+      "confirmed_final_passes": 43,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 21
+      },
+      "repair_public_timeout": {
+        "timeout": 7
+      },
+      "repair_timeout": {
+        "timeout": 8
+      }
+    },
+    "m35codernativebase17-own": {
+      "confirmed_coverage": 57,
+      "confirmed_final_passes": 57,
+      "confirmed_first_coverage": 53,
+      "confirmed_first_passes": 53,
+      "first_hidden_timeout": {
+        "pass": 1,
+        "timeout": 2
+      },
+      "first_pass": {
+        "pass": 53
+      },
+      "first_public_timeout": {
+        "timeout": 6
+      },
+      "first_timeout": {
+        "pass": 1,
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 4
+      },
+      "repair_public_timeout": {
+        "timeout": 6
+      },
+      "repair_timeout": {
+        "timeout": 6
+      }
+    },
+    "m35codernativedpov17-fixed": {
+      "confirmed_coverage": 37,
+      "confirmed_final_passes": 37,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 15
+      },
+      "repair_public_timeout": {
+        "timeout": 4
+      },
+      "repair_timeout": {
+        "timeout": 5
+      }
+    },
+    "m35codernativedpov17-own": {
+      "confirmed_coverage": 16,
+      "confirmed_final_passes": 16,
+      "confirmed_first_coverage": 4,
+      "confirmed_first_passes": 4,
+      "first_hidden_timeout": {},
+      "first_pass": {
+        "pass": 4
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 5
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 12
+      },
+      "repair_public_timeout": {
+        "timeout": 4
+      },
+      "repair_timeout": {
+        "timeout": 5
+      }
+    },
+    "m35codernativeeditsv17-fixed": {
+      "confirmed_coverage": 56,
+      "confirmed_final_passes": 56,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 34
+      },
+      "repair_public_timeout": {
+        "timeout": 4
+      },
+      "repair_timeout": {
+        "timeout": 6
+      }
+    },
+    "m35codernativeeditsv17-own": {
+      "confirmed_coverage": 34,
+      "confirmed_final_passes": 34,
+      "confirmed_first_coverage": 19,
+      "confirmed_first_passes": 19,
+      "first_hidden_timeout": {
+        "timeout": 2
+      },
+      "first_pass": {
+        "pass": 19
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 7
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 15
+      },
+      "repair_public_timeout": {
+        "timeout": 6
+      },
+      "repair_timeout": {
+        "timeout": 8
+      }
+    },
+    "m35codernativerpov17-fixed": {
+      "confirmed_coverage": 49,
+      "confirmed_final_passes": 49,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 27
+      },
+      "repair_public_timeout": {
+        "timeout": 4
+      },
+      "repair_timeout": {
+        "timeout": 5
+      }
+    },
+    "m35codernativerpov17-own": {
+      "confirmed_coverage": 27,
+      "confirmed_final_passes": 27,
+      "confirmed_first_coverage": 11,
+      "confirmed_first_passes": 11,
+      "first_hidden_timeout": {
+        "pass": 2,
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 11
+      },
+      "first_public_timeout": {
+        "timeout": 8
+      },
+      "first_timeout": {
+        "pass": 2,
+        "timeout": 9
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 16
+      },
+      "repair_public_timeout": {
+        "timeout": 9
+      },
+      "repair_timeout": {
+        "timeout": 11
+      }
+    },
+    "m35codernativesft17-fixed": {
+      "confirmed_coverage": 44,
+      "confirmed_final_passes": 44,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 22
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 10
+      }
+    },
+    "m35codernativesft17-own": {
+      "confirmed_coverage": 35,
+      "confirmed_final_passes": 35,
+      "confirmed_first_coverage": 5,
+      "confirmed_first_passes": 5,
+      "first_hidden_timeout": {},
+      "first_pass": {
+        "pass": 5
+      },
+      "first_public_timeout": {
+        "timeout": 1
+      },
+      "first_timeout": {
+        "timeout": 1
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 30
+      },
+      "repair_public_timeout": {
+        "timeout": 5
+      },
+      "repair_timeout": {
+        "timeout": 6
+      }
+    },
+    "m35officialbase17-fixed": {
+      "confirmed_coverage": 72,
+      "confirmed_final_passes": 72,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 50
+      },
+      "repair_public_timeout": {
+        "timeout": 5
+      },
+      "repair_timeout": {
+        "timeout": 5
+      }
+    },
+    "m35officialbase17-own": {
+      "confirmed_coverage": 86,
+      "confirmed_final_passes": 86,
+      "confirmed_first_coverage": 76,
+      "confirmed_first_passes": 76,
+      "first_hidden_timeout": {
+        "pass": 2,
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 76
+      },
+      "first_public_timeout": {
+        "timeout": 2
+      },
+      "first_timeout": {
+        "pass": 2,
+        "timeout": 3
+      },
+      "repair_hidden_timeout": {},
+      "repair_pass": {
+        "pass": 10
+      },
+      "repair_public_timeout": {
+        "timeout": 2
+      },
+      "repair_timeout": {
+        "timeout": 2
+      }
+    },
+    "m35officialdpov17-fixed": {
+      "confirmed_coverage": 62,
+      "confirmed_final_passes": 62,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 3
+      },
+      "repair_pass": {
+        "pass": 40
+      },
+      "repair_public_timeout": {
+        "timeout": 6
+      },
+      "repair_timeout": {
+        "timeout": 9
+      }
+    },
+    "m35officialdpov17-own": {
+      "confirmed_coverage": 27,
+      "confirmed_final_passes": 27,
+      "confirmed_first_coverage": 11,
+      "confirmed_first_passes": 11,
+      "first_hidden_timeout": {},
+      "first_pass": {
+        "pass": 11
+      },
+      "first_public_timeout": {
+        "timeout": 4
+      },
+      "first_timeout": {
+        "timeout": 4
+      },
+      "repair_hidden_timeout": {
+        "pass": 1
+      },
+      "repair_pass": {
+        "pass": 16
+      },
+      "repair_public_timeout": {
+        "timeout": 4
+      },
+      "repair_timeout": {
+        "pass": 1,
+        "timeout": 4
+      }
+    },
+    "m35officialeditsv17-fixed": {
+      "confirmed_coverage": 60,
+      "confirmed_final_passes": 60,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 4
+      },
+      "repair_pass": {
+        "pass": 38
+      },
+      "repair_public_timeout": {
+        "timeout": 5
+      },
+      "repair_timeout": {
+        "timeout": 9
+      }
+    },
+    "m35officialeditsv17-own": {
+      "confirmed_coverage": 50,
+      "confirmed_final_passes": 50,
+      "confirmed_first_coverage": 24,
+      "confirmed_first_passes": 24,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 24
+      },
+      "first_public_timeout": {
+        "timeout": 4
+      },
+      "first_timeout": {
+        "timeout": 7
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 26
+      },
+      "repair_public_timeout": {
+        "timeout": 6
+      },
+      "repair_timeout": {
+        "timeout": 7
+      }
+    },
+    "m35officialrpov17-fixed": {
+      "confirmed_coverage": 60,
+      "confirmed_final_passes": 60,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 38
+      },
+      "repair_public_timeout": {
+        "timeout": 6
+      },
+      "repair_timeout": {
+        "timeout": 8
+      }
+    },
+    "m35officialrpov17-own": {
+      "confirmed_coverage": 43,
+      "confirmed_final_passes": 43,
+      "confirmed_first_coverage": 19,
+      "confirmed_first_passes": 19,
+      "first_hidden_timeout": {
+        "timeout": 3
+      },
+      "first_pass": {
+        "pass": 19
+      },
+      "first_public_timeout": {
+        "timeout": 5
+      },
+      "first_timeout": {
+        "timeout": 8
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 24
+      },
+      "repair_public_timeout": {
+        "runtime_error": 1,
+        "timeout": 8
+      },
+      "repair_timeout": {
+        "runtime_error": 1,
+        "timeout": 10
+      }
+    },
+    "m35officialsft17-fixed": {
+      "confirmed_coverage": 45,
+      "confirmed_final_passes": 45,
+      "confirmed_first_coverage": 22,
+      "confirmed_first_passes": 22,
+      "first_hidden_timeout": {
+        "timeout": 1
+      },
+      "first_pass": {
+        "pass": 22
+      },
+      "first_public_timeout": {
+        "timeout": 11
+      },
+      "first_timeout": {
+        "timeout": 12
+      },
+      "repair_hidden_timeout": {
+        "timeout": 2
+      },
+      "repair_pass": {
+        "pass": 23
+      },
+      "repair_public_timeout": {
+        "timeout": 10
+      },
+      "repair_timeout": {
+        "timeout": 12
+      }
+    },
+    "m35officialsft17-own": {
+      "confirmed_coverage": 37,
+      "confirmed_final_passes": 37,
+      "confirmed_first_coverage": 8,
+      "confirmed_first_passes": 8,
+      "first_hidden_timeout": {},
+      "first_pass": {
+        "pass": 8
+      },
+      "first_public_timeout": {
+        "timeout": 2
+      },
+      "first_timeout": {
+        "timeout": 2
+      },
+      "repair_hidden_timeout": {
+        "timeout": 1
+      },
+      "repair_pass": {
+        "pass": 29
+      },
+      "repair_public_timeout": {
+        "timeout": 7
+      },
+      "repair_timeout": {
+        "timeout": 8
+      }
+    }
+  },
+  "selected": {
+    "pass": 662,
+    "timeout": 177
+  },
+  "sensitivity": {
+    "m35codernativebase17-fixed": {
+      "final_confirmed": 43,
+      "final_original": 43,
+      "final_replay_lower": 43,
+      "final_replay_upper": 43,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 21,
+      "retry_original": 21,
+      "retry_replay_on_original_inputs": 21,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativebase17-own": {
+      "final_confirmed": 57,
+      "final_original": 57,
+      "final_replay_lower": 58,
+      "final_replay_upper": 58,
+      "first_confirmed": 53,
+      "first_original": 53,
+      "first_replay": 54,
+      "first_timeout_original": 9,
+      "first_timeout_replay": 8,
+      "retry_calls": 103,
+      "retry_confirmed": 4,
+      "retry_original": 4,
+      "retry_replay_on_original_inputs": 4,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativedpov17-fixed": {
+      "final_confirmed": 37,
+      "final_original": 37,
+      "final_replay_lower": 37,
+      "final_replay_upper": 37,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 15,
+      "retry_original": 15,
+      "retry_replay_on_original_inputs": 15,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativedpov17-own": {
+      "final_confirmed": 16,
+      "final_original": 16,
+      "final_replay_lower": 16,
+      "final_replay_upper": 16,
+      "first_confirmed": 4,
+      "first_original": 4,
+      "first_replay": 4,
+      "first_timeout_original": 5,
+      "first_timeout_replay": 5,
+      "retry_calls": 152,
+      "retry_confirmed": 12,
+      "retry_original": 12,
+      "retry_replay_on_original_inputs": 12,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativeeditsv17-fixed": {
+      "final_confirmed": 56,
+      "final_original": 56,
+      "final_replay_lower": 56,
+      "final_replay_upper": 56,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 34,
+      "retry_original": 34,
+      "retry_replay_on_original_inputs": 34,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativeeditsv17-own": {
+      "final_confirmed": 34,
+      "final_original": 34,
+      "final_replay_lower": 34,
+      "final_replay_upper": 34,
+      "first_confirmed": 19,
+      "first_original": 19,
+      "first_replay": 19,
+      "first_timeout_original": 7,
+      "first_timeout_replay": 7,
+      "retry_calls": 146,
+      "retry_confirmed": 15,
+      "retry_original": 15,
+      "retry_replay_on_original_inputs": 15,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativerpov17-fixed": {
+      "final_confirmed": 49,
+      "final_original": 49,
+      "final_replay_lower": 49,
+      "final_replay_upper": 49,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 27,
+      "retry_original": 27,
+      "retry_replay_on_original_inputs": 27,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativerpov17-own": {
+      "final_confirmed": 27,
+      "final_original": 27,
+      "final_replay_lower": 29,
+      "final_replay_upper": 29,
+      "first_confirmed": 11,
+      "first_original": 11,
+      "first_replay": 13,
+      "first_timeout_original": 11,
+      "first_timeout_replay": 9,
+      "retry_calls": 156,
+      "retry_confirmed": 16,
+      "retry_original": 16,
+      "retry_replay_on_original_inputs": 16,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativesft17-fixed": {
+      "final_confirmed": 44,
+      "final_original": 44,
+      "final_replay_lower": 44,
+      "final_replay_upper": 44,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 22,
+      "retry_original": 22,
+      "retry_replay_on_original_inputs": 22,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35codernativesft17-own": {
+      "final_confirmed": 35,
+      "final_original": 35,
+      "final_replay_lower": 35,
+      "final_replay_upper": 35,
+      "first_confirmed": 5,
+      "first_original": 5,
+      "first_replay": 5,
+      "first_timeout_original": 1,
+      "first_timeout_replay": 1,
+      "retry_calls": 165,
+      "retry_confirmed": 30,
+      "retry_original": 30,
+      "retry_replay_on_original_inputs": 30,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialbase17-fixed": {
+      "final_confirmed": 72,
+      "final_original": 72,
+      "final_replay_lower": 72,
+      "final_replay_upper": 72,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 50,
+      "retry_original": 50,
+      "retry_replay_on_original_inputs": 50,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialbase17-own": {
+      "final_confirmed": 86,
+      "final_original": 86,
+      "final_replay_lower": 88,
+      "final_replay_upper": 88,
+      "first_confirmed": 76,
+      "first_original": 76,
+      "first_replay": 78,
+      "first_timeout_original": 5,
+      "first_timeout_replay": 3,
+      "retry_calls": 48,
+      "retry_confirmed": 10,
+      "retry_original": 10,
+      "retry_replay_on_original_inputs": 10,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialdpov17-fixed": {
+      "final_confirmed": 62,
+      "final_original": 62,
+      "final_replay_lower": 62,
+      "final_replay_upper": 62,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 40,
+      "retry_original": 40,
+      "retry_replay_on_original_inputs": 40,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialdpov17-own": {
+      "final_confirmed": 27,
+      "final_original": 27,
+      "final_replay_lower": 28,
+      "final_replay_upper": 28,
+      "first_confirmed": 11,
+      "first_original": 11,
+      "first_replay": 11,
+      "first_timeout_original": 4,
+      "first_timeout_replay": 4,
+      "retry_calls": 129,
+      "retry_confirmed": 16,
+      "retry_original": 16,
+      "retry_replay_on_original_inputs": 17,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialeditsv17-fixed": {
+      "final_confirmed": 60,
+      "final_original": 60,
+      "final_replay_lower": 60,
+      "final_replay_upper": 60,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 38,
+      "retry_original": 38,
+      "retry_replay_on_original_inputs": 38,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialeditsv17-own": {
+      "final_confirmed": 50,
+      "final_original": 50,
+      "final_replay_lower": 50,
+      "final_replay_upper": 50,
+      "first_confirmed": 24,
+      "first_original": 24,
+      "first_replay": 24,
+      "first_timeout_original": 7,
+      "first_timeout_replay": 7,
+      "retry_calls": 133,
+      "retry_confirmed": 26,
+      "retry_original": 26,
+      "retry_replay_on_original_inputs": 26,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialrpov17-fixed": {
+      "final_confirmed": 60,
+      "final_original": 60,
+      "final_replay_lower": 60,
+      "final_replay_upper": 60,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 38,
+      "retry_original": 38,
+      "retry_replay_on_original_inputs": 38,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialrpov17-own": {
+      "final_confirmed": 43,
+      "final_original": 43,
+      "final_replay_lower": 43,
+      "final_replay_upper": 43,
+      "first_confirmed": 19,
+      "first_original": 19,
+      "first_replay": 19,
+      "first_timeout_original": 8,
+      "first_timeout_replay": 8,
+      "retry_calls": 136,
+      "retry_confirmed": 24,
+      "retry_original": 24,
+      "retry_replay_on_original_inputs": 24,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialsft17-fixed": {
+      "final_confirmed": 45,
+      "final_original": 45,
+      "final_replay_lower": 45,
+      "final_replay_upper": 45,
+      "first_confirmed": 22,
+      "first_original": 22,
+      "first_replay": 22,
+      "first_timeout_original": 12,
+      "first_timeout_replay": 12,
+      "retry_calls": 149,
+      "retry_confirmed": 23,
+      "retry_original": 23,
+      "retry_replay_on_original_inputs": 23,
+      "trials": 176,
+      "unknown_retries": 0
+    },
+    "m35officialsft17-own": {
+      "final_confirmed": 37,
+      "final_original": 37,
+      "final_replay_lower": 37,
+      "final_replay_upper": 37,
+      "first_confirmed": 8,
+      "first_original": 8,
+      "first_replay": 8,
+      "first_timeout_original": 2,
+      "first_timeout_replay": 2,
+      "retry_calls": 162,
+      "retry_confirmed": 29,
+      "retry_original": 29,
+      "retry_replay_on_original_inputs": 29,
+      "trials": 176,
+      "unknown_retries": 0
+    }
+  },
+  "timeout_seconds": 3.0,
+  "unique_programs": 839,
+  "workers": 1
+}

@@ -1,0 +1,158 @@
+{
+  "curation": "1b67178703e3b406e61c8d4be276f58ac10bdbbb2dc3f21766d4b854693ca593",
+  "observed": {
+    "broad": {
+      "input_tokens": 1738804,
+      "kinds": {
+        "first": 1536,
+        "repair": 1824
+      },
+      "normalized_rows_sha256": "5180dfebcb9087ebc9257639b8eeacdef3dc6a30b5aa4ebd80b3260a429fee6f",
+      "rows": 3360,
+      "supervised_tokens": 386496,
+      "target_tokens_sha256": "63deb7cdb2d1082455f17ea82a2a5dc4d3f1fa53cb7515921179956e577997e8",
+      "tasks": 1542
+    },
+    "narrow": {
+      "input_tokens": 1621207,
+      "kinds": {
+        "first": 1536,
+        "repair": 1824
+      },
+      "normalized_rows_sha256": "6b30fe06e661e3a8bbdc3be4615da937282d976b695c42a9ca67580de41b074c",
+      "rows": 3360,
+      "supervised_tokens": 329400,
+      "target_tokens_sha256": "7483cfea65f85cc55b53507976662538e0c3d6d21768e6512274f29502b027df",
+      "tasks": 519
+    },
+    "original": {
+      "chosen_prompt_sha256": "e013dc3310010c3c3b3c49a477f2c9978a16516fce928a1fc1eec5c2efa19e38",
+      "kinds": {
+        "first": 1840
+      },
+      "normalized_rows_sha256": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+      "pair_tokens_sha256": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+      "preference_tokens": {
+        "prefix": 698794,
+        "rejected": 213837,
+        "target": 212014
+      },
+      "problem_supervision": {
+        "extra_answer_tokens": 0,
+        "extra_prefix_tokens": 0,
+        "rows": 0
+      },
+      "response_pairs_sha256": "cc5a43922bc87b428eb42a2ef1dec674811ba402bb1fdeeb789c6410527aaa75",
+      "rows": 1840,
+      "tasks": 458
+    },
+    "spread": {
+      "chosen_prompt_sha256": "0795a5edd8f4de623f39c3effd5d20b98214ebc4340b7d4947531b90ef5947a0",
+      "kinds": {
+        "first": 1840
+      },
+      "normalized_rows_sha256": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+      "pair_tokens_sha256": "db55cc7be31fd3ce935836dc1cc3bc9e94e4beacc37832c6085c0f0b9d69e7f5",
+      "preference_tokens": {
+        "prefix": 816564,
+        "rejected": 275480,
+        "target": 212573
+      },
+      "problem_supervision": {
+        "extra_answer_tokens": 0,
+        "extra_prefix_tokens": 0,
+        "rows": 0
+      },
+      "response_pairs_sha256": "1d12389bcdab7bdaaed8a8d8b08e22b7f998e1d0b6862506e9eba3eb87809b55",
+      "rows": 1840,
+      "tasks": 1278
+    }
+  },
+  "outcomes": {
+    "pass": 1633,
+    "timeout": 2,
+    "wrong_answer": 5
+  },
+  "plan": "6052e8b0b70907c80d7120607608c203078db65fff0eb5448a1184458db5a383",
+  "recipe": "da100c3c5400fd126a02e5b191e19aee49a9e543",
+  "selection": "22a9325e8bcc3af4526648645cf4fc22a730e5ee",
+  "static": {
+    "accepted": 1640,
+    "characters": 4,
+    "missing": 134
+  },
+  "summary": {
+    "additional_slots": 1536,
+    "by_source": true,
+    "candidates": 1633,
+    "excluded": {
+      "not_passed": 7
+    },
+    "matched_negative_tasks": 820,
+    "new_tasks": 1023,
+    "outputs": {
+      "broad": {
+        "kinds": {
+          "first": 1536,
+          "repair": 1824
+        },
+        "max_per_task": 8,
+        "rows": 3360,
+        "sha256": "5180dfebcb9087ebc9257639b8eeacdef3dc6a30b5aa4ebd80b3260a429fee6f",
+        "tasks": 1542,
+        "unique_rows": 3360
+      },
+      "narrow": {
+        "kinds": {
+          "first": 1536,
+          "repair": 1824
+        },
+        "max_per_task": 12,
+        "rows": 3360,
+        "sha256": "6b30fe06e661e3a8bbdc3be4615da937282d976b695c42a9ca67580de41b074c",
+        "tasks": 519,
+        "unique_rows": 2337
+      },
+      "original": {
+        "kinds": {
+          "first": 1840
+        },
+        "max_per_task": 6,
+        "rows": 1840,
+        "sha256": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+        "tasks": 458,
+        "unique_rows": 1840
+      },
+      "spread": {
+        "kinds": {
+          "first": 1840
+        },
+        "max_per_task": 3,
+        "rows": 1840,
+        "sha256": "3dd588a53135aefbad2632a6b345adffde039cab653c34f4e4c0f210f6faf226",
+        "tasks": 1278,
+        "unique_rows": 1840
+      }
+    },
+    "pair_replacements": 820,
+    "repeated_sources": {
+      "aoj": 284,
+      "atold": 524,
+      "cf": 728
+    },
+    "retained_seen": 513,
+    "seen": 519,
+    "sources": {
+      "aoj": 284,
+      "atold": 524,
+      "cf": 728
+    }
+  },
+  "trainer": "ae5ececcffef1def4cd7431bbc5417bdc54f36f4",
+  "union": {
+    "broad": 1542,
+    "narrow": 519,
+    "spread": 1542
+  },
+  "universe": 1778
+}

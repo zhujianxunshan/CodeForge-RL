@@ -1,0 +1,325 @@
+{
+  "base": {
+    "first": {
+      "requests": 240,
+      "seconds": 271,
+      "tokens": 49922
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 186,
+      "tokens": 31515
+    },
+    "own": {
+      "requests": 148,
+      "seconds": 186,
+      "tokens": 31515
+    }
+  },
+  "coverage17": {
+    "first": {
+      "requests": 240,
+      "seconds": 385,
+      "tokens": 32160
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 289,
+      "tokens": 36111
+    },
+    "own": {
+      "requests": 174,
+      "seconds": 262,
+      "tokens": 32927
+    }
+  },
+  "coverage29": {
+    "first": {
+      "requests": 240,
+      "seconds": 350,
+      "tokens": 36013
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 281,
+      "tokens": 35234
+    },
+    "own": {
+      "requests": 179,
+      "seconds": 331,
+      "tokens": 33107
+    }
+  },
+  "coverage43": {
+    "first": {
+      "requests": 240,
+      "seconds": 363,
+      "tokens": 32875
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 289,
+      "tokens": 36235
+    },
+    "own": {
+      "requests": 178,
+      "seconds": 287,
+      "tokens": 30840
+    }
+  },
+  "dpo17": {
+    "first": {
+      "requests": 240,
+      "seconds": 381,
+      "tokens": 35662
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 264,
+      "tokens": 34604
+    },
+    "own": {
+      "requests": 185,
+      "seconds": 287,
+      "tokens": 34749
+    }
+  },
+  "dpo29": {
+    "first": {
+      "requests": 240,
+      "seconds": 339,
+      "tokens": 34877
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 281,
+      "tokens": 34865
+    },
+    "own": {
+      "requests": 185,
+      "seconds": 286,
+      "tokens": 31093
+    }
+  },
+  "dpo43": {
+    "first": {
+      "requests": 240,
+      "seconds": 339,
+      "tokens": 39571
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 260,
+      "tokens": 35482
+    },
+    "own": {
+      "requests": 191,
+      "seconds": 324,
+      "tokens": 32159
+    }
+  },
+  "parent": {
+    "first": {
+      "requests": 240,
+      "seconds": 364,
+      "tokens": 36134
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 230,
+      "tokens": 34470
+    },
+    "own": {
+      "requests": 160,
+      "seconds": 217,
+      "tokens": 29380
+    }
+  },
+  "q7": {
+    "first": {
+      "requests": 240,
+      "seconds": 270,
+      "tokens": 41357
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 252,
+      "tokens": 31172
+    },
+    "own": {
+      "requests": 144,
+      "seconds": 229,
+      "tokens": 29084
+    }
+  },
+  "random17": {
+    "first": {
+      "requests": 240,
+      "seconds": 347,
+      "tokens": 34072
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 307,
+      "tokens": 36697
+    },
+    "own": {
+      "requests": 169,
+      "seconds": 263,
+      "tokens": 34563
+    }
+  },
+  "random29": {
+    "first": {
+      "requests": 240,
+      "seconds": 346,
+      "tokens": 35111
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 263,
+      "tokens": 36039
+    },
+    "own": {
+      "requests": 173,
+      "seconds": 254,
+      "tokens": 31197
+    }
+  },
+  "random43": {
+    "first": {
+      "requests": 240,
+      "seconds": 345,
+      "tokens": 32851
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 263,
+      "tokens": 35420
+    },
+    "own": {
+      "requests": 171,
+      "seconds": 290,
+      "tokens": 30642
+    }
+  },
+  "released": {
+    "first": {
+      "requests": 240,
+      "seconds": 271,
+      "tokens": 51514
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 213,
+      "tokens": 35163
+    },
+    "own": {
+      "requests": 147,
+      "seconds": 247,
+      "tokens": 39098
+    }
+  },
+  "rpo17": {
+    "first": {
+      "requests": 240,
+      "seconds": 389,
+      "tokens": 33385
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 300,
+      "tokens": 36670
+    },
+    "own": {
+      "requests": 169,
+      "seconds": 268,
+      "tokens": 34114
+    }
+  },
+  "rpo29": {
+    "first": {
+      "requests": 240,
+      "seconds": 347,
+      "tokens": 35817
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 260,
+      "tokens": 36241
+    },
+    "own": {
+      "requests": 173,
+      "seconds": 268,
+      "tokens": 31601
+    }
+  },
+  "rpo43": {
+    "first": {
+      "requests": 240,
+      "seconds": 341,
+      "tokens": 36293
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 239,
+      "tokens": 35160
+    },
+    "own": {
+      "requests": 171,
+      "seconds": 281,
+      "tokens": 30269
+    }
+  },
+  "same17": {
+    "first": {
+      "requests": 240,
+      "seconds": 341,
+      "tokens": 30211
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 245,
+      "tokens": 35915
+    },
+    "own": {
+      "requests": 177,
+      "seconds": 314,
+      "tokens": 36944
+    }
+  },
+  "same29": {
+    "first": {
+      "requests": 240,
+      "seconds": 346,
+      "tokens": 35912
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 277,
+      "tokens": 36295
+    },
+    "own": {
+      "requests": 170,
+      "seconds": 281,
+      "tokens": 31676
+    }
+  },
+  "same43": {
+    "first": {
+      "requests": 240,
+      "seconds": 339,
+      "tokens": 34174
+    },
+    "fixed": {
+      "requests": 148,
+      "seconds": 250,
+      "tokens": 35077
+    },
+    "own": {
+      "requests": 173,
+      "seconds": 226,
+      "tokens": 30330
+    }
+  }
+}

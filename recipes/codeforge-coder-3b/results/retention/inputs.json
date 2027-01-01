@@ -1,0 +1,654 @@
+{
+  "base": "b17c908720882c86861482a3ba0f16dc2b573933015c9fc60571575d16d1429e",
+  "batch_plan": [
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 265,
+      "kl_rows": 17,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 304,
+      "kl_rows": 19,
+      "micro_batches": 10,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 288,
+      "kl_rows": 18,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 270,
+      "kl_rows": 17,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 10,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 234,
+      "kl_rows": 15,
+      "micro_batches": 9,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 11,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 176,
+      "kl_rows": 11,
+      "micro_batches": 11,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 267,
+      "kl_rows": 17,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 176,
+      "kl_rows": 11,
+      "micro_batches": 12,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 176,
+      "kl_rows": 11,
+      "micro_batches": 11,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 10,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 9,
+      "reference_forwards": 5
+    },
+    {
+      "kl_positions": 254,
+      "kl_rows": 16,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 9,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 205,
+      "kl_rows": 13,
+      "micro_batches": 11,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 288,
+      "kl_rows": 18,
+      "micro_batches": 9,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 288,
+      "kl_rows": 18,
+      "micro_batches": 10,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 12,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 288,
+      "kl_rows": 18,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 189,
+      "kl_rows": 12,
+      "micro_batches": 12,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 11,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 12,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 11,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 320,
+      "kl_rows": 20,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 272,
+      "kl_rows": 17,
+      "micro_batches": 10,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 11,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 9,
+      "reference_forwards": 5
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 11,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 176,
+      "kl_rows": 11,
+      "micro_batches": 11,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 251,
+      "kl_rows": 16,
+      "micro_batches": 10,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 160,
+      "kl_rows": 10,
+      "micro_batches": 11,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 11,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 272,
+      "kl_rows": 17,
+      "micro_batches": 10,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 216,
+      "kl_rows": 14,
+      "micro_batches": 12,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 11,
+      "reference_forwards": 5
+    },
+    {
+      "kl_positions": 332,
+      "kl_rows": 21,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 320,
+      "kl_rows": 20,
+      "micro_batches": 9,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 11,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 304,
+      "kl_rows": 19,
+      "micro_batches": 10,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 288,
+      "kl_rows": 18,
+      "micro_batches": 11,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 11,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 288,
+      "kl_rows": 18,
+      "micro_batches": 10,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 9,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 128,
+      "kl_rows": 8,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 10,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 206,
+      "kl_rows": 13,
+      "micro_batches": 10,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 10,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 272,
+      "kl_rows": 17,
+      "micro_batches": 12,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 206,
+      "kl_rows": 13,
+      "micro_batches": 10,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 12,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 272,
+      "kl_rows": 17,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 11,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 11,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 11,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 272,
+      "kl_rows": 17,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 208,
+      "kl_rows": 13,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 272,
+      "kl_rows": 17,
+      "micro_batches": 10,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 288,
+      "kl_rows": 18,
+      "micro_batches": 12,
+      "reference_forwards": 10
+    },
+    {
+      "kl_positions": 206,
+      "kl_rows": 13,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 9,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 10,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 176,
+      "kl_rows": 11,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 368,
+      "kl_rows": 23,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 190,
+      "kl_rows": 12,
+      "micro_batches": 8,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 11,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 11,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 186,
+      "kl_rows": 12,
+      "micro_batches": 9,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 183,
+      "kl_rows": 12,
+      "micro_batches": 11,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 187,
+      "kl_rows": 12,
+      "micro_batches": 12,
+      "reference_forwards": 6
+    },
+    {
+      "kl_positions": 128,
+      "kl_rows": 8,
+      "micro_batches": 11,
+      "reference_forwards": 4
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 206,
+      "kl_rows": 13,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 281,
+      "kl_rows": 18,
+      "micro_batches": 9,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 233,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 192,
+      "kl_rows": 12,
+      "micro_batches": 11,
+      "reference_forwards": 5
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 8
+    },
+    {
+      "kl_positions": 224,
+      "kl_rows": 14,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    },
+    {
+      "kl_positions": 256,
+      "kl_rows": 16,
+      "micro_batches": 11,
+      "reference_forwards": 9
+    },
+    {
+      "kl_positions": 240,
+      "kl_rows": 15,
+      "micro_batches": 10,
+      "reference_forwards": 7
+    }
+  ],
+  "changed_rows": 1504,
+  "commit": "9aacb254c1ac94d23f606cae104e637df71fb91c",
+  "data": "37ee58c4217d7b261eca43edea449807daea783fd9dc04459b89fd329d8df924",
+  "distinct_per_arm": 17526,
+  "encoded": {
+    "plain": "22f89140dc725fac9328d4205af081f0df3c22c469ee15c10adb4b8ece3e2aed",
+    "prefix": "d9b12ac8d6ac6d037834510bc4b2a9438a7f3b3eb2c36cd13b45c6704c8bbd64",
+    "uniform": "88d56d24480578f600fb6947a86692dfa6b3f4ca638be8d26210eca1fb7d2eeb"
+  },
+  "input_tokens": 1723664,
+  "labels": "341efa85405974e7f5b91af94c30569c42ff4d60eaef5e39fc01ad134a9cf2ad",
+  "micro_batches": 1080,
+  "order": "5180dfebcb9087ebc9257639b8eeacdef3dc6a30b5aa4ebd80b3260a429fee6f",
+  "plan": "a5dd95e2f7a49c2a74ce33899e8f3791aa3068b8b72f858167c47a94f8e30b4c",
+  "positions_per_epoch": 24487,
+  "reference_forwards": 775,
+  "rows_per_epoch": 1536,
+  "shared": 6961,
+  "supervised_tokens": 417262
+}

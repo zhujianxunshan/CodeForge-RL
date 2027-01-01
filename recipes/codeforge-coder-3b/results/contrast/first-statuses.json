@@ -1,0 +1,135 @@
+{
+  "dpojoint17": {
+    "invalid": 11,
+    "pass": 2,
+    "runtime_error": 117,
+    "timeout": 1,
+    "wrong_answer": 45
+  },
+  "dpojoint29": {
+    "invalid": 11,
+    "pass": 1,
+    "runtime_error": 116,
+    "timeout": 2,
+    "wrong_answer": 46
+  },
+  "dpojoint43": {
+    "invalid": 14,
+    "pass": 1,
+    "runtime_error": 120,
+    "timeout": 1,
+    "wrong_answer": 40
+  },
+  "dpomean17": {
+    "invalid": 12,
+    "pass": 2,
+    "runtime_error": 110,
+    "timeout": 1,
+    "wrong_answer": 51
+  },
+  "dpomean29": {
+    "invalid": 14,
+    "pass": 1,
+    "runtime_error": 116,
+    "timeout": 2,
+    "wrong_answer": 43
+  },
+  "dpomean43": {
+    "invalid": 15,
+    "pass": 2,
+    "runtime_error": 115,
+    "timeout": 1,
+    "wrong_answer": 43
+  },
+  "dposingle17": {
+    "invalid": 11,
+    "pass": 1,
+    "runtime_error": 104,
+    "timeout": 1,
+    "wrong_answer": 59
+  },
+  "dposingle29": {
+    "invalid": 14,
+    "pass": 1,
+    "runtime_error": 110,
+    "timeout": 3,
+    "wrong_answer": 48
+  },
+  "dposingle43": {
+    "invalid": 9,
+    "pass": 2,
+    "runtime_error": 101,
+    "timeout": 2,
+    "wrong_answer": 62
+  },
+  "parent": {
+    "invalid": 9,
+    "pass": 3,
+    "runtime_error": 32,
+    "timeout": 2,
+    "wrong_answer": 130
+  },
+  "rpojoint17": {
+    "invalid": 1,
+    "pass": 2,
+    "runtime_error": 35,
+    "timeout": 2,
+    "wrong_answer": 136
+  },
+  "rpojoint29": {
+    "invalid": 2,
+    "pass": 3,
+    "runtime_error": 34,
+    "timeout": 2,
+    "wrong_answer": 135
+  },
+  "rpojoint43": {
+    "invalid": 1,
+    "pass": 3,
+    "runtime_error": 26,
+    "timeout": 2,
+    "wrong_answer": 144
+  },
+  "rpomean17": {
+    "invalid": 1,
+    "pass": 4,
+    "runtime_error": 33,
+    "timeout": 2,
+    "wrong_answer": 136
+  },
+  "rpomean29": {
+    "invalid": 1,
+    "pass": 3,
+    "runtime_error": 28,
+    "timeout": 2,
+    "wrong_answer": 142
+  },
+  "rpomean43": {
+    "invalid": 1,
+    "pass": 4,
+    "runtime_error": 29,
+    "timeout": 2,
+    "wrong_answer": 140
+  },
+  "rposingle17": {
+    "invalid": 2,
+    "pass": 3,
+    "runtime_error": 36,
+    "timeout": 2,
+    "wrong_answer": 133
+  },
+  "rposingle29": {
+    "invalid": 1,
+    "pass": 1,
+    "runtime_error": 40,
+    "timeout": 2,
+    "wrong_answer": 132
+  },
+  "rposingle43": {
+    "invalid": 1,
+    "pass": 5,
+    "runtime_error": 29,
+    "timeout": 2,
+    "wrong_answer": 139
+  }
+}

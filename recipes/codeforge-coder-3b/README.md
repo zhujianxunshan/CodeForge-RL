@@ -6,6 +6,10 @@ Use this recipe to try a real adapter, collect comparable solutions and repairs,
 
 ## Inspect the results first
 
+[Experiments and paired intervals](experiments.md) · [中文实验导读](experiments.zh-CN.md) · [Recompute from public records](reproduce.py)
+
+Run `python3 -BS recipes/codeforge-coder-3b/reproduce.py` at the repository root. Use `--dev-only` to stop before reading independent scores. Add `--supplemental` for subsequent studies. The `--json` option includes the full set of contrasts.
+
 On [416 independently scored problems](results/external/results.md), the released 3B passed 21 first answers and 23 after a possible retry. Bare 3B reached 13 and 14. The [separate 7B comparison](results/reference7b/results.md) reached 24 and 24. The released 3B had more first-submission timeouts than both. The primary three-seed comparison of the new 3B recipe against RPO was inconclusive. [APPS and TACO subsets](results/transfer/results.md) provide smaller first-answer checks.
 
 For a controlled SFT comparison, [train on identical corrected programs](contexts.md) with the original repair prompt, the problem alone or an even split. The recipe checks all target token digests and reports each seed separately.

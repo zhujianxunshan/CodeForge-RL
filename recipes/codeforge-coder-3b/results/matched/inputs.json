@@ -1,0 +1,65 @@
+{
+  "inputs": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+  "lengths_sha256": "7cae8f61e5b7d3788a64c67b5b79441c9b746d2984ae97837eb5035c12f7528e",
+  "masks": {
+    "all": {
+      "encoded": "2f66336b63dd09c378ae04000f9b8d7e5fe15d71a18c52e6f139e43e57917779",
+      "info": {
+        "edit_starts": 24067,
+        "positions_per_epoch": 212014,
+        "positions_sha256": "9a7b123461bf0e89ac722e774941ee93892eb559cdbe187d5e662abb3bbeae45",
+        "shift_overlap": 2675,
+        "tolerance": 0.1,
+        "weight": 0.5
+      }
+    },
+    "edits": {
+      "encoded": "514e27922a662cafd8118bb2517a4de04896e13fc6a262da75d9e7c31f6f31fb",
+      "info": {
+        "edit_starts": 24067,
+        "positions_per_epoch": 24067,
+        "positions_sha256": "74b41b63b0039b361e0eb2626a0e13d611249c7555ffd6dd47887a6c9fa96da6",
+        "shift_overlap": 2675,
+        "tolerance": 0.1,
+        "weight": 0.5
+      }
+    },
+    "shifted": {
+      "encoded": "5e79d46a2b5924c2b9aab346bbd4472dea5c44990dd80c2e5f5aee4709f9393c",
+      "info": {
+        "edit_starts": 24067,
+        "positions_per_epoch": 24067,
+        "positions_sha256": "53b871cea6e5107a05c24f250c63c96fb7828febdcb580fd238efce155f87fe0",
+        "shift_overlap": 2675,
+        "tolerance": 0.1,
+        "weight": 0.5
+      }
+    }
+  },
+  "parent": "498af847b053a3c7481be17accedf3924e7e7f8c5828b36e0f433975b05f215f",
+  "plan": "b6a7947484e15dcf7f6c024a3689671c5306d4e3946c49f5ac4f1514ad08dfa1",
+  "plan_commit": "76fa5e526c7f3d3e2caa5a701aeefa2ba006278e",
+  "revision": "76fa5e526c7f3d3e2caa5a701aeefa2ba006278e",
+  "rows": 1840,
+  "tasks": 458,
+  "tokens": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+  "tokens_per_answer": {
+    "rejected": 213837,
+    "target": 212014
+  },
+  "training": {
+    "kinds": {
+      "first": 1840
+    },
+    "normalized_rows_sha256": "61bf4b6a7d52d1dc496500e318c8f2e716d31bfa30c8eb4fd5eab0664243a629",
+    "pair_tokens_sha256": "b19bcb5b1d52877b8f1a0a45595a80b8fac514af164ceedcf187d9e0d0051086",
+    "preference_tokens": {
+      "prefix": 698794,
+      "rejected": 213837,
+      "target": 212014
+    },
+    "response_pairs_sha256": "cc5a43922bc87b428eb42a2ef1dec674811ba402bb1fdeeb789c6410527aaa75",
+    "rows": 1840,
+    "tasks": 458
+  }
+}

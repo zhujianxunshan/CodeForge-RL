@@ -228,4 +228,7 @@ def verify(root):
 
 
 if __name__ == "__main__":
+    import argparse
+
+    argparse.ArgumentParser(description=__doc__).parse_args()
     print(json.dumps(verify(Path(__file__).resolve().parent), indent=2))

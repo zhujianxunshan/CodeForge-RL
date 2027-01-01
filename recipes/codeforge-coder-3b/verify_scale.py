@@ -34,6 +34,16 @@ def design(study):
         groups = {x: [x] for x in ("base", "released", "q7")}
         groups["solver"] = list(SOLVERS)
         contrasts = [(x, "q7") for x in ("base", "released", "solver")]
+    elif study == "retention":
+        groups = {x: [x] for x in ("base", "sft", "gentle", "dft", "uniform", "prefix")}
+        contrasts = [
+            ("prefix", "uniform"),
+            ("prefix", "dft"),
+            ("uniform", "dft"),
+            ("dft", "gentle"),
+            ("gentle", "sft"),
+        ]
+        contrasts.extend((x, "base") for x in groups if x != "base")
     elif study == "modern":
         groups = {tag + "_" + x: [tag + "_" + x] for tag in FAMILIES for x in OPTIONS}
         contrasts = [("coder_base", "official_base")]
@@ -77,7 +87,7 @@ def summarize(data, draws=10000, seed=17):
     singles = [(a, b) for a, b in contrasts if len(groups[a]) == len(groups[b]) == 1]
     names = [v for values in groups.values() for v in values]
     expected, errors, blocks = CATALOGS[data["split"]]
-    require(data["study"] != "modern" or data["split"] == "dev", "Development study only")
+    require(data["study"] == "reference7b" or data["split"] == "dev", "Development study only")
     require(
         data["models"] == names
         and data["fields"] == list(FIELDS)
@@ -172,6 +182,96 @@ def summarize(data, draws=10000, seed=17):
     )
 
 
+def anchor_effects(table, summary, group_key, *, draws=10000, seed=17):
+    """Post hoc contrasts for the same three checkpoints on one catalog.
+
+    Each draw uses the same source groups for all checkpoints. The tables give
+    group margins. They need not reveal which problems changed status.
+    """
+    require(group_key in ("contests", "groups"), "Unknown checkpoint group")
+    require(
+        table["fields"] == list(FIELDS)
+        and table["meta"] == list(META)
+        and type(draws) is int
+        and draws > 0,
+        "Wrong checkpoint fields or bootstrap budget",
+    )
+    names = ("released", "base", "q7")
+    models = table["models"]
+    require(all(models.count(k) == 1 for k in names), "Missing or duplicate checkpoint")
+    groups = table[group_key]
+    blocks = summary[group_key]
+    require(len(groups) == blocks > 0, "Mismatched checkpoint groups")
+    indexes = {k: models.index(k) for k in names}
+    columns = {(b, metric): [] for b in names[1:] for metric in METRICS}
+    sizes = []
+    counts = {k: dict.fromkeys(METRICS, 0) for k in names}
+    for header, values, _ in groups:
+        n, f = header[:2]
+        require(
+            type(n) is int
+            and type(f) is int
+            and 0 <= f <= n
+            and n > 0
+            and len(values) == len(models),
+            "Incorrect checkpoint group size",
+        )
+        sizes.append((n, f))
+        rows = {k: verify_row(values[i], n, f) for k, i in indexes.items()}
+        for k in names:
+            for metric in METRICS:
+                counts[k][metric] += rows[k][metric]
+        for (b, metric), column in columns.items():
+            column.append(rows["released"][metric] - rows[b][metric])
+    denominators = [sum(col) for col in zip(*sizes)]
+    require(
+        denominators == [summary["catalog"]["tasks"], summary["catalog"]["fixed_n"]]
+        and denominators[1] > 0
+        and all(
+            counts[k][metric] == summary["runs"][k][metric] for k in names for metric in METRICS
+        ),
+        "Checkpoint margins differ from the study",
+    )
+    rng = random.Random(seed)
+    samples = {k: [] for k in columns}
+    for _ in range(draws):
+        pick = rng.choices(range(blocks), k=blocks)
+        n = sum(sizes[i][0] for i in pick)
+        f = sum(sizes[i][1] for i in pick)
+        for key, col in columns.items():
+            den = f if key[1] == "fixed" else n
+            if den:
+                samples[key].append(100 * sum(map(col.__getitem__, pick)) / den)
+    result = {}
+    for (b, metric), col in columns.items():
+        values = sorted(samples[b, metric])
+        require(values, "No usable checkpoint draws")
+        denom = denominators[1 if metric == "fixed" else 0]
+        result.setdefault("released-" + b, {})[metric] = dict(
+            delta_pp=100 * sum(col) / denom,
+            ci95_pp=[_percentile(values, q) for q in (0.025, 0.975)],
+            denom=denom,
+            valid_draws=len(values),
+        )
+    return dict(groups=blocks, draws=draws, seed=seed, counts=counts, contrasts=result)
+
+
+def checkpoint_comparisons(root, reference, replay):
+    """Keep the independent Codeforces set and the TACO training holdout separate."""
+    folder = root / "results"
+    contest = anchor_effects(
+        read(folder / "reference7b/external-counts.json"), reference, "contests"
+    )
+    for metric, item in contest["contrasts"]["released-q7"].items():
+        known = reference["contrasts"]["released-q7"][metric]
+        require(
+            all(item[k] == known[k] for k in ("delta_pp", "ci95_pp")),
+            "Checkpoint comparison disagrees with the recorded 7B analysis",
+        )
+    transfer = anchor_effects(read(folder / "coverage-replay/counts.json"), replay, "groups")
+    return dict(codeforces=contest, taco_training_holdout=transfer)
+
+
 def recheck(summary, records, labels):
     base = summary["catalog"]
     counts = {}
@@ -216,9 +316,13 @@ def verify(root, study, split):
     require(read(folder / (split + "-summary.json")) == proof, "Recomputed results differ")
     if study == "reference7b":
         labels = {"q7": "ref7ext" if split == "external" else "ref7dev"}
+    elif study == "retention":
+        labels = {m: "p14" + m + "17" for m in proof["runs"] if m not in ("base", "sft")}
     else:
         labels = {
-            m: "m35" + m.replace("_", "") + ("v17" if m.split("_")[1] in OPTIONS[2:] else "17")
+            m: "m35"
+            + m.replace("coder_", "codernative").replace("_", "")
+            + ("v17" if m.split("_")[1] in OPTIONS[2:] else "17")
             for m in proof["runs"]
         }
     stability = read(folder / (split + "-stability.json"))
@@ -238,7 +342,7 @@ def verify(root, study, split):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("study", choices=("reference7b", "modern"))
+    p.add_argument("study", choices=("reference7b", "modern", "retention"))
     args = p.parse_args()
     for part in CATALOGS if args.study == "reference7b" else ["dev"]:
         print(json.dumps(verify(ROOT, args.study, part), indent=2))
